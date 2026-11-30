@@ -19,6 +19,7 @@ logger = getLogger(__name__)
 class IOManager:
 
     LAYOUT_IMAGES_DIR = "layout"  # drawings of the layout of every page, with --output-layout
+    TEXT_PAGE_IMAGE_SIZE = 2000  # longest side of the page image the text output keeps next to its paragraphs
     LIGATURES = str.maketrans({"œ": "oe", "Œ": "OE", "æ": "ae", "Æ": "AE", "ß": "ss", "ø": "o", "Ø": "O"})
 
     @staticmethod
@@ -306,6 +307,46 @@ class IOManager:
             }, f, ensure_ascii=False, indent=2)
 
         logger.info(f"OCR data saved: {ocr_json_path}")
+
+    @staticmethod
+    def save_paragraphs(folder: Path, image: Image.Image, blocks: list[dict], padding: int = 0) -> int:
+        """ Writes a page's text output to FOLDER:
+            - page.jpg: the page IMAGE, downsampled to at most TEXT_PAGE_IMAGE_SIZE on its longest side
+            - paragraph_001.txt, ...: the text of every OCR'd block (one layout region, a "paragraph"), in reading order
+            - paragraph_001.jpg, ...: the crop GLM-OCR read it from, at full resolution (its bbox grown by PADDING,
+              as OCRProcessor crops it)
+            - paragraphs.json: {"page": its file, original size and scale (page.jpg pixels per original pixel),
+              "paragraphs": per paragraph its file, YOLO label, bbox (original pixels: multiply by scale for
+              page.jpg) and column}
+            Paragraph files of an earlier run in FOLDER are removed first.
+
+            Args: blocks (list[dict]): The blocks of the page, from OCRProcessor.process_text_blocks.
+            Args: padding (int): OCRProcessor.BLOCK_PADDING, to save the crops as they were read.
+            Returns: The number of paragraph files written.
+        """
+
+        folder.mkdir(parents=True, exist_ok=True)
+        for old in [*folder.glob("paragraph_*.txt"), *folder.glob("paragraph_*.jpg")]:
+            old.unlink()
+
+        page = image.convert("RGB")
+        width, height = page.size
+        page.thumbnail((IOManager.TEXT_PAGE_IMAGE_SIZE, IOManager.TEXT_PAGE_IMAGE_SIZE), Image.LANCZOS)
+        page.save(folder / "page.jpg", quality=85)
+
+        paragraphs = []
+        for number, block in enumerate(blocks, start=1):
+            name = f"paragraph_{number:03d}.txt"
+            (folder / name).write_text(block["text"].strip() + "\n", encoding="utf-8")
+            x1, y1, x2, y2 = block["bbox"]
+            crop_box = (max(0, x1 - padding), max(0, y1 - padding), min(width, x2 + padding), min(height, y2 + padding))
+            image.crop(crop_box).convert("RGB").save(folder / name.replace(".txt", ".jpg"), quality=90)
+            paragraphs.append({"file": name, "crop": name.replace(".txt", ".jpg"), "label": block["label"],
+                               "bbox": block["bbox"], "column": block["column"]})
+        index = {"page": {"file": "page.jpg", "original_size": list(image.size), "scale": round(page.width / image.width, 6)},
+                 "paragraphs": paragraphs}
+        (folder / "paragraphs.json").write_text(json.dumps(index, indent=2, ensure_ascii=False), encoding="utf-8")
+        return len(paragraphs)
 
     @staticmethod
     def save_layout_images(record_folder: Path, drawings: list) -> Path:

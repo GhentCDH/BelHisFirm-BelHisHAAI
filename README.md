@@ -173,6 +173,15 @@ python src/utils/validate_image.py /path/to/images
 
 This writes a `validation_errors.log` in the scanned directory.
 
+### Transcribe images with GLM-OCR only
+
+```bash
+uv run python -m src.utils.glm_ocr_transcribe /path/to/page.tif
+uv run python -m src.utils.glm_ocr_transcribe /path/to/images --skip-pages 100 --sample 20
+```
+
+Reads every image as a whole with the pipeline's GLM-OCR engine (`model/glm-ocr` if present, else the base model), without layout detection or records. Writes one `.txt` per image and an `all.txt` to a new `output/glm-ocr/<datetime>` (or `--output`). `--checkpoint`, `--prompt` and `--max-new-tokens` change the model, the prompt and the length limit, `--original` uses the base model with its model card's prompt. A full page takes about 15 s on the GPU.
+
 ### Send text regions to Label Studio for OCR ground truth
 
 Samples record headers, section headers, body text, captions and page headers/footers from scanned pages, adds a GLM-OCR guess to each crop, and imports them into a Label Studio project to be corrected into training data for GLM-OCR. Put `LS_URL`, `LS_TOKEN` and `LS_PROJECT_ID` in a `.env` file in the repo root (copy `.env.example`).

@@ -41,8 +41,8 @@ Every dashboard field has a flag. Without `--headless`, these flags are refused 
 |---|---|---|---|
 | `--pages PATH` | PAGES (input dir) | none | Folder of scanned pages. Required when the `records` stage runs |
 | `--output PATH` | OUTPUT (output dir) | a new `output/pipeline-test/<datetime>` in the repo | Output folder shared by all stages. A path you give is used as it is, relative to where you start `belhishaai` |
-| `--skip-pages N` | Skip pages | `0` | Start after the first N pages of `--pages` (in file-name order), so at page N+1. `records` stage only |
-| `--sample N` | Sample | `0` (all) | Only process N pages, from the first page after `--skip-pages` on. `records` stage only |
+| `--skip-pages N` | Skip pages | `0` | Start after the first N pages of `--pages` (in file-name order), so at page N+1. `records` stage and `--text-output` only |
+| `--sample N` | Sample | `0` (all) | Only process N pages, from the first page after `--skip-pages` on. `records` stage and `--text-output` only |
 
 `--skip-pages` and `--sample` pick consecutive pages, not random ones, since a record runs over several pages. The
 first page processed starts the `TITLE_PAGES` record, like the first page of a volume. The log says which pages run:
@@ -54,6 +54,7 @@ first page processed starts the `TITLE_PAGES` record, like the first page of a v
 |---|---|---|---|
 | `--stages STAGE [STAGE ...]` | STAGES checkboxes | `records tables ocr` | Stages to run, always in pipeline order: `records` (1/3 RECORD SPLITTING), `tables` (2/3 TABLE PROCESSING), `ocr` (3/3 OCR + EXPORT) |
 | `--table-steps STEP [STEP ...]` | Table sub-stage checkboxes | `crop transcribe structure parse excel` | Sub-stages of `tables`, always in pipeline order: `crop` (2a TABLE DETECTION), `transcribe` (2b OCR TRANSCRIPTION), `structure` (2c STRUCTURING), `parse` (2d RULE PARSING), `excel` (2e EXCEL EXPORT) |
+| `--text-output` | (headless only) | off | Instead of the stages: per page only the layout and the OCR of its text boxes, every paragraph in its own file, then stop. No records, tables or exports (see [Text output only](#text-output-only)) |
 
 You can skip a stage to resume a partial run, as long as the output of the earlier stages is already in `--output`.
 A run without `records` therefore needs `--output`: the dated default folder of a new run is empty, so it is refused.
@@ -96,6 +97,30 @@ With `--output-layout`, every record folder gets a `layout/` folder with one ima
 The `records` stage draws them as it detects the layout. The `tables` and `ocr` stages draw them for a record
 without a `layout/` folder (from a run without `--output-layout`), or when they detect its layout again. A new
 `records` run on the same output folder removes the old drawings with the old pages.
+
+## Text output only
+
+`--text-output` runs instead of the stages, as a short run of its own: for every page only the layout (with the
+layout fixes) and the OCR of its text boxes, every paragraph (one layout region) in its own file, and then it stops.
+It doesn't split records (so no header reading), doesn't touch tables and writes no JSON, PDF or CSV.
+
+```text
+<output>/<page name>/page.jpg            the page, downsampled to at most 2000 px on its longest side
+<output>/<page name>/paragraph_001.txt   the text of every text region, in reading order (left column, then right)
+<output>/<page name>/paragraph_001.jpg   the crop GLM-OCR read that text from, at full resolution
+...
+<output>/<page name>/paragraphs.json     the page's original size and scale, and per paragraph its text file,
+                                         crop, YOLO label, bbox and column
+<output>/<page name>/layout.jpg          with --output-layout: the layout drawn on the page
+```
+
+The bboxes in `paragraphs.json` are in the original page's pixels; multiply them by `page.scale` for `page.jpg`.
+A crop is its bbox plus the 5 px padding the OCR adds. Expect about 4 MB per page.
+
+Tables, pictures, formulas and captions are skipped, so they have no paragraph; the log says how many per page.
+It needs `--pages`, and takes `--output`, `--skip-pages`, `--sample`, `--weights`, `--glm-checkpoint`, the layout
+fix flags and `--output-layout`. `--stages` and `--table-steps` are refused with it. A rerun into the same folder
+replaces the paragraph files of the pages it reads.
 
 ## Exit codes
 
@@ -151,6 +176,9 @@ uv run belhishaai --headless --stages records --pages input/staatsblad_1923 --ou
 uv run belhishaai --headless --stages records --pages input/staatsblad_1923 --output output/run_042 \
     --no-correct-bbox --no-missing-bbox
 
+# Only the text: layout and text boxes of 20 pages, every paragraph in its own file, with the layout drawings
+uv run belhishaai --headless --text-output --pages input/staatsblad_1923 --skip-pages 100 --sample 20 --output-layout
+
 # Redo the parsing and Excel export of the tables of an earlier run
 uv run belhishaai --headless --stages tables --table-steps parse excel --output output/run_042
 
@@ -176,11 +204,11 @@ uv run python -m src.processors.record_processor.cli --stage records --pages /pa
 
 | Flag | Default | What it does |
 |---|---|---|
-| `--stage STAGE [STAGE ...]` | required | `records`, `tables`, `ocr`, or `all` for the three in order |
+| `--stage STAGE [STAGE ...]` | required | `records`, `tables`, `ocr`, or `all` for the three in order; or `text` on its own (what `--text-output` runs) |
 | `--pages PATH` | none | Folder of scanned pages, required for `records` |
 | `--output PATH` | a new `output/pipeline-test/<datetime>` | Output folder shared by all stages (relative to where you run it). Required without `records` |
-| `--skip-pages N` | `0` | `records` only: start after the first N pages |
-| `--sample N` | `0` (all) | `records` only: only process N consecutive pages from there on |
+| `--skip-pages N` | `0` | `records` and `text` only: start after the first N pages |
+| `--sample N` | `0` (all) | `records` and `text` only: only process N consecutive pages from there on |
 | `--weights PATH` | `model/best.pt` | YOLO layout model weights |
 | `--vllm-url URL` | `http://localhost:8000/v1` | vLLM OpenAI-compatible base URL |
 | `--vllm-model NAME` | `qwen3.6-35b-nvfp4` | Model name served by vLLM |

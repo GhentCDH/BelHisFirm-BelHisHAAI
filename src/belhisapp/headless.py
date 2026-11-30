@@ -64,6 +64,9 @@ def build_parser() -> argparse.ArgumentParser:
                         help="Stages to run, always in pipeline order (default: all three)")
     stages.add_argument("--table-steps", nargs="+", choices=TABLE_STEPS, default=TABLE_STEPS,
                         help="Sub-stages of the tables stage, always in pipeline order (default: all five)")
+    stages.add_argument("--text-output", action="store_true",
+                        help="Instead of the stages: per page only the layout and the OCR of its text boxes, every "
+                             "paragraph (layout region) in its own file, then stop. No records, tables or exports")
 
     advanced = parser.add_argument_group("advanced")
     advanced.add_argument("--weights", type=Path, default=DEFAULT_YOLO_WEIGHTS, help="YOLO layout model weights (default: model/best.pt)")
@@ -106,14 +109,21 @@ def say(text: str = "") -> None:
 def validate(args: argparse.Namespace) -> str | None:
     """ What is wrong with the flags for a run, the same checks as the dashboard's RUN PIPELINE. None when fine. """
 
-    if args.output == DEFAULT_OUTPUT and "records" not in args.stages:
+    if args.text_output:
+        if args.stages != PIPELINE_STAGES or args.table_steps != TABLE_STEPS:
+            return "--text-output runs instead of the stages, leave out --stages and --table-steps."
+        if args.pages is None:
+            return "--pages is required for --text-output."
+        if not args.pages.exists():
+            return f"--pages folder not found: {args.pages}"
+    elif args.output == DEFAULT_OUTPUT and "records" not in args.stages:
         return DEFAULT_OUTPUT_NEEDS_RECORDS
     if "records" in args.stages and args.pages is None:
         return "--pages is required when the records stage runs."
     if "records" in args.stages and not args.pages.exists():
         return f"--pages folder not found: {args.pages}"
-    if (args.skip_pages or args.sample) and "records" not in args.stages:
-        return "--skip-pages and --sample only apply to the records stage."
+    if (args.skip_pages or args.sample) and "records" not in args.stages and not args.text_output:
+        return "--skip-pages and --sample only apply to the records stage and --text-output."
     if args.skip_pages < 0 or args.sample < 0:
         return "--skip-pages and --sample can't be negative."
     if args.concurrency <= 0:
@@ -132,8 +142,11 @@ def run_headless(args: argparse.Namespace) -> int:
         say(f"[ FAIL ] {problem}")
         return EXIT_FAILED
 
-    stages = [stage for stage in PIPELINE_STAGES if stage in args.stages]
-    steps = [step for step in TABLE_STEPS if step in args.table_steps]
+    if args.text_output:  # its own short run instead of the stages
+        stages, steps = ["text"], []
+    else:
+        stages = [stage for stage in PIPELINE_STAGES if stage in args.stages]
+        steps = [step for step in TABLE_STEPS if step in args.table_steps]
     selected = stages + ([f"tables.{step}" for step in steps] if "tables" in stages else [])
     say("=== PIPELINE START (headless) ===")
     for key in STAGE_LABELS:

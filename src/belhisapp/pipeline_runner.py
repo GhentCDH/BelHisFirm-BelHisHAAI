@@ -25,6 +25,7 @@ STAGE_LABELS = {
     "tables.structure": "2c  STRUCTURING",
     "tables.parse": "2d  RULE PARSING",
     "tables.excel": "2e  EXCEL EXPORT",
+    "text": "TEXT OUTPUT",  # instead of the stages, see --text-output
 }
 DEFAULT_VLLM_URL = "http://localhost:8000/v1"
 DEFAULT_VLLM_MODEL = "qwen3.6-35b-nvfp4"
@@ -56,7 +57,7 @@ def build_pipeline_command(stages: list[str], output: Path, pages: Path | None, 
     """ One command for all given stages, so they share a process and the models are loaded once. """
     command = [sys.executable, "-m", CLI_MODULE, "--stage", *stages, "--output", str(output),
                "--weights", str(weights), "--vllm-url", vllm_url, "--vllm-model", vllm_model]
-    if "records" in stages and pages is not None:
+    if ("records" in stages or "text" in stages) and pages is not None:
         command += ["--pages", str(pages)]
         if skip_pages:
             command += ["--skip-pages", str(skip_pages)]

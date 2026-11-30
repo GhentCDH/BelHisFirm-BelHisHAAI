@@ -4,6 +4,9 @@ from collections.abc import Callable
 
 from src.processors.record_processor.data import ConfigParameter, TableConfig, TABLE_STEPS
 
+import numpy as np
+from PIL import Image
+
 from src.processors.record_processor.pipeline import IOManager, RecordManager
 from src.processors.record_processor.utils import GPUController
 
@@ -42,7 +45,8 @@ class RecordProcessor:
         # Draw the layout of every page into a layout/ folder of its record, to check it by eye
         self.output_layout = output_layout
         if output_layout:
-            logger.info(f"Layout images: on, saved to the {IOManager.LAYOUT_IMAGES_DIR}/ folder of every record")
+            logger.info(f"Layout images: on, in the {IOManager.LAYOUT_IMAGES_DIR}/ folder of every record "
+                        f"(with --stage text: layout.jpg next to the paragraphs of every page)")
 
         self.yolo_model_path = Path(yolo_model_path)
         self.record_manager = RecordManager(self.config, yolo_model_path, self.table_config)
@@ -63,15 +67,7 @@ class RecordProcessor:
                 (0 = all the rest).
         """
 
-        image_paths = IOManager.collect_image_files(input_path)
-        found = len(image_paths)
-        image_paths = image_paths[skip_pages:skip_pages + sample if sample else None]
-        if skip_pages or sample:
-            if image_paths:
-                logger.info(f"Processing {len(image_paths)} of {found} page(s): page {skip_pages + 1} to "
-                            f"{skip_pages + len(image_paths)} ({image_paths[0].name} to {image_paths[-1].name})")
-            else:
-                logger.warning(f"No pages left to process: --skip-pages {skip_pages} skips all {found} page(s)")
+        image_paths = self._select_pages(input_path, skip_pages, sample)
         fingerprint = self._layout_fingerprint()
         record_count = 0
 
@@ -88,6 +84,57 @@ class RecordProcessor:
 
         GPUController.clear_gpu_memory()
         logger.info(f"Records stage finished. (Count: {record_count})")
+
+    def run_text(self, input_path: Path, output_path: Path, skip_pages: int = 0, sample: int = 0):
+        """ Text only, instead of the stages: per page the layout (with the layout fixes) and the OCR of its text
+            boxes, every paragraph (layout region) in its own file in <output>/<page name>/ (see
+            IOManager.save_paragraphs), and with output_layout the drawing of the layout as layout.jpg next to it.
+            No records, no header reading, no tables, no JSON, PDF or CSV export. Tables, pictures, formulas and
+            captions are skipped, as in the OCR stage.
+
+            Args: skip_pages, sample: Which pages, as in run_records.
+        """
+
+        from src.processors.record_processor.pipeline.layout_drawing import draw_layout, uncovered_heat
+
+        image_paths = self._select_pages(input_path, skip_pages, sample)
+        analyzer, reader = self.record_manager.vision_analyzer, self.record_manager.ocr_processor
+        written = 0
+        for number, image_path in enumerate(image_paths, start=1):
+            image = RecordManager.open_page(image_path)
+            if image is None:
+                continue
+            logger.info(f"Text of page {number}/{len(image_paths)}: {image_path.name}")
+            regions = analyzer.detect_layout(image)
+            text_regions = [region for region in regions if region["label"] not in self.config.ocr_excluded_labels]
+            blocks = reader.process_text_blocks(image, text_regions)["blocks"]
+            folder = output_path / image_path.stem
+            count = IOManager.save_paragraphs(folder, image, blocks, padding=reader.BLOCK_PADDING)
+            written += count
+            if self.output_layout:
+                page = np.array(image.convert("RGB"))
+                drawing = draw_layout(page, regions, analyzer.yolo_model.names, uncovered_heat(page, regions))
+                Image.fromarray(drawing).save(folder / "layout.jpg", quality=85)
+            skipped = len(regions) - len(text_regions)
+            logger.info(f"  {count} paragraph file(s) in {folder}" + (f", {skipped} table/picture/formula/caption region(s) skipped" if skipped else ""))
+            GPUController.clear_gpu_memory()
+
+        logger.info(f"Text output finished. (Pages: {len(image_paths)}, paragraphs: {written})")
+
+    @staticmethod
+    def _select_pages(input_path: Path, skip_pages: int, sample: int) -> list[Path]:
+        """ The page images of INPUT_PATH in sorted order, after the first SKIP_PAGES, at most SAMPLE (0 = all). """
+
+        image_paths = IOManager.collect_image_files(input_path)
+        found = len(image_paths)
+        image_paths = image_paths[skip_pages:skip_pages + sample if sample else None]
+        if skip_pages or sample:
+            if image_paths:
+                logger.info(f"Processing {len(image_paths)} of {found} page(s): page {skip_pages + 1} to "
+                            f"{skip_pages + len(image_paths)} ({image_paths[0].name} to {image_paths[-1].name})")
+            else:
+                logger.warning(f"No pages left to process: --skip-pages {skip_pages} skips all {found} page(s)")
+        return image_paths
 
     def _layout_fingerprint(self) -> dict:
         """ What a cached layout.json has to match to be reused: the weights and the layout fixes it was made with. """
