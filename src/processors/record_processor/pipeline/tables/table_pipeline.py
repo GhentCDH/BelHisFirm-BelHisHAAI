@@ -1,11 +1,20 @@
 """ Table processing as five sub-stages that each read and write a record's "tables" folder,
 so any of them can be skipped or run again on its own (same split as BelHisFirm-TaPro):
 
-    crop        tables/_crops/<stem>.png + crops.json     table (+ caption) crops from the page layout
+    crop        tables/_crops/<stem>.png + crops.json     table (+ caption) crops from the page layout, and the
+                tables/_crops/<stem>_title*.png           table's title: its caption, else the section header before
+                                                          it, else the Text boxes above it that could be one
     transcribe  tables/_transcriptions/<stem>.txt         GLM-OCR plain text per crop
+                tables/_transcriptions/<stem>_title.json  and its title (see transcribe_title), NO TITLE FOUND if none
     structure   tables/<stem>.json (+ <stem>.png)         schema-constrained JSON via vLLM
     parse       tables/<stem>.json, in place              gender, address and share count rules
     excel       tables/<stem>.xlsx + <stem>.csv           flattened workbook and CSV per table
+
+Every table is first routed to its kind (routing.py: shareholder register, financial statement or other, by rules on
+its title and text, else by the model) and then structured with the prompt and schema of that kind only; the
+decision is kept in its JSON under "table_kind". A generic table's rows (a financial statement) follow a section > subsection > item hierarchy, with the currency per
+amount; the structure sub-stage checks and repairs that hierarchy (hierarchy.py) and keeps every repair in the
+table's JSON under "hierarchy_fixes".
 
 A table that could not be structured ends up under tables/FAILED. The transcribe and structure
 sub-stages skip tables they already have an output for.
@@ -22,12 +31,16 @@ from PIL import Image
 
 from src.processors.record_processor.data import Record, TableConfig
 
-from .table_cropper import TableCropper
-from .vllm_client import make_client, structure_transcription
+from .hierarchy import fix_hierarchy
+from .table_cropper import TableCropper, looks_like_title
+from .routing import classify_by_rules
+from .vllm_client import classify_transcription, make_client, structure_transcription
 
 logger = getLogger(__name__)
 
 TABLE_OCR_PROMPT = "Transcribe all text in this table image, preserving line breaks between rows."
+TITLE_OCR_PROMPT = "Transcribe the text in this image exactly as printed, including any numbers and punctuation."
+NO_TITLE = "NO TITLE FOUND"
 
 
 class TablePipeline:
@@ -84,11 +97,22 @@ class TablePipeline:
             regions = layout[idx]
             table_regions = [r for r in regions if r["label"] == self.table_config.table_class_name]
             caption_regions = [r for r in regions if r["label"] == self.table_config.caption_class_name]
+            header_regions = [r for r in regions if r["label"] == self.table_config.header_class_name]
+            text_regions = [r for r in regions if r["label"] == self.table_config.text_class_name]
 
-            for n, crop in enumerate(self.table_cropper.build_crops(image, table_regions, caption_regions)):
+            page_crops = self.table_cropper.build_crops(image, table_regions, caption_regions, header_regions, text_regions)
+            if len(page_crops) < len(table_regions):
+                logger.info(f"{record_folder.name} page {idx + 1}: {len(table_regions) - len(page_crops)} of "
+                            f"{len(table_regions)} table box(es) dropped, they lie inside a bigger table")
+            for n, crop in enumerate(page_crops):
                 stem = f"page_{idx + 1:03d}_table_{n:02d}"
-                crops.append({"stem": stem, "page": idx + 1, "bbox": [int(c) for c in crop["bbox"]]})
+                crops.append({"stem": stem, "page": idx + 1, "bbox": [int(c) for c in crop["bbox"]], "title": crop["title"],
+                              "title_candidates": [candidate["bbox"] for candidate in crop["title_candidates"]]})
                 images[stem] = crop["image"]
+                if crop["title_image"] is not None:
+                    images[f"{stem}_title"] = crop["title_image"]
+                for number, candidate in enumerate(crop["title_candidates"], start=1):
+                    images[f"{stem}_title_candidate_{number}"] = candidate["image"]
 
         # Other tables than last time means the pages changed, so nothing in the folder applies anymore
         crops_path = self.crops_dir(record_folder) / "crops.json"
@@ -111,15 +135,25 @@ class TablePipeline:
             Returns: Number of crops transcribed.
         """
 
-        todo, total = [], 0
+        todo, titles, total = [], [], 0
         for record_folder in record_folders:
             for crop in self.load_crops(record_folder):
                 total += 1
                 text_path = self.transcriptions_dir(record_folder) / f"{crop['stem']}.txt"
                 if not text_path.exists():
                     todo.append((record_folder, crop, text_path))
+                title_path = self.transcriptions_dir(record_folder) / f"{crop['stem']}_title.json"
+                if not title_path.exists():
+                    titles.append((record_folder, crop, title_path))
 
-        logger.info(f"{len(todo)} table(s) to transcribe, {total - len(todo)} already done.")
+        logger.info(f"{len(todo)} table(s) to transcribe, {total - len(todo)} already done; {len(titles)} title(s) to read.")
+
+        for record_folder, crop, title_path in titles:
+            title = self.transcribe_title(record_folder, crop)
+            title_path.parent.mkdir(parents=True, exist_ok=True)
+            title_path.write_text(json.dumps(title, ensure_ascii=False, indent=2), encoding="utf-8")
+            source = f"from {title['label']}" if title["label"] else f"{len(crop.get('title_candidates') or [])} Text box(es) checked"
+            logger.info(f"Title of {self._name(record_folder, crop)} ({source}): {title['text']}")
 
         for number, (record_folder, crop, text_path) in enumerate(todo, start=1):
             start = time.monotonic()
@@ -175,17 +209,14 @@ class TablePipeline:
         start = time.monotonic()
         with ThreadPoolExecutor(max_workers=max(1, self.table_config.structuring_concurrency)) as pool:
             futures = {
-                pool.submit(
-                    structure_transcription, self._client, self.table_config.vllm_model, plain_text,
-                    f"{record_folder.name}/{crop['stem']}",
-                ): (record_folder, crop, plain_text)
+                pool.submit(self._route_and_structure, record_folder, crop, plain_text): (record_folder, crop, plain_text)
                 for record_folder, crop, plain_text in todo
             }
             for future in as_completed(futures):
                 record_folder, crop, plain_text = futures[future]
                 finished += 1
                 try:
-                    structured = future.result()
+                    structured, table_kind = future.result()
                 except Exception as e:
                     raw_content = getattr(e, "raw_content", None)
                     logger.error(
@@ -199,22 +230,39 @@ class TablePipeline:
                     continue
 
                 structured.pop("plain_text", None)  # stored next to it instead
+                # The section/subsection hierarchy of a generic table, checked and repaired (see hierarchy.py)
+                hierarchy_fixes = []
+                if isinstance(structured.get("generic_table"), dict):
+                    rows, hierarchy_fixes = fix_hierarchy(structured["generic_table"].get("rows") or [], plain_text)
+                    structured["generic_table"]["rows"] = rows
+                    if hierarchy_fixes:
+                        logger.info(f"{self._name(record_folder, crop)}: {len(hierarchy_fixes)} hierarchy fix(es): "
+                                    + "; ".join(f"row {fix['row']} {fix['field']}: {fix['rule']}" for fix in hierarchy_fixes))
+                title = self.load_title(record_folder, crop)
+                if title:
+                    # The model fills the title from the caption in the crop only, the other titles lie outside it
+                    for part in ("shareholder_register", "generic_table"):
+                        if isinstance(structured.get(part), dict) and not structured[part].get("title"):
+                            structured[part]["title"] = title["text"]
                 json_path = self.tables_dir(record_folder) / f"{crop['stem']}.json"
                 with open(json_path, "w", encoding="utf-8") as f:
                     json.dump({
                         "page": crop["page"],
                         "bbox": crop["bbox"],
+                        "title": title,
+                        "table_kind": table_kind,
                         "plain_text": plain_text,
                         "structured": structured,
+                        "hierarchy_fixes": hierarchy_fixes,
                     }, f, ensure_ascii=False, indent=2)
 
                 self._place_image_copy(record_folder, crop, structured)
                 self._clear_failed(record_folder, crop)
                 structured_count += 1
-                kind = "shareholder register" if structured.get("is_shareholder_register") else "other table"
                 logger.info(
-                    f"[{finished}/{len(todo)}] Structured {self._name(record_folder, crop)} "
-                    f"({kind}, {time.monotonic() - start:.0f}s since start)"
+                    f"[{finished}/{len(todo)}] Structured {self._name(record_folder, crop)} as "
+                    f"{table_kind['kind'].replace('_', ' ')} (by {table_kind['by']}: {table_kind['reason']}; "
+                    f"{time.monotonic() - start:.0f}s since start)"
                 )
 
         for record_folder in record_folders:
@@ -287,6 +335,50 @@ class TablePipeline:
 
     # -- helpers --
 
+    def _route_and_structure(self, record_folder: Path, crop: dict, plain_text: str) -> tuple[dict, dict]:
+        """ Decides the kind of a table (routing.classify_by_rules, else the model) and structures it with the
+            prompt and schema of that kind. Returns the structured table and {"kind", "by" (rules or model),
+            "reason"}. Runs in the structuring thread pool. """
+
+        title = self.load_title(record_folder, crop)
+        kind, reason = classify_by_rules(title["text"] if title else None, plain_text)
+        name = f"{record_folder.name}/{crop['stem']}"
+        model = self.table_config.vllm_model
+        if kind is None:
+            kind = classify_transcription(self._client, model, plain_text, title["text"] if title else None, name)
+            table_kind = {"kind": kind, "by": "model", "reason": reason}
+        else:
+            table_kind = {"kind": kind, "by": "rules", "reason": reason}
+        return structure_transcription(self._client, model, plain_text, name, kind), table_kind
+
+    def transcribe_title(self, record_folder: Path, crop: dict) -> dict:
+        """ The title of a table, in three steps:
+            1. its Caption, else the Section-header before it (found by the crop sub-stage): read with GLM-OCR
+            2. else the Text boxes above it (nearest first): the first one that reads as a title (looks_like_title,
+               e.g. "ACTIF.") is it
+            3. else NO TITLE FOUND
+            Returns {"text", "label" (Caption, Section-header, Text or None), "bbox" (page pixels, or None)}. """
+
+        def read(name: str) -> str:
+            image = Image.open(self.crops_dir(record_folder) / f"{crop['stem']}_{name}.png").convert("RGB")
+            return " ".join(self.glm_ocr.ocr(image, prompt=TITLE_OCR_PROMPT).split())
+
+        if crop.get("title"):
+            return {"text": read("title"), **crop["title"]}
+        config = self.table_config
+        for number, bbox in enumerate(crop.get("title_candidates") or [], start=1):
+            text = read(f"title_candidate_{number}")
+            if looks_like_title(text, config.title_words, config.title_text_max_words):
+                return {"text": text, "label": config.text_class_name, "bbox": bbox}
+        return {"text": NO_TITLE, "label": None, "bbox": None}
+
+    @classmethod
+    def load_title(cls, record_folder: Path, crop: dict) -> dict | None:
+        """ The title of a table from the transcribe sub-stage (see transcribe_title), None when it is not read yet. """
+
+        title_path = cls.transcriptions_dir(record_folder) / f"{crop['stem']}_title.json"
+        return json.loads(title_path.read_text(encoding="utf-8")) if title_path.exists() else None
+
     @staticmethod
     def _name(record_folder: Path, crop: dict) -> str:
         return f"{record_folder.name}/{crop['stem']}"
@@ -333,9 +425,11 @@ class TablePipeline:
                 error = error_path.read_text(encoding="utf-8")
                 crop_file = f"tables/FAILED/{stem}.png"
 
+            title = cls.load_title(record_folder, crop)
             index.append({
                 "page": crop["page"],
                 "bbox": crop["bbox"],
+                "title": title["text"] if title else None,
                 "crop_file": crop_file,
                 "json_file": f"tables/{stem}.json" if json_path.exists() else None,
                 "error": error,

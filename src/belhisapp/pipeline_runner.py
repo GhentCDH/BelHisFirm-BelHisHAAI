@@ -26,6 +26,7 @@ STAGE_LABELS = {
     "tables.parse": "2d  RULE PARSING",
     "tables.excel": "2e  EXCEL EXPORT",
     "text": "TEXT OUTPUT",  # instead of the stages, see --text-output
+    "tables-only": "TABLES ONLY",  # instead of the stages, see --tables-only, with the tables.<step> sub-stages
 }
 DEFAULT_VLLM_URL = "http://localhost:8000/v1"
 DEFAULT_VLLM_MODEL = "qwen3.6-35b-nvfp4"
@@ -42,7 +43,7 @@ def run_folder(base: Path = REPO_ROOT / DEFAULT_OUTPUT) -> Path:
 
 # Printed by the CLI around each stage (announce_stage in cli.py). Matched here by format
 # rather than imported, since importing the CLI would load torch into the dashboard.
-STAGE_MARKER = re.compile(r"^\[stage:([\w.]+)\] (start|done)$")
+STAGE_MARKER = re.compile(r"^\[stage:([\w.-]+)\] (start|done)$")
 
 
 ERROR_PREFIX = "[ ERROR ]"
@@ -57,7 +58,7 @@ def build_pipeline_command(stages: list[str], output: Path, pages: Path | None, 
     """ One command for all given stages, so they share a process and the models are loaded once. """
     command = [sys.executable, "-m", CLI_MODULE, "--stage", *stages, "--output", str(output),
                "--weights", str(weights), "--vllm-url", vllm_url, "--vllm-model", vllm_model]
-    if ("records" in stages or "text" in stages) and pages is not None:
+    if ("records" in stages or "text" in stages or "tables-only" in stages) and pages is not None:
         command += ["--pages", str(pages)]
         if skip_pages:
             command += ["--skip-pages", str(skip_pages)]
@@ -65,7 +66,7 @@ def build_pipeline_command(stages: list[str], output: Path, pages: Path | None, 
             command += ["--sample", str(sample)]
     if glm_checkpoint is not None:
         command += ["--glm-checkpoint", str(glm_checkpoint)]
-    if "tables" in stages:
+    if "tables" in stages or "tables-only" in stages:
         command += ["--table-steps", *table_steps, "--concurrency", str(concurrency)]
         if focus_shareholders:
             command.append("--focus-shareholders")

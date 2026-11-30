@@ -67,6 +67,9 @@ def build_parser() -> argparse.ArgumentParser:
     stages.add_argument("--text-output", action="store_true",
                         help="Instead of the stages: per page only the layout and the OCR of its text boxes, every "
                              "paragraph (layout region) in its own file, then stop. No records, tables or exports")
+    stages.add_argument("--tables-only", action="store_true",
+                        help="Instead of the stages: per page only the layout and its tables (with the caption above them), "
+                             "through the sub-stages of --table-steps. No record splitting, body OCR or PDF/CSV")
 
     advanced = parser.add_argument_group("advanced")
     advanced.add_argument("--weights", type=Path, default=DEFAULT_YOLO_WEIGHTS, help="YOLO layout model weights (default: model/best.pt)")
@@ -109,11 +112,14 @@ def say(text: str = "") -> None:
 def validate(args: argparse.Namespace) -> str | None:
     """ What is wrong with the flags for a run, the same checks as the dashboard's RUN PIPELINE. None when fine. """
 
-    if args.text_output:
-        if args.stages != PIPELINE_STAGES or args.table_steps != TABLE_STEPS:
-            return "--text-output runs instead of the stages, leave out --stages and --table-steps."
+    if args.text_output and args.tables_only:
+        return "--text-output and --tables-only are two separate runs, pick one."
+    if args.text_output or args.tables_only:
+        flag = "--text-output" if args.text_output else "--tables-only"
+        if args.stages != PIPELINE_STAGES or (args.text_output and args.table_steps != TABLE_STEPS):
+            return f"{flag} runs instead of the stages, leave out --stages" + (" and --table-steps." if args.text_output else ".")
         if args.pages is None:
-            return "--pages is required for --text-output."
+            return f"--pages is required for {flag}."
         if not args.pages.exists():
             return f"--pages folder not found: {args.pages}"
     elif args.output == DEFAULT_OUTPUT and "records" not in args.stages:
@@ -122,8 +128,8 @@ def validate(args: argparse.Namespace) -> str | None:
         return "--pages is required when the records stage runs."
     if "records" in args.stages and not args.pages.exists():
         return f"--pages folder not found: {args.pages}"
-    if (args.skip_pages or args.sample) and "records" not in args.stages and not args.text_output:
-        return "--skip-pages and --sample only apply to the records stage and --text-output."
+    if (args.skip_pages or args.sample) and "records" not in args.stages and not (args.text_output or args.tables_only):
+        return "--skip-pages and --sample only apply to the records stage, --text-output and --tables-only."
     if args.skip_pages < 0 or args.sample < 0:
         return "--skip-pages and --sample can't be negative."
     if args.concurrency <= 0:
@@ -144,10 +150,12 @@ def run_headless(args: argparse.Namespace) -> int:
 
     if args.text_output:  # its own short run instead of the stages
         stages, steps = ["text"], []
+    elif args.tables_only:  # the table sub-stages on the pages, instead of the stages
+        stages, steps = ["tables-only"], [step for step in TABLE_STEPS if step in args.table_steps]
     else:
         stages = [stage for stage in PIPELINE_STAGES if stage in args.stages]
         steps = [step for step in TABLE_STEPS if step in args.table_steps]
-    selected = stages + ([f"tables.{step}" for step in steps] if "tables" in stages else [])
+    selected = stages + ([f"tables.{step}" for step in steps] if "tables" in stages or "tables-only" in stages else [])
     say("=== PIPELINE START (headless) ===")
     for key in STAGE_LABELS:
         say(f"  {STAGE_LABELS[key]:<28} {'PENDING' if key in selected else 'SKIPPED'}")

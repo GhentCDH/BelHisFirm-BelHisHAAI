@@ -23,8 +23,10 @@ from src.processors.record_processor.data.table_config import TABLE_STEPS
 from src.processors.record_processor.record_processor import RecordProcessor
 
 PIPELINE_STAGES = ["records", "tables", "ocr"]
-# "text" runs on its own instead of the stages: per page the layout and its text boxes, see RecordProcessor.run_text
-STAGES = PIPELINE_STAGES + ["all", "text"]
+# "text" and "tables-only" run on their own instead of the stages: per page the layout and its text boxes, or the
+# layout and its tables (see RecordProcessor.run_text and run_tables_only)
+SOLO_STAGES = ["text", "tables-only"]
+STAGES = PIPELINE_STAGES + ["all"] + SOLO_STAGES
 # Used instead of the base GLM-OCR model when it is there, like the YOLO weights it is not part of the repo
 DEFAULT_GLM_CHECKPOINT = Path("model/glm-ocr")
 
@@ -87,21 +89,22 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     # Always in pipeline order, whatever order they were given in
-    if "text" in args.stage:
+    solo = [stage for stage in SOLO_STAGES if stage in args.stage]
+    if solo:
         if len(args.stage) > 1:
-            parser.error("--stage text runs on its own, not with other stages")
-        stages = ["text"]
+            parser.error(f"--stage {solo[0]} runs on its own, not with other stages")
+        stages = solo
     else:
         stages = [stage for stage in PIPELINE_STAGES if stage in args.stage or "all" in args.stage]
 
-    reads_pages = "records" in stages or "text" in stages
+    reads_pages = "records" in stages or bool(solo)
     if reads_pages:
         if args.pages is None:
             parser.error(f"--pages is required for the {stages[0]} stage")
         if not args.pages.exists():
             parser.error(f"--pages folder not found: {args.pages}")
     elif args.skip_pages or args.sample:
-        parser.error("--skip-pages and --sample only apply to the records and text stages")
+        parser.error("--skip-pages and --sample only apply to the records, text and tables-only stages")
     if args.output is None:
         if not reads_pages:
             parser.error(DEFAULT_OUTPUT_NEEDS_RECORDS)
@@ -124,7 +127,7 @@ def main(argv: list[str] | None = None) -> int:
         logging.getLogger(noisy).setLevel(logging.WARNING)
 
     needs_ocr = "ocr" in stages or "text" in stages
-    needs_tables = "tables" in stages
+    needs_tables = "tables" in stages or "tables-only" in stages
 
     current = "startup (loading the pipeline)"
     try:
@@ -152,6 +155,9 @@ def main(argv: list[str] | None = None) -> int:
                 processor.run_records(args.pages, args.output, skip_pages=args.skip_pages, sample=args.sample)
             elif stage == "text":
                 processor.run_text(args.pages, args.output, skip_pages=args.skip_pages, sample=args.sample)
+            elif stage == "tables-only":
+                processor.run_tables_only(args.pages, args.output, skip_pages=args.skip_pages, sample=args.sample,
+                                          on_step=lambda step, event: announce_stage(f"tables.{step}", event))
             elif stage == "tables":
                 processor.run_tables(args.output, on_step=lambda step, event: announce_stage(f"tables.{step}", event))
             else:

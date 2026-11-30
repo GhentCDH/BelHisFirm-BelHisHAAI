@@ -15,10 +15,11 @@ from typing import Any
 from openai import OpenAI
 from openai.types.shared_params import ResponseFormatJSONSchema
 
-from .prompt import SYSTEM_PROMPT, USER_PROMPT_FROM_TEXT
-from .schema import TABLE_SCHEMA
+from .prompt import CLASSIFY_PROMPT, GENERIC_PROMPT, SHAREHOLDER_PROMPT, USER_PROMPT_CLASSIFY, USER_PROMPT_FROM_TEXT
+from .schema import GENERIC_TABLE_SCHEMA, SHAREHOLDER_REGISTER_SCHEMA, TABLE_KIND_SCHEMA
 
 _MAX_TOKENS = 9216
+_CLASSIFY_CHARS = 3000  # the start of a table the classification call sees
 
 
 def _timing_suffix(elapsed: float, usage: Any) -> str:
@@ -44,40 +45,63 @@ def make_client(base_url: str) -> OpenAI:
     return OpenAI(base_url=base_url, api_key="EMPTY")
 
 
-def structure_transcription(client: OpenAI, model: str, ocr_text: str, source_name: str) -> dict[str, Any]:
-    """Structure an already-OCR'd table transcription (plain text, from
-    GLMOCREngine) into the parsed JSON transcription via schema-constrained
-    decoding. The model never sees the image, only the already-OCR'd text.
+def _ask(client: OpenAI, model: str, system: str, user: str, schema: dict[str, Any], schema_name: str,
+         max_tokens: int, source_name: str) -> tuple[dict[str, Any], str]:
+    """ One schema-constrained call: the parsed JSON object and the timing suffix for the log. """
 
-    source_name is used only for logging/error messages.
-
-    The result carries an extra "plain_text" key (the raw ocr_text passed in,
-    not part of TABLE_SCHEMA/the model's own output) so the original OCR
-    transcription for this crop is always kept alongside the structured JSON.
-    """
     start = time.monotonic()
     response = client.chat.completions.create(
         model=model,
         temperature=0.0,
-        max_tokens=_MAX_TOKENS,
+        max_tokens=max_tokens,
         response_format=ResponseFormatJSONSchema(
             type="json_schema",
-            json_schema={"name": "table", "schema": TABLE_SCHEMA, "strict": True},
+            json_schema={"name": schema_name, "schema": schema, "strict": True},
         ),
-        messages=[
-            {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": USER_PROMPT_FROM_TEXT.format(text=ocr_text)},
-        ],
+        messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
     )
     elapsed = time.monotonic() - start
 
     content = response.choices[0].message.content
-    print(f"--- {source_name} ({_timing_suffix(elapsed, response.usage)}) ---")
     if not content:
         raise TranscriptionError(f"Empty response from model for {source_name}")
     try:
-        result = json.loads(content)
+        return json.loads(content), _timing_suffix(elapsed, response.usage)
     except json.JSONDecodeError as e:
         raise TranscriptionError(f"Invalid JSON from model for {source_name}: {e}", raw_content=content) from e
-    result["plain_text"] = ocr_text
-    return result
+
+
+def classify_transcription(client: OpenAI, model: str, ocr_text: str, title: str | None, source_name: str) -> str:
+    """ The kind of an already-OCR'd table (one of TABLE_KINDS), for when routing.classify_by_rules can't tell. Only
+        the start of a long table is sent, its kind shows in its first rows. """
+
+    user = USER_PROMPT_CLASSIFY.format(title=title or "(none)", text=ocr_text[:_CLASSIFY_CHARS])
+    result, timing = _ask(client, model, CLASSIFY_PROMPT, user, TABLE_KIND_SCHEMA, "table_kind", 64, source_name)
+    print(f"--- {source_name}: classified as {result['table_kind']} ({timing}) ---")
+    return result["table_kind"]
+
+
+def structure_transcription(client: OpenAI, model: str, ocr_text: str, source_name: str,
+                            kind: str = "financial_statement") -> dict[str, Any]:
+    """Structure an already-OCR'd table transcription (plain text, from GLMOCREngine) into JSON via schema-
+    constrained decoding, with the prompt and schema of its KIND (one of TABLE_KINDS, see routing.py): a shareholder
+    register gets SHAREHOLDER_PROMPT and only the register schema, any other table GENERIC_PROMPT and only the
+    generic table schema. The model never sees the image, only the already-OCR'd text.
+
+    The answer is wrapped in the stored TABLE_SCHEMA shape ({"is_shareholder_register", "shareholder_register",
+    "generic_table"}), so the later sub-stages read it as before. The result carries an extra "plain_text" key (the
+    raw ocr_text passed in) so the original OCR transcription is kept alongside the structured JSON.
+
+    source_name is used only for logging/error messages.
+    """
+    register = kind == "shareholder_register"
+    system, schema = (SHAREHOLDER_PROMPT, SHAREHOLDER_REGISTER_SCHEMA) if register else (GENERIC_PROMPT, GENERIC_TABLE_SCHEMA)
+    part, timing = _ask(client, model, system, USER_PROMPT_FROM_TEXT.format(text=ocr_text), schema, "table",
+                        _MAX_TOKENS, source_name)
+    print(f"--- {source_name} ({kind}, {timing}) ---")
+    return {
+        "is_shareholder_register": register,
+        "shareholder_register": part if register else None,
+        "generic_table": None if register else part,
+        "plain_text": ocr_text,
+    }

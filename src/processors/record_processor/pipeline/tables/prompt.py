@@ -1,42 +1,43 @@
-"""Prompt for structuring a table's OCR text into the schema.TABLE_SCHEMA shape.
+"""Prompts for structuring a table's OCR text, one per kind of table (see routing.py for how the kind is decided):
 
-Ported verbatim from BelHisFirm---HisTableFinder's transcribe_tables/prompt.py.
+    SHAREHOLDER_PROMPT   a shareholder register   -> schema.SHAREHOLDER_REGISTER_SCHEMA
+    GENERIC_PROMPT       a financial statement or any other table -> schema.GENERIC_TABLE_SCHEMA
+    CLASSIFY_PROMPT      which kind a table is, when routing.classify_by_rules can't tell -> schema.TABLE_KIND_SCHEMA
+
+Each structuring prompt only holds the rules for its own kind, plus GENERAL_RULES. Ported from BelHisFirm---
+HisTableFinder's transcribe_tables/prompt.py, where one prompt did both (its STEP 1 classification is now
+CLASSIFY_PROMPT, its STEP 2 SHAREHOLDER_PROMPT and its STEP 3 GENERIC_PROMPT).
 """
 
 from __future__ import annotations
 
 
-SYSTEM_PROMPT = """SHAREHOLDER REGISTER EXTRACTION
+CLASSIFY_PROMPT = """TABLE CLASSIFICATION
 
-STEP 1 - Classify the table: "is_shareholder_register"
+Decide what kind of table the OCR text below is, as "table_kind":
 
-A shareholder register lists individual shareholders and the shares they hold. A
-shareholder entry may be a single person, a group of people named together, or a
-company, and may include an address, occupation, or a representative acting on the
-shareholder's behalf.
+- "shareholder_register": a list of shareholders and the shares they hold. A
+  shareholder entry may be a single person, a group of people named together, or
+  a company, and may include an address, occupation, or a representative acting
+  on the shareholder's behalf.
+- "financial_statement": a bilan (Actif/Passif), a profits et pertes account
+  (Débit/Crédit, Doit/Avoir), a répartition or a similar statement: line-item
+  labels with one or two amount columns. Section headers (e.g. "Envers la
+  société :", "Immobilisé :") introduce a group of rows without a value of their
+  own. Subtotal rows are ruled off with a single line above the amount; a final
+  total row is ruled off with a double line, or introduced by a word like "Total"
+  or "Ensemble".
+- "other": anything else, e.g. a plain grid with an explicit header row that does
+  not list shareholders.
 
-Set "is_shareholder_register" to true if the table matches this description.
+Return only the JSON object.
+"""
 
-Set it to false for anything else, in particular:
+SHAREHOLDER_PROMPT_BODY = """SHAREHOLDER REGISTER EXTRACTION
 
-- Financial statements ("bilan"): indented line-item labels connected by a row of
-  dots to one or two right-aligned amount columns. Section headers (e.g. "Envers la
-  societe :", "Immobilise :") introduce a group of rows without a value of their own.
-  Subtotal rows are ruled off with a single line above the amount; a final total row
-  is ruled off with a double line, or introduced by a word like "Total" or "Ensemble".
-- Plain grids with an explicit header row that are not listing shareholders -
-  record these column by column instead.
+The table below is a shareholder register: it lists shareholders and the shares
+they hold. Fill in the JSON schema for it.
 
-If "is_shareholder_register" is false, leave "shareholder_register" null and fill
-"generic_table" instead.
-
-------------------------------------------------------------------------------
-
-STEP 2 - If "is_shareholder_register" is true
-
-Fill in "shareholder_register" and leave "generic_table" null.
-
-- First decide: shareholder register or other type of table.
 - Record exactly what is printed.
 - Treat the shareholder and representative separately.
 - Never infer or derive data or totals yourself.
@@ -213,67 +214,128 @@ the same shape as 2.4's share items:
   source's OWN numeral notation exactly as printed - same rule as 2.4's
   "aantal_numeriek": copy literally, do not correct or reinterpret.
 
-------------------------------------------------------------------------------
+"""
 
-STEP 3 - If "is_shareholder_register" is false
+GENERIC_PROMPT_BODY = """FINANCIAL STATEMENT AND TABLE EXTRACTION
 
-Fill in "generic_table" and leave "shareholder_register" null.
+The table below is not a shareholder register. Most of these tables are financial
+statements: a bilan (Actif/Passif), a profits et pertes account (Débit/Crédit,
+Doit/Avoir) or a répartition. Fill in the JSON schema for it.
 
-"generic_table" has:
-
+3.1 Table fields
+-----------------
 - "title": the OUTER heading that names the whole statement, printed directly
-  above the table, if any; otherwise null (e.g. "Bilan au 31 décembre 1914",
-  "Profits et pertes"). Reserve this for that outer heading only - a
-  secondary heading that introduces just PART of this same table's rows
-  (e.g. "Actif"/"Passif" under a "Bilan" title, or "Débit"/"Crédit" under a
-  "Profits et pertes" title) is NOT the table's "title" - it belongs in
-  "rows" instead, as its own "section" row (see below). Do not let a
-  secondary in-table heading get pulled up into "title" just because it also
-  sits above some rows.
-- "table_type": best-fit category for the table's layout -
-    - "financial_statement" for a bilan-style table of indented labels and
-      amount columns
-    - "grid_table" for a plain table with an explicit column-header row that
-      isn't a shareholder register
-    - "other" for anything else
-- "columns": printed column headers left to right, or an empty array if there
-  are none (common for financial statements, which usually just have one or
-  two unlabeled amount columns).
-- "rows": every row, top to bottom, in reading order. Do not skip, merge, or
-  reorder rows, and do not summarize a row's label. Each row has:
-    - "row_type": one of:
-        - "header" - a printed column-header row inside the table
-        - "section" - a label-only row with no values that introduces the
-          rows below it (e.g. "Envers la societe :", "Immobilise :"). This is
-          ALSO the right row_type for a secondary heading like "Actif"/
-          "Passif" or "Débit"/"Crédit" that divides ONE table into named
-          parts - do not treat these as the table's own "title" (see above);
-          enter them here as their own "section" row instead, exactly
-          like any other section header.
-        - "item" - a row with a label and one or more values
-        - "subtotal" - a row ruled off with a single line above its values
-        - "total" - a final row ruled off with a double line, or introduced
-          by a word like "Ensemble" or "Total"
-    - "label": the row's text, copied exactly as printed; empty string
-      if the row has no label text of its own.
-    - "values": the row's numeric/amount cells, left to right, matching the
-      order of "columns"; empty array for label-only rows.
-    - "section": the exact "label" of the "section" row this row falls
-      under, so each row's context is explicit rather than something a
-      downstream reader has to re-derive from row order (which breaks once a
-      table has more than one section, or a subtotal/total row that closes
-      one section while others still follow). Copy the governing section's
-      OWN "label" text verbatim - do not paraphrase or shorten it, so it can
-      be matched back to that section row exactly. Empty string for a
-      "header" row, for a "section" row itself (it doesn't belong under
-      another section, even if one printed above it - only actual nesting
-      one section literally inside another counts), or for any row printed
-      before the table's first section header.
-- "footnotes": footnote text printed below the table, if any; otherwise null.
+  above the table (e.g. "Bilan au 31 décembre 1914", "Profits et pertes");
+  otherwise null. "Actif", "Passif", "Débit", "Crédit", "Doit", "Avoir" are NOT
+  the title: they are "section" rows (3.2).
+- "table_type": "financial_statement" for a bilan-style table of labels and
+  amount columns, "grid_table" for a plain table with a printed column-header
+  row, "other" for anything else.
+- "columns": the printed column headers, left to right; an empty array if none
+  are printed (the common case for financial statements).
+- "rows": every row, top to bottom, in reading order - do not skip, merge,
+  reorder or summarize rows (3.2 - 3.4).
+- "footnotes": text printed below the table; otherwise null.
 
-------------------------------------------------------------------------------
+3.2 Row types
+--------------
+Every row has "row_type", "label", "values" and "parent". In the OCR text a line
+"---" is a printed rule (a line across the amount column), it is not a row.
 
-RULES THAT APPLY TO BOTH STEP 2 AND STEP 3
+  row_type     what it is                                     values
+  ----------   --------------------------------------------   --------
+  header       a printed column-header row                     none
+  section      a label-only row that opens a top-level part     none
+               of the table: "Actif", "Passif", "Débit",
+               "Crédit", "Doit", "Avoir", "Envers la société :"
+  subsection   a label-only row that opens a part INSIDE a      none
+               section or subsection: "Immobilisé :",
+               "Disponible :", "Réalisable :"
+  item         a row with a label and its amount(s)             1 or more
+  subtotal     the amount of a section or subsection, after a   1 or more
+               single rule ("---"), often without a label
+  total        the amount of the whole table, after a double    1 or more
+               rule or introduced by "Total"/"Ensemble", often
+               only a currency ("Fr.") as label
+
+3.3 Hierarchy ("parent")
+-------------------------
+"parent" is the exact "label" of the section or subsection a row belongs to,
+copied verbatim, or "" for none. The rules are strict:
+
+  row_type     parent
+  ----------   ---------------------------------------------------------------
+  header       always ""
+  section      always "" - a section never belongs to another section
+  subsection   the section or subsection directly above it that it is part of
+               - never ""
+  item         the nearest section or subsection above it; "" only when the
+               item is printed before the first section
+  subtotal     the section or subsection whose amounts it adds up - never ""
+  total        always "" - a total never belongs to a section
+
+A new "section" closes every section and subsection before it. A "subsection"
+closes the subsections at its own level or deeper.
+
+Every printed amount is exactly ONE row. A table (or one part of a statement,
+e.g. its Actif or its Débit) ends in one printed final amount, usually between
+rules and with "Fr.": that line is the "total" - one row, never also a
+"subtotal" before it. A "subtotal" is only a line printed as its own amount in
+the middle of the table; never add one that is not printed.
+
+3.4 Amounts and currency
+-------------------------
+"values" holds the row's amounts, left to right, matching "columns". Each
+amount is {"amount", "currency"}:
+- "amount": exactly as printed, with thousands separators, the centime part and
+  placeholder marks ("2,232 60", "26,000 »", "»"), without the currency.
+- "currency": the currency printed right next to THIS amount ("fr.", "Fr.",
+  "frs", "mk", "£"), as printed. It is usually printed before the first item's
+  amount and before the total only - all other amounts get "". Never copy it
+  to another amount, never infer it.
+- The currency is never part of the "label": a total printed as
+  "Fr. 3,022 26" has label "" and amount {"amount": "3,022 26", "currency": "Fr."}.
+
+3.5 Examples
+-------------
+OCR text:
+    CRÉDIT.
+    Solde à nouveau fr. 631 82
+    Loyers 2,232 60
+    Intérêts et divers 157 84
+    ---
+    Fr. 3,022 26
+rows:
+    {"row_type": "section",  "label": "CRÉDIT.", "values": [], "parent": ""}
+    {"row_type": "item",     "label": "Solde à nouveau", "values": [{"amount": "631 82", "currency": "fr."}], "parent": "CRÉDIT."}
+    {"row_type": "item",     "label": "Loyers", "values": [{"amount": "2,232 60", "currency": ""}], "parent": "CRÉDIT."}
+    {"row_type": "item",     "label": "Intérêts et divers", "values": [{"amount": "157 84", "currency": ""}], "parent": "CRÉDIT."}
+    {"row_type": "total",    "label": "", "values": [{"amount": "3,022 26", "currency": "Fr."}], "parent": ""}
+
+OCR text:
+    ACTIF.
+    Immobilisé :
+    Immeubles fr. 55,359 34
+    Matériel 75,452 47
+    ---
+    130,811 81
+    Disponible :
+    Caisse 32,220 91
+    ---
+    Fr. 163,032 72
+rows:
+    {"row_type": "section",    "label": "ACTIF.", "values": [], "parent": ""}
+    {"row_type": "subsection", "label": "Immobilisé :", "values": [], "parent": "ACTIF."}
+    {"row_type": "item",       "label": "Immeubles", "values": [{"amount": "55,359 34", "currency": "fr."}], "parent": "Immobilisé :"}
+    {"row_type": "item",       "label": "Matériel", "values": [{"amount": "75,452 47", "currency": ""}], "parent": "Immobilisé :"}
+    {"row_type": "subtotal",   "label": "", "values": [{"amount": "130,811 81", "currency": ""}], "parent": "Immobilisé :"}
+    {"row_type": "subsection", "label": "Disponible :", "values": [], "parent": "ACTIF."}
+    {"row_type": "item",       "label": "Caisse", "values": [{"amount": "32,220 91", "currency": ""}], "parent": "Disponible :"}
+    {"row_type": "total",      "label": "", "values": [{"amount": "163,032 72", "currency": "Fr."}], "parent": ""}
+
+"""
+
+GENERAL_RULES = """GENERAL RULES
 
 - Keep original spelling, abbreviations, and punctuation. Do not modernize or
   translate anything.
@@ -281,8 +343,8 @@ RULES THAT APPLY TO BOTH STEP 2 AND STEP 3
   (commas or periods), decimal/centime parts, and any placeholder mark such as
   "»", "-", or "id." used in place of a repeated or nil value; convert them to
   plain numbers only where the schema calls for a numeric field (e.g.
-  "waarde") - "aantal_numeriek" is the one exception, which must always be
-  the literal digit as printed, never corrected.
+  "waarde") - "aantal_numeriek" is the one exception, which must always be the
+  literal digit as printed, never corrected.
 - Ignore leader dots between a label and its value (or between any two
   columns); they are layout, not content. Never copy a run of repeated
   dots/periods into any field - not even a partial or shortened run. If you
@@ -297,10 +359,11 @@ RULES THAT APPLY TO BOTH STEP 2 AND STEP 3
   description says so (e.g. "title"/"footnotes") - rather than guessing or
   inventing content.
 - Output must match the given JSON schema exactly.
-
-
-
 """
+
+_SEPARATOR = "\n------------------------------------------------------------------------------\n\n"
+SHAREHOLDER_PROMPT = SHAREHOLDER_PROMPT_BODY + _SEPARATOR + GENERAL_RULES
+GENERIC_PROMPT = GENERIC_PROMPT_BODY + _SEPARATOR + GENERAL_RULES
 
 USER_PROMPT = (
     "Structure this table into the JSON schema you were given. "
@@ -309,7 +372,7 @@ USER_PROMPT = (
 
 # Used when the model is only structuring an already-OCR'd transcription
 # (see vllm_client.structure_transcription) rather than reading the image
-# itself - SYSTEM_PROMPT's rules still apply unchanged (they describe how to
+# itself - the prompts' rules still apply unchanged (they describe how to
 # interpret content, not how to read pixels).
 USER_PROMPT_FROM_TEXT = (
     "Structure the following OCR text of a table into the JSON schema "
@@ -317,3 +380,5 @@ USER_PROMPT_FROM_TEXT = (
     "as printed - do not re-read or second-guess it, just structure it. "
     "Return only the JSON object.\n\n{text}"
 )
+
+USER_PROMPT_CLASSIFY = "Title printed above the table: {title}\n\nOCR text of the table:\n\n{text}"

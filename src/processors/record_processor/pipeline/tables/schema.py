@@ -11,7 +11,8 @@ from __future__ import annotations
 
 from typing import Any
 
-ROW_TYPES = ["header", "section", "item", "subtotal", "total"]
+# Rows of a generic table (a financial statement): their hierarchy is checked and repaired by hierarchy.fix_hierarchy
+ROW_TYPES = ["header", "section", "subsection", "item", "subtotal", "total"]
 TABLE_TYPES = ["financial_statement", "grid_table", "other"]
 SHAREHOLDER_ENTRY_TYPES = ["persoon", "groep", "bedrijf", "onbekend"]
 
@@ -189,6 +190,29 @@ SHAREHOLDER_ENTRY_SCHEMA: dict[str, Any] = {
 
 
 
+AMOUNT_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "amount": {
+            "type": "string",
+            "description": (
+                "The amount exactly as printed, including thousands separators, the centime part and placeholder "
+                "marks such as '»' or '-' used to mean nil/ditto (e.g. '2,232 60', '26,000 »'). Without the currency."
+            ),
+        },
+        "currency": {
+            "type": "string",
+            "description": (
+                "The currency printed right next to THIS amount (e.g. 'fr.', 'Fr.', 'frs', 'mk', '£'), as printed. "
+                "Empty string when no currency is printed next to this amount - never copy it from another row "
+                "or infer it."
+            ),
+        },
+    },
+    "required": ["amount", "currency"],
+    "additionalProperties": False,
+}
+
 ROW_SCHEMA: dict[str, Any] = {
     "type": "object",
     "properties": {
@@ -197,52 +221,43 @@ ROW_SCHEMA: dict[str, Any] = {
             "enum": ROW_TYPES,
             "description": (
                 "'header': a printed column-header row inside the table. "
-                "'section': a label-only row with no values that introduces "
-                "the rows below it (e.g. 'Envers la societe :') - also the "
-                "right type for a secondary heading that divides one table "
-                "into named parts (e.g. 'Actif'/'Passif', 'Débit'/'Crédit') - "
-                "see GENERIC_TABLE_SCHEMA's 'title' for why that is NOT the "
-                "table's own title. "
-                "'item': a row with a label and one or more values. "
-                "'subtotal': a row ruled off with a single line above its "
-                "values. 'total': a final row ruled off with a double line "
-                "or introduced by a word like 'Ensemble' or 'Total'."
+                "'section': a label-only row that opens a top-level part of the table (e.g. 'Actif', 'Passif', "
+                "'Débit', 'Crédit', 'Envers la société :'). "
+                "'subsection': a label-only row that opens a part INSIDE a section or another subsection "
+                "(e.g. 'Immobilisé :' under 'Actif'). "
+                "'item': a row with a label and one or more amounts. "
+                "'subtotal': the amount of a section or subsection, ruled off with a single line above it. "
+                "'total': the amount of the whole table, ruled off with a double line or introduced by a word "
+                "like 'Total' or 'Ensemble'."
             ),
         },
         "label": {
             "type": "string",
             "description": (
-                "The row's text, transcribed exactly as printed (French/Dutch, "
-                "original spelling, abbreviations, and punctuation kept as-is). "
-                "Use an empty string if the row has no label text of its own."
+                "The row's text, transcribed exactly as printed (French/Dutch, original spelling, abbreviations, "
+                "and punctuation kept as-is), WITHOUT a currency printed next to its amount (that goes in the "
+                "amount's 'currency'). Empty string if the row has no other text."
             ),
         },
         "values": {
             "type": "array",
-            "items": {"type": "string"},
+            "items": AMOUNT_SCHEMA,
             "description": (
-                "The row's numeric/amount cells, left to right, in the same "
-                "order as the table's 'columns'. Transcribe each value "
-                "exactly as printed, including thousands separators, decimal "
-                "or centime parts, and placeholder marks such as '»' or '-' "
-                "used to mean nil/ditto. Leave empty for label-only rows."
+                "The row's amounts, left to right, in the same order as the table's 'columns', each with the "
+                "currency printed next to it. Empty array for label-only rows."
             ),
         },
-        "section": {
+        "parent": {
             "type": "string",
             "description": (
-                "The exact 'label' of the 'section' row this row falls under - "
-                "makes each row's context explicit instead of something a "
-                "downstream reader has to re-derive from row order, which "
-                "breaks once a table has more than one section or a "
-                "subtotal/total row closes one section while others follow. "
-                "Copy the governing section's own 'label' verbatim. Empty "
-                "string for a 'header' row, for a 'section' row itself, or "
-                "for any row printed before the table's first section header."
+                "The exact 'label' of the section or subsection this row belongs to, copied verbatim. "
+                "Always empty string for a 'header', 'section' or 'total' row. A 'subsection' or 'subtotal' "
+                "always has a section or subsection above it as parent. An 'item' has the nearest section or "
+                "subsection above it, or empty string when it is printed before the first section."
             ),
         },
     },
-    "required": ["row_type", "label", "values", "section"],
+    "required": ["row_type", "label", "values", "parent"],
     "additionalProperties": False,
 }
 
@@ -337,6 +352,24 @@ SHAREHOLDER_REGISTER_SCHEMA: dict[str, Any] = {
     "additionalProperties": False,
 }
 
+# The kinds a table is routed to (routing.py), each structured with its own prompt and schema (vllm_client.py)
+TABLE_KINDS = ["shareholder_register", "financial_statement", "other"]
+
+TABLE_KIND_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "table_kind": {
+            "type": "string",
+            "enum": TABLE_KINDS,
+            "description": "What kind of table this is.",
+        },
+    },
+    "required": ["table_kind"],
+    "additionalProperties": False,
+}
+
+# The shape every structured table is stored in (tables/<stem>.json "structured"), whichever kind it was routed
+# to: the model fills only the part of its own kind, vllm_client wraps it in this
 TABLE_SCHEMA: dict[str, Any] = {
     "type": "object",
     "properties": {

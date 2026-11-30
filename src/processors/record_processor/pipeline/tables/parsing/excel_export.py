@@ -56,7 +56,7 @@ AANDEELHOUDERS_COLUMNS = [
 ]
 AANDELEN_COLUMNS = ["volgnummer", "naam", "type", "aantal", "aantal_numeriek", "aantal_berekend", "waarde"]
 TOTALEN_COLUMNS = ["type", "aantal", "aantal_numeriek", "waarde"]
-TABEL_COLUMNS = ["rij_type", "sectie", "label", "waarde_1", "waarde_2", "waarden", "kolommen"]
+TABEL_COLUMNS = ["rij_type", "niveau", "ouder", "label", "waarde_1", "valuta_1", "waarde_2", "valuta_2", "waarden", "kolommen"]
 FLAT_AANDEELHOUDERS_COLUMNS = INFO_COLUMNS + AANDEELHOUDERS_COLUMNS + ["totalen_samenvatting"]
 FLAT_TABEL_COLUMNS = INFO_COLUMNS + TABEL_COLUMNS
 
@@ -140,18 +140,43 @@ def _totalen_rows(totalen: list[dict[str, Any]]) -> list[dict[str, Any]]:
     ]
 
 
+def _amount(value: Any) -> tuple[str, str]:
+    """(amount, currency) of one value: {"amount", "currency"}, or a plain string from JSON before the currency field."""
+    if isinstance(value, dict):
+        return value.get("amount", ""), value.get("currency", "")
+    return str(value), ""
+
+
 def _tabel_rows(gt: dict[str, Any]) -> list[dict[str, Any]]:
+    """One row per generic-table row. "niveau" is the depth in the hierarchy: 0 for a header or total (and an item
+    before the first section), 1 for a section and what is directly under it, one deeper per subsection."""
     kolommen = _join(gt.get("columns", []))
+    depth_of: dict[str, int] = {}  # label of a section/subsection -> its depth
     rows = []
     for row in gt.get("rows", []):
-        waarden = row.get("values", [])
+        row_type = row.get("row_type", "")
+        parent = row.get("parent", row.get("section", ""))  # "section" in JSON from before subsections
+        if row_type in ("header", "total") or (row_type != "section" and not parent):
+            niveau = 0
+        elif row_type == "section":
+            niveau = 1
+        elif row_type == "subsection":
+            niveau = depth_of.get(parent, 1) + 1
+        else:
+            niveau = depth_of.get(parent, 1)
+        if row_type in ("section", "subsection"):
+            depth_of[row.get("label", "")] = niveau
+        amounts = [_amount(value) for value in row.get("values", [])]
         rows.append({
-            "rij_type": row.get("row_type", ""),
-            "sectie": row.get("section", ""),
+            "rij_type": row_type,
+            "niveau": niveau,
+            "ouder": parent,
             "label": row.get("label", ""),
-            "waarde_1": waarden[0] if len(waarden) > 0 else "",
-            "waarde_2": waarden[1] if len(waarden) > 1 else "",
-            "waarden": _join(waarden),
+            "waarde_1": amounts[0][0] if len(amounts) > 0 else "",
+            "valuta_1": amounts[0][1] if len(amounts) > 0 else "",
+            "waarde_2": amounts[1][0] if len(amounts) > 1 else "",
+            "valuta_2": amounts[1][1] if len(amounts) > 1 else "",
+            "waarden": _join([f"{currency} {amount}".strip() for amount, currency in amounts]),
             "kolommen": kolommen,
         })
     return rows

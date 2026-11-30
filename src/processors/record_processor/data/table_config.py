@@ -12,6 +12,17 @@ class TableConfig:
     caption_class_name: str = "Caption"
     caption_max_gap: int = 40
     caption_min_overlap: float = 0.3
+    header_class_name: str = "Section-header"
+    text_class_name: str = "Text"
+    title_max_gap: float = 0.15         # a Section-header or Text box up to this share of the page height above a table can be its title
+    title_text_candidates: int = 3      # without Caption or Section-header: the nearest Text boxes above a table read as possible title
+    title_text_max_words: int = 8       # a Text box is a title when it has at most this many words and one of title_words
+    # Words of a table title (compared without case, accents and punctuation), e.g. "ACTIF." or "Compte de profits et pertes"
+    title_words: list[str] = field(default_factory=lambda: [
+        "actif", "passif", "debit", "credit", "doit", "avoir", "bilan", "profits et pertes", "pertes et profits",
+        "actief", "passief", "debet", "balans", "winst en verlies", "verlies en winst",
+    ])
+    nested_overlap: float = 0.8         # a table box with this share of its area inside a bigger one is a duplicate of it
     crop_margin: int = 0
     steps: list[str] = field(default_factory=lambda: list(TABLE_STEPS))
     glm_checkpoint: str | None = None   # fine-tuned GLM-OCR checkpoint for headers, body OCR and tables, None = the base model

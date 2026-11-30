@@ -121,6 +121,46 @@ class RecordProcessor:
 
         logger.info(f"Text output finished. (Pages: {len(image_paths)}, paragraphs: {written})")
 
+    def run_tables_only(self, input_path: Path, output_path: Path, skip_pages: int = 0, sample: int = 0,
+                        on_step: Callable[[str, str], None] | None = None):
+        """ Tables only, instead of the stages: per page the layout, and every page with a table becomes a one-page
+            record folder <output>/<page name>/ (page image, layout.json, record_meta.json, with output_layout its
+            layout drawing), on which the table sub-stages of TableConfig.steps then run as in run_tables (tables
+            with the caption above them, transcription, structuring, parsing, Excel). No record splitting, no header
+            reading, no body OCR, no PDF or CSV. Pages without a table are skipped.
+
+            Args: skip_pages, sample: Which pages, as in run_records.
+            Args: on_step: As in run_tables.
+        """
+
+        image_paths = self._select_pages(input_path, skip_pages, sample)
+        analyzer = self.record_manager.vision_analyzer
+        fingerprint = self._layout_fingerprint()
+        with_tables = 0
+        for number, image_path in enumerate(image_paths, start=1):
+            image = RecordManager.open_page(image_path)
+            if image is None:
+                continue
+            regions = analyzer.detect_layout(image)
+            tables = sum(1 for region in regions if region["label"] == self.table_config.table_class_name)
+            captions = sum(1 for region in regions if region["label"] == self.table_config.caption_class_name)
+            logger.info(f"Tables of page {number}/{len(image_paths)}: {image_path.name}: {tables} table(s), {captions} caption(s)")
+            if not tables:
+                continue
+
+            with_tables += 1
+            record = RecordManager.create_new_record(image, number - 1, record_title=image_path.stem)
+            record_folder = output_path / image_path.stem
+            IOManager.save_record_images(record, record_folder)
+            IOManager.save_record_meta(record, record_folder)
+            IOManager.save_layout(record_folder, [regions], fingerprint)
+            if self.output_layout:
+                self._save_layout_images(record, record_folder, [regions])
+
+        logger.info(f"Pages with tables: {with_tables} of {len(image_paths)}, each a record folder in {output_path}")
+        GPUController.clear_gpu_memory()
+        self.run_tables(output_path, on_step=on_step)
+
     @staticmethod
     def _select_pages(input_path: Path, skip_pages: int, sample: int) -> list[Path]:
         """ The page images of INPUT_PATH in sorted order, after the first SKIP_PAGES, at most SAMPLE (0 = all). """
