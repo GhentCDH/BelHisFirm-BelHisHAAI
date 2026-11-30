@@ -1,0 +1,76 @@
+{
+  "entities": {
+    "date": {
+      "description": "Date expression, numeric or written out, with weekday or relative parts when present (e.g., '15 mars 1920', 'jeudi 10 avril 1913', 'samedi vingt-quatre septembre', 'l'an mil huit cent nonante-huit', 'quatre octobre suivant', '1926')"
+    },
+    "time_period": {
+      "description": "A duration, delay or hour: how long something lasts or when in the day, not a calendar date (e.g., 'pour 30 ans', 'durée illimitée', 'cinq jours francs', '4 heures', 'quinze jours')"
+    },
+    "organization_name": {
+      "description": "Full name of a company, society, court or institution, taken as one whole span including the legal form when it is part of the name (e.g., 'Société anonyme des Pêcheries à Vapeur', 'Société anversoise pour l'entreprise de travaux publics ou privés', 'Papeteries de Saventhem', 'Tribunal de commerce de Bruxelles'). Never a person or a place alone."
+    },
+    "corporate_body": {
+      "description": "Governing or convening body of an organization, also when written alone or in the plural (e.g., 'conseil d'administration', 'assemblée', 'assemblées', 'assemblée générale', 'assemblée générale extraordinaire', 'conseil', 'comité de direction')"
+    },
+    "legal_structure": {
+      "description": "Legal form of an organization (e.g., 'société anonyme', 'société coopérative', 'société en nom collectif', 'société' when it denotes the company itself, 'organisme financier'). Also tag it when it forms the first words of an organization name. A deed or act is never a legal_structure."
+    },
+    "business_activity": {
+      "description": "The business purpose or commercial activity of a company, as the whole phrase with its article (e.g., 'la fabrication de la chaussure', 'l'achat et la vente des peaux de lapins', 'exploitation minière', 'opérations bancaires et de crédit'). Not a person's trade and not a capital operation."
+    },
+    "office_type": {
+      "description": "Type of organizational location or headquarters (e.g., 'siège social', 'siège administratif', 'bureau principal', 'siège')"
+    },
+    "legal_act": {
+      "description": "A deed, legal procedure or legal action, also as a verb form (e.g., 'acte', 'acte du ministère du notaire', 'procès-verbal', 'constitution', 'constituée', 'constitue', 'création', 'nomination', 'dissolution', 'liquidation', 'modification des statuts', 'enregistré', 'enregistrement')"
+    },
+    "deed_number": {
+      "description": "Reference number of a deed or document, always with its marker 'n°' or 'numéro' (e.g., 'n° 5442', 'n° 9529', 'coupon n° 51', 'acte 1234'). A bare number without marker is not a deed number."
+    },
+    "archive_reference": {
+      "description": "Registry or filing reference, as the whole expression (e.g., 'volume 287, folio 75 recto, case 8', 'volume 595, n° 14', 'registre du commerce n° 1234', 'dossier 567')"
+    },
+    "person": {
+      "description": "Name of an individual human being, without honorific: full names, surnames alone, names with initials or abbreviated given names, with particles (e.g., 'Jean Dupont', 'Dupont', 'G. Michiels', 'Th. De Vos', 'Van de Putte', 'Edm. De Vylder'). Never a place name, a company name or a title."
+    },
+    "honorific_title": {
+      "description": "Social title, honorific or form of address placed before a name (e.g., 'monsieur', 'm.', 'mm.', 'madame', 'me', 'veuve', 'vve', 'comte')"
+    },
+    "occupation": {
+      "description": "A profession, trade or public function of a person, independent of a role in a company (e.g., 'notaire', 'receveur', 'avoué', 'négociant', 'rentier', 'ingénieur', 'avocat', 'docteur en droit', 'témoins instrumentaires')"
+    },
+    "corporate_position": {
+      "description": "Role of a person in a company or meeting, singular or plural (e.g., 'président', 'administrateur', 'administrateurs', 'commissaire', 'commissaires', 'directeur', 'scrutateur', 'actionnaire', 'actionnaires', 'comparants', 'membres du bureau'). Not a profession such as 'notaire' or 'receveur'."
+    },
+    "number_of_shares": {
+      "description": "A quantity of shares or ownership units, in digits or words, next to 'actions' or 'parts' or as the bare count of them (e.g., '2 000 actions', '500 parts sociales', 'mille actions', 'douze cents', 'six cents'). A reference or registry number is never a number of shares."
+    },
+    "number_of_votes": {
+      "description": "A quantity of votes or voting rights, in digits or words, next to 'voix' or 'droits de vote' (e.g., '20 voix', '500 droits de vote')"
+    },
+    "share_class": {
+      "description": "Type or class of the shares themselves (e.g., 'actions au porteur', 'actions nominatives', 'parts privilégiées', 'actions de capital', 'actions de jouissance'). Not the capital."
+    },
+    "share_nominal_value": {
+      "description": "Nominal (par) value of ONE share, usually with 'par action' or 'chacune' (e.g., '500 francs', 'cent francs par action', 'de mille francs chacune'). Not the total capital."
+    },
+    "capital_category": {
+      "description": "Only the word or phrase naming the kind of share capital, never shares (e.g., 'capital social', 'capital libéré', 'capital souscrit', 'capital autorisé')"
+    },
+    "capital_nominal_value": {
+      "description": "The total amount of the capital of a company (e.g., '2 000 000 francs', '1 500 000 francs', 'trois millions de francs'), the sum the capital is set at, raised to or reduced to. Not the value of one share."
+    },
+    "country": {
+      "description": "Name of a country or nation (e.g., 'Belgique', 'France', 'Congo')"
+    },
+    "city": {
+      "description": "Name of a city, town or commune (e.g., 'Bruxelles', 'Paris', 'Anvers', 'Bruges', 'Péruwelz')"
+    },
+    "street_address": {
+      "description": "Street address with number and street name (e.g., 'numéro 10 rue de la Paix', '25 avenue Louise')"
+    },
+    "building_name": {
+      "description": "Name of a building, property, estate or landmark (e.g., 'Hôtel Métropole', 'Palais de Justice', 'Château de Laeken')"
+    }
+  }
+}

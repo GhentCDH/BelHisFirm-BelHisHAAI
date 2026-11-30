@@ -8,7 +8,7 @@ dependencies = [
     "accelerate>=1.13.0",
     "ninja>=1.13.0",
     "numpy>=2.4.1",
-    "nvidia-nccl-cu13>=2.29.7",
+    "nvidia-nccl-cu13>=2.29.7; sys_platform == 'linux'",
     "opencv-python>=4.13.0.90",
     "openai>=3.3.1",
     "openpyxl>=3.1.5",
@@ -47,3 +47,12 @@ packages = ["src"]
 dev = [
     "pytest>=9.2.0",
 ]
+
+[[tool.uv.index]]
+name = "pytorch-cu130"
+url = "https://download.pytorch.org/whl/cu130"
+explicit = true
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cu130", marker = "sys_platform == 'win32' or sys_platform == 'linux'" }]
+torchvision = [{ index = "pytorch-cu130", marker = "sys_platform == 'win32' or sys_platform == 'linux'" }]

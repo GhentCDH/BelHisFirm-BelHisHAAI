@@ -59,7 +59,7 @@
     "capital_category": {
       "description": "Classification of share capital (e.g., 'capital social', 'capital libéré', 'capital souscrit', 'capital autorisé')"
     },
-    "capital_numerical_value": {
+    "capital_nominal_value": {
       "description": "Numerical value of share capital (e.g., '2 000 000 francs', '1 500 000 francs')"
     },
     "country": {
@@ -235,7 +235,7 @@
       "name": "has_capital_value",
       "description": "A capital category has a specific numerical value.",
       "head": "capital_category",
-      "tail": "capital_numerical_value",
+      "tail": "capital_nominal_value",
       "max_per_head": 1,
       "max_per_tail": 1
     },
@@ -367,7 +367,7 @@
       "share_class",
       "share_nominal_value",
       "capital_category",
-      "capital_numerical_value"
+      "capital_nominal_value"
     ],
     "location": [
       "country",
