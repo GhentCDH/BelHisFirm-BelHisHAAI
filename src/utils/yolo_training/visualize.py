@@ -10,7 +10,8 @@ Every page is also checked for missed text with src/checks/uncovered_ink.py, in 
     --correct-bbox   detected boxes are extended with the text that probably belongs to them: lines a box cuts
                      through or that stick out of it, and single missed lines right against a box; the extended
                      boxes are labelled "corrected" (uncovered_ink.correct_boxes)
-With both, the boxes are corrected first and only what is still missed gets a red box.
+With both, the boxes are corrected first and only what is still missed gets a red box. Both go through
+uncovered_ink.fix_regions, the same function the pipeline's detect_layout applies (there both are on by default).
 Under the boxes, a heatmap shows the uncovered ink the missed text is found in (blue = paper texture,
 yellow to red = text); turn it off with --no-heatmap.
 
@@ -39,7 +40,7 @@ import numpy as np
 
 from PIL import Image
 
-from src.checks.uncovered_ink import Config as InkConfig, analyse, correct_boxes, is_flagged
+from src.checks.uncovered_ink import Config as InkConfig, describe_fixes, fix_regions, is_flagged
 from src.processors.record_processor.pipeline import IOManager, RecordManager
 
 RED = (255, 0, 0)  # the saved arrays are RGB
@@ -104,7 +105,8 @@ def main() -> None:
     from src.processors.record_processor.data import ConfigParameter
     from src.processors.record_processor.pipeline.vision_analyzer import VisionAnalyzer
 
-    config = ConfigParameter(50, 0.85, 0.4, 200, 300, True, set(), set())
+    # Layout fixes off in detect_layout, they are applied below with the flows of the flags (and their heat kept for drawing)
+    config = ConfigParameter(50, 0.85, 0.4, 200, 300, True, set(), set(), correct_bbox=False, missing_bbox=False)
     flows = [flag for flag, on in (("--correct-bbox", args.correct_bbox), ("--missing-bbox", args.missing_bbox)) if on]
     summary = [f"Pages: {args.pages} ({len(page_paths)} sampled, seed {args.seed}), flows: {' '.join(flows)}",
                f"Thresholds: {config.yolo_confidence}, per label {config.yolo_label_confidence}", ""]
@@ -127,42 +129,38 @@ def main() -> None:
             # Ink outside every detected box: optionally the boxes extended with it first, then a heatmap under the
             # boxes and the areas that still count as missed in red on top
             page = np.array(image)
-            bgr = cv2.cvtColor(page, cv2.COLOR_RGB2BGR)
             ink_config = InkConfig()
-            scale = ink_config.work_width / image.width
-            boxes = np.array([region["bbox"] for region in regions], dtype=float).reshape(-1, 4)
-            changed = []
-            if args.correct_bbox:
-                boxes, changed = correct_boxes(bgr, boxes, scale, ink_config)
-                for index in changed:
-                    regions[index]["bbox"] = [int(round(value)) for value in boxes[index]]
-                corrections += len(changed)
-            ink = analyse(bgr, boxes, scale, ink_config)
+            regions, ink = fix_regions(cv2.cvtColor(page, cv2.COLOR_RGB2BGR), regions, ink_config, args.correct_bbox, args.missing_bbox)
+            corrected = sum(1 for region in regions if region.get("corrected"))
+            corrections += corrected
             if not args.no_heatmap:
                 page = ink_heatmap(page, ink)
 
-            # Drawn with OpenCV on an array, the PIL drawing sizes its labels to the image and covers half the page
+            # Drawn with OpenCV on an array, the PIL drawing sizes its labels to the image and covers half the page.
+            # Missed text gets a new Text region, in red; corrected boxes keep their own label
             annotator = Annotator(page, line_width=3, pil=False)
-            for index, region in enumerate(regions):
-                label = f"{region['label']} {region['confidence']:.2f}" + (" corrected" if index in changed else "")
-                annotator.box_label(region["bbox"], label, color=colors(class_index[region["label"]]))
-            if args.missing_bbox:
-                # New regions for the missed text, so labelled Text (corrected boxes keep their own label)
-                for component in ink["comps"]:
-                    box = [value / scale for value in component["fix"]]
-                    annotator.box_label(box, f"Text missed {component['frac'] * 100:.2f}% ~{component['lines']} lines", color=RED)
+            for region in regions:
+                if region.get("missed"):
+                    label, color = f"Text missed {region['ink'] * 100:.2f}% ~{region['lines']} lines", RED
+                else:
+                    label = f"{region['label']} {region['confidence']:.2f}" + (" corrected" if region.get("corrected") else "")
+                    color = colors(class_index[region["label"]])
+                annotator.box_label(region["bbox"], label, color=color)
             drawn = annotator.result()
             flagged = is_flagged(ink["total"], ink["top"], ink_config)
             Image.fromarray(drawn).save(test_dir / name / f"{page_path.stem}.jpg", quality=85)
 
-            counts = Counter(region["label"] for region in regions)
+            counts = Counter(region["label"] for region in regions if not region.get("missed"))
             totals += counts
             line = f"{page_path.name}: " + ", ".join(f"{label} {count}" for label, count in counts.most_common())
-            line += f" | corrected {len(changed)} boxes" if args.correct_bbox else ""
+            line += f" | corrected {corrected} boxes" if args.correct_bbox else ""
             line += f" | uncovered ink {ink['total'] * 100:.2f}% in {len(ink['comps'])} areas" + (" FLAGGED" if flagged else "")
             flags += flagged
             summary.append(f"  {line}")
             print(f"[{name} {number}/{len(page_paths)}] {line}")
+            for fix in describe_fixes(regions):
+                summary.append(f"    {fix}")
+                print(f"    {fix}")
 
         summary += ["  TOTAL: " + ", ".join(f"{label} {count}" for label, count in totals.most_common()),
                     *([f"  CORRECTED boxes: {corrections}"] if args.correct_bbox else []),

@@ -64,6 +64,10 @@ def build_parser() -> argparse.ArgumentParser:
                              f"(default: {DEFAULT_GLM_CHECKPOINT} if present, else the base GLM-OCR model)")
     parser.add_argument("--concurrency", type=int, default=8,
                         help="Structuring calls in flight against the vLLM server at once")
+    parser.add_argument("--correct-bbox", action=argparse.BooleanOptionalAction, default=True,
+                        help="Extend layout boxes with the text around them that belongs to them (default: on)")
+    parser.add_argument("--missing-bbox", action=argparse.BooleanOptionalAction, default=True,
+                        help="Add a Text region for text outside every layout box (default: on)")
     parser.add_argument("--focus-shareholders", action="store_true",
                         help="Only keep an image copy next to the JSON of tables that are shareholder registers")
     return parser
@@ -111,6 +115,8 @@ def main(argv: list[str] | None = None) -> int:
             glm_checkpoint=str(args.glm_checkpoint) if args.glm_checkpoint else None,
             structuring_concurrency=args.concurrency,
             focus_shareholders=args.focus_shareholders,
+            correct_bbox=args.correct_bbox,
+            missing_bbox=args.missing_bbox,
         )
 
         args.output.mkdir(parents=True, exist_ok=True)

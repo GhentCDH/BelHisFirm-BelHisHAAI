@@ -3,6 +3,7 @@ import numpy as np
 from ultralytics import YOLO
 from PIL import Image
 
+from src.checks.uncovered_ink import Config as InkConfig, describe_fixes, fix_regions
 from src.processors.record_processor.pipeline.header_validator import HeaderValidator
 from src.processors.record_processor.pipeline.image_processor import ImageProcessor
 from src.processors.record_processor.pipeline.result_processor import ResultProcessor
@@ -32,9 +33,10 @@ class VisionAnalyzer:
 
 
     def detect_layout(self, image: Image.Image) -> list[dict]:
-        """ All YOLO layout regions on a page.
+        """ All YOLO layout regions on a page, with the layout fixes of config.correct_bbox and config.missing_bbox.
 
-            Returns: A list of dictionaries with 'bbox', 'label' and 'confidence' keys.
+            Returns: A list of dictionaries with 'bbox', 'label' and 'confidence' keys. Boxes extended by the
+            correction also have 'corrected': True, Text regions added for missed text 'missed': True (confidence 0).
         """
 
         regions = []
@@ -45,6 +47,17 @@ class VisionAnalyzer:
                     "label": mapped_prediction.label,
                     "confidence": float(mapped_prediction.confidence),
                 })
+
+        if self.config.correct_bbox or self.config.missing_bbox:
+            page = np.array(image.convert("RGB"))[:, :, ::-1]  # BGR, as OpenCV reads it
+            regions, _ = fix_regions(page, regions, InkConfig(), self.config.correct_bbox, self.config.missing_bbox)
+            corrected = sum(1 for region in regions if region.get("corrected"))
+            missed = sum(1 for region in regions if region.get("missed"))
+            done = [f"{corrected} box(es) extended" if self.config.correct_bbox else None,
+                    f"{missed} Text region(s) added for missed text" if self.config.missing_bbox else None]
+            logger.info(f"Layout fixes: {', '.join(part for part in done if part)}")
+            for line in describe_fixes(regions):
+                logger.info(f"  {line}")
         return regions
 
     def confident_enough(self, predictions: list[MappedPrediction]) -> list[MappedPrediction]:

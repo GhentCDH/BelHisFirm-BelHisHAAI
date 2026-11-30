@@ -16,7 +16,8 @@ class RecordProcessor:
                  yolo_model_path: str = "model/best.pt",
                  vllm_base_url: str = "http://localhost:8000/v1", vllm_model: str = "qwen3.6-35b-nvfp4",
                  table_steps: list[str] | None = None, glm_checkpoint: str | None = None,
-                 structuring_concurrency: int = 8, focus_shareholders: bool = False):
+                 structuring_concurrency: int = 8, focus_shareholders: bool = False,
+                 correct_bbox: bool = True, missing_bbox: bool = True):
 
         # Labels to exclude from OCR output (add more labels here as needed)
         ocr_excluded_labels = {"Table", "Picture", "Formula", "Caption"}
@@ -24,7 +25,8 @@ class RecordProcessor:
         # Labels that qualify a detected region as a record-divider header
         header_candidate_labels = {"Section-header", "Title"}
 
-        self.config = ConfigParameter(50, 0.85, 0.4, 200, 300, skip_ocr, ocr_excluded_labels, header_candidate_labels)
+        self.config = ConfigParameter(50, 0.85, 0.4, 200, 300, skip_ocr, ocr_excluded_labels, header_candidate_labels,
+                                      correct_bbox=correct_bbox, missing_bbox=missing_bbox)
         self.table_config = TableConfig(
             skip_tables=skip_tables, vllm_base_url=vllm_base_url, vllm_model=vllm_model,
             # Always in pipeline order, whatever order they were given in
@@ -32,6 +34,10 @@ class RecordProcessor:
             glm_checkpoint=glm_checkpoint, structuring_concurrency=structuring_concurrency,
             focus_shareholders=focus_shareholders,
         )
+
+        on_off = lambda flag: "on" if flag else "off"
+        logger.info(f"Layout fixes: correct-bbox {on_off(correct_bbox)} (extend boxes with the text that belongs to them), "
+                    f"missing-bbox {on_off(missing_bbox)} (add Text regions for text outside every box)")
 
         self.yolo_model_path = Path(yolo_model_path)
         self.record_manager = RecordManager(self.config, yolo_model_path, self.table_config)
@@ -48,7 +54,7 @@ class RecordProcessor:
         """ Stage 1: split pages into records and write each record's page images and metadata. """
 
         image_paths = IOManager.collect_image_files(input_path)
-        fingerprint = IOManager.weights_fingerprint(self.yolo_model_path)
+        fingerprint = self._layout_fingerprint()
         record_count = 0
 
         # Saved one by one as they are completed, all pages of a volume do not fit in memory at once
@@ -63,14 +69,21 @@ class RecordProcessor:
         GPUController.clear_gpu_memory()
         logger.info(f"Records stage finished. (Count: {record_count})")
 
+    def _layout_fingerprint(self) -> dict:
+        """ What a cached layout.json has to match to be reused: the weights and the layout fixes it was made with. """
+
+        return {**IOManager.weights_fingerprint(self.yolo_model_path),
+                "correct_bbox": self.config.correct_bbox, "missing_bbox": self.config.missing_bbox}
+
     def _layout_for(self, record, record_folder: Path) -> list[list[dict]]:
         """ Layout regions for every page of a record, as saved by the records stage. Only detected here for
-            record folders without a usable layout.json (older runs, or other weights). """
+            record folders without a usable layout.json (older runs, other weights or other layout fixes). """
 
-        fingerprint = IOManager.weights_fingerprint(self.yolo_model_path)
+        fingerprint = self._layout_fingerprint()
         layout = IOManager.load_layout(record_folder, fingerprint, len(record.images))
 
         if layout is None:
+            logger.info(f"No layout.json for these weights and layout fixes in {record_folder.name}, detecting the layout again")
             layout = self.record_manager.detect_layout(record)
             IOManager.save_layout(record_folder, layout, fingerprint)
 

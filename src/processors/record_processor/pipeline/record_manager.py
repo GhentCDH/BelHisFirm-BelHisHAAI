@@ -77,6 +77,7 @@ class RecordManager:
             last_page_idx = idx
 
             # Detected once per page, record pages take over the regions that are left after masking
+            logger.info(f"Layout of page {idx + 1}/{len(image_paths)}: {image_path.name}")
             regions = self.vision_analyzer.detect_layout(image)
 
             if idx == 0:
@@ -166,7 +167,8 @@ class RecordManager:
         logger.info(f"Detecting layout on record. (ID = {record.record_id}, Pages = {len(record.images)})")
 
         layout = []
-        for image in record.images:
+        for number, image in enumerate(record.images, start=1):
+            logger.info(f"Layout of record page {number}/{len(record.images)}")
             layout.append(self.vision_analyzer.detect_layout(image))
 
         return layout
