@@ -80,6 +80,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--hsv-s", dest="hsv_s", type=float, default=None, help="Saturation jitter. Default Ultralytics 0.7, preset 0.3")
     parser.add_argument("--hsv-v", dest="hsv_v", type=float, default=None, help="Brightness jitter. Default Ultralytics 0.4, preset 0.2")
     parser.add_argument("--cos-lr", action=argparse.BooleanOptionalAction, default=None, help="Cosine learning-rate schedule. Default off, on with --preset document")
+    parser.add_argument("--cache", choices=["ram", "disk"], default=None, help="Cache decoded images in RAM or on disk for faster epochs. Default: no caching")
+    parser.add_argument("--no-cache", action="store_true", help="Explicitly disable image caching (Ultralytics' default). Use for large page scans that would not fit in RAM")
     parser.add_argument("--project", type=Path, default=Path("runs"), help="Directory to write training runs to")
     parser.add_argument("--name", default="finetune", help="Run name, under --project")
     parser.add_argument("--resume", action="store_true", help="Resume the last interrupted run at --project/--name")
@@ -114,6 +116,7 @@ def build_train_args(args: argparse.Namespace) -> dict:
         "optimizer": args.optimizer,
         "freeze": args.freeze,
         "mosaic": mosaic,
+        "cache": False if args.no_cache else args.cache,
         "project": str(args.project.resolve()),
         "name": args.name,
         "resume": args.resume,

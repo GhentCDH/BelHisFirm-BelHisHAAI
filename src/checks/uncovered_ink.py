@@ -1,7 +1,17 @@
 """Flag scanned pages where the YOLO layout model missed text: measure the ink that lies outside every predicted box.
 
 Classical, no training. Per page: binarize ink (adaptive threshold) -> drop scan edges and long thin rules ->
-drop ink under the (padded) predicted boxes -> merge what is left into line/block candidates -> score them.
+heat: the share of ink around every pixel (see ink_heat) -> the hot bands are the text lines -> a line is missed
+when most of its ink lies outside the predicted boxes (so a line a box only touches still counts, the descenders
+of a box's own last line don't) -> missed lines are joined into blocks, the candidates -> score them by their ink.
+Paper texture and bleed-through give lots of ink pixels, but never dense enough to get hot; separator rules do
+get hot but are thin (see stroke_height). Every candidate also gets a box (`fix`) that could be added as a region:
+the ink of the missed lines (see ink_bounds) with its sides on the column edges most predicted boxes share and its
+top and bottom against the boxes above and below (see snap_box).
+
+correct_boxes is the other flow: instead of new boxes it extends the predicted boxes with the text that probably
+belongs to them, lines a box cuts through or that stick out of it, and single missed lines right against a box.
+Run analyse on the corrected boxes afterwards for what is still missed.
 All sizes are fractions of the working image (the page is rescaled to --work-width first), so any scan size works.
 
 Predictions: one YOLO .txt per image (same stem), lines `class xc yc w h` or `class conf xc yc w h`, normalized (only the last four columns are used).
@@ -21,6 +31,7 @@ from your own non-text classes (Picture, Table) by treating those predicted boxe
 
 import argparse
 import json
+import math
 import random
 
 from dataclasses import dataclass, asdict
@@ -36,7 +47,6 @@ IMG_EXT = {".png", ".jpg", ".jpeg", ".tif", ".tiff"}
 @dataclass
 class Config:
     work_width: int = 1400              # pages are rescaled to this width; everything below is relative to it
-    box_pad: float = 6 / 1400           # padding around predicted boxes, fraction of width (~6 px at 1400)
     margin: float = 0.05                # outer margin ignored (scan edges), fraction of each side
     thresh_block: float = 0.03          # adaptive threshold window, fraction of width
     thresh_c: int = 12                  # adaptive threshold offset: larger = less noise, fainter ink lost
@@ -44,13 +54,21 @@ class Config:
     clahe_tile: int = 8                 # CLAHE grid: tile_grid x tile_grid regions
     rule_len: float = 0.12              # min length of a ruled line, fraction of width/height
     rule_thick: float = 0.004           # lines up to this thickness (fraction of width) are rules; ink is ignored there
-    merge_x: float = 0.03               # horizontal dilation when merging ink into lines, fraction of width
-    merge_y: float = 0.004              # vertical dilation, fraction of width
-    min_ink: float = 0.0002             # components with less ink than this fraction of the page are noise
-    min_density: float = 0.03           # components whose ink fills less of their bbox than this are sparse edge/paper noise
+    heat_x: float = 0.03                # width of the window heat is measured in, fraction of width (a few words)
+    heat_y: float = 0.004               # height of that window, fraction of width (less than a line)
+    heat_min: float = 0.3               # text: at least this share of ink in the window (text lines 0.4-0.65, paper noise up to ~0.15); 0.2-0.35 gave the same areas on test pages
+    line_outside: float = 0.5           # a line is missed when at least this share of its ink lies outside the predicted boxes
+    block_gap: float = 0.012            # missed lines at most this far apart (fraction of width) are one block
+    min_ink: float = 0.0002             # components with less ink than this fraction of the page are specks
+    min_stroke: float = 0.0043          # components whose ink columns are lower than this (median, fraction of width) are rules or bleed-through: ~6 px at 1400, text lines 8+, rules 2-5
     min_width: float = 0.04             # components narrower than this fraction of width are stray marks
     min_component_frac: float = 0.004   # flag if largest component's ink / page area >= this
     min_total_frac: float = 0.012       # flag if total uncovered ink / page area >= this
+    snap_tol: float = 0.02              # fixed box: predicted box edges this close (fraction of width) are one column edge
+    neighbour_gap: float = 0.025        # fixed box: top/bottom move to the predicted box above/below when it is this close, fraction of width (~1.5 lines)
+    attach_gap: float = 0.01            # correction: a single missed line this close to a box (fraction of width, ~half a line) belongs to it
+    attach_min_ink: float = 0.00005     # correction: a line has to stick out of its box with at least this much ink (fraction of the page), less is descenders
+    attach_indent: float = 0.03         # correction: a single line only belongs to a box when it starts at most this far (fraction of width) from the box's left edge, not a centered heading
 
 
 def load_boxes(pred_path: Path, w: int, h: int) -> np.ndarray:
@@ -112,11 +130,10 @@ def ignore_mask(ink: np.ndarray, cfg: Config) -> np.ndarray:
     return cv2.dilate(mask, np.ones((t, t), np.uint8))
 
 
-def padded_rects(boxes: np.ndarray, pad: int, w: int, h: int) -> list[tuple]:
-    """ Predicted boxes grown by pad and clipped to the image, as half-open integer (x1, y1, x2, y2). """
+def box_rects(boxes: np.ndarray, w: int, h: int) -> list[tuple]:
+    """ Predicted boxes clipped to the image, as half-open integer (x1, y1, x2, y2). """
 
-    return [(max(int(x1) - pad, 0), max(int(y1) - pad, 0), min(int(x2) + pad + 1, w), min(int(y2) + pad + 1, h))
-            for x1, y1, x2, y2 in boxes]
+    return [(max(int(x1), 0), max(int(y1), 0), min(int(x2) + 1, w), min(int(y2) + 1, h)) for x1, y1, x2, y2 in boxes]
 
 
 def covered_mask(shape: tuple, rects: list[tuple]) -> np.ndarray:
@@ -126,28 +143,159 @@ def covered_mask(shape: tuple, rects: list[tuple]) -> np.ndarray:
     return mask
 
 
-def free_rects(mask: np.ndarray, region: tuple, rects: list[tuple]) -> list[tuple]:
-    """ Tight bounding rectangles of the mask pixels inside region, split (guillotine cuts around the first box
-    they hit, recursively) until no rectangle intersects any of the boxes. Pieces are disjoint. """
+def free_rect(mask: np.ndarray, region: tuple, ink: np.ndarray, rects: list[tuple]) -> tuple | None:
+    """ One rectangle around the MASK pixels inside REGION that intersects none of the RECTS: as long as it hits a
+        box, it is cut to the side of that box (above, below, left or right) that keeps the most INK of the mask,
+        then tightened to the mask. None when no mask pixels are left. """
 
     x0, y0, x1, y1 = region
     ys, xs = np.nonzero(mask[y0:y1, x0:x1])
     if len(xs) == 0:
-        return []
+        return None
     x0, y0, x1, y1 = x0 + xs.min(), y0 + ys.min(), x0 + xs.max() + 1, y0 + ys.max() + 1
-    hit = next(((bx1, by1, bx2, by2) for bx1, by1, bx2, by2 in rects
-                if bx1 < x1 and bx2 > x0 and by1 < y1 and by2 > y0), None)
+    hit = next((r for r in rects if overlap(r, (x0, y0, x1, y1))), None)
     if hit is None:
-        return [(int(x0), int(y0), int(x1), int(y1))]
+        return int(x0), int(y0), int(x1), int(y1)
     bx1, by1, bx2, by2 = hit
-    # two ways to cut around the box: full-width strips above/below, or full-height strips left/right.
-    # Keep the one whose largest part is bigger, so a column of text beside a box stays in one piece.
-    cx0, cx1, cy0, cy1 = max(x0, bx1), min(x1, bx2), max(y0, by1), min(y1, by2)
-    horizontal = [(x0, y0, x1, cy0), (x0, cy1, x1, y1), (x0, cy0, cx0, cy1), (cx1, cy0, x1, cy1)]
-    vertical = [(x0, y0, cx0, y1), (cx1, y0, x1, y1), (cx0, y0, cx1, cy0), (cx0, cy1, cx1, y1)]
-    area = lambda r: max(r[2] - r[0], 0) * max(r[3] - r[1], 0)
-    parts = max(horizontal, vertical, key=lambda ps: max(map(area, ps)))
-    return [r for part in parts if part[2] > part[0] and part[3] > part[1] for r in free_rects(mask, part, rects)]
+    sides = [(x0, y0, x1, by1), (x0, by2, x1, y1), (x0, y0, bx1, y1), (bx2, y0, x1, y1)]
+    sides = [r for r in sides if r[2] > r[0] and r[3] > r[1]]
+    kept = lambda r: np.count_nonzero(ink[r[1]:r[3], r[0]:r[2]] & mask[r[1]:r[3], r[0]:r[2]])
+    best = max(sides, key=kept, default=None)
+    return free_rect(mask, best, ink, rects) if best is not None and kept(best) else None
+
+
+def ink_heat(ink: np.ndarray, cfg: Config) -> np.ndarray:
+    """ Share of ink pixels in a heat_x by heat_y window around every pixel. The window is wide and flat, so a text
+        line is one hot band and scattered specks stay cold. """
+
+    w = ink.shape[1]
+    return cv2.blur(ink.astype(np.float32) / 255, heat_kernel(w, cfg))
+
+
+def heat_kernel(w: int, cfg: Config) -> tuple[int, int]:
+    return int(cfg.heat_x * w) | 1, int(cfg.heat_y * w) | 1
+
+
+def missed_lines(ink: np.ndarray, heat: np.ndarray, covered: np.ndarray, cfg: Config) -> np.ndarray:
+    """ Mask of the hot bands (text lines) with at least line_outside of their INK outside the COVERED mask. """
+
+    hot = (heat >= cfg.heat_min).astype(np.uint8)
+    n, labels = cv2.connectedComponents(hot, connectivity=8)
+    total = np.bincount(labels[ink > 0], minlength=n)
+    inside = np.bincount(labels[(ink > 0) & (covered > 0)], minlength=n)
+    missed = (total - inside) >= cfg.line_outside * np.maximum(total, 1)
+    missed[0] = False
+    return missed[labels].astype(np.uint8) * 255
+
+
+def stroke_height(residual: np.ndarray, rect: tuple) -> float:
+    """ Median number of ink pixels in the columns of RECT that have ink: a text line has the height of its
+        letters, a rule or a row of bleed-through specks only a few pixels. """
+
+    x1, y1, x2, y2 = rect
+    columns = np.count_nonzero(residual[y1:y2, x1:x2], axis=0)
+    return float(np.median(columns[columns > 0])) if columns.any() else 0.0
+
+
+def edge_clusters(values: list[float], tol: float) -> list[tuple[float, int]]:
+    """ (median, size) of every group of VALUES that lie within TOL of their neighbour, for groups of at least two
+        boxes. A box edge that no other box shares is an outlier, not a column edge. """
+
+    groups = []
+    for value in sorted(values):
+        if groups and value - groups[-1][-1] <= tol:
+            groups[-1].append(value)
+        else:
+            groups.append([value])
+    return [(float(np.median(group)), len(group)) for group in groups if len(group) >= 2]
+
+
+def ink_bounds(residual: np.ndarray, rect: tuple, rects: list[tuple], cfg: Config) -> tuple:
+    """ RECT (a hot area) with its left and right side moved to the ink within half a heat window (the heat fades out
+        over that much at the ends of a line), a side that would then hit one of the RECTS stays where it is. """
+
+    w = residual.shape[1]
+    x1, y1, x2, y2 = rect
+    grow = int(cfg.heat_x * w) // 2
+    xs = np.nonzero(residual[y1:y2, max(x1 - grow, 0):min(x2 + grow, w)].any(axis=0))[0] + max(x1 - grow, 0)
+    if len(xs) == 0:
+        return rect
+    left, right = min(xs.min(), x1), max(xs.max() + 1, x2)
+    if any(overlap((left, y1, x2, y2), r) for r in rects):
+        left = x1
+    if any(overlap((left, y1, right, y2), r) for r in rects):
+        right = x2
+    return int(left), y1, int(right), y2
+
+
+def snap_box(rect: tuple, boxes: np.ndarray, page_width: int, cfg: Config) -> tuple:
+    """ RECT (x1, y1, x2, y2) with both sides moved to the column edge most predicted BOXES share: the boxes in the
+        same column (overlapping RECT horizontally by half of the smaller width), their left edges in the left half
+        of RECT for the left side, their right edges in the right half for the right side (so a line across two
+        columns doesn't get the other column's edge). Most boxes wins, the nearest edge on a tie. A side stays at
+        the ink when no edge is left: edges that cut more than snap_tol into the ink don't count (an index column
+        has no shared right edge, only short entries ending together), nor do edges that would make the box overlap
+        a predicted box (missed text next to a box on the same rows).
+        Top and bottom move to the bottom/top of the nearest predicted box above/below, when within neighbour_gap. """
+
+    left, top, right, bottom = rect
+    tol = cfg.snap_tol * page_width
+    middle = (left + right) / 2
+    column = [b for b in boxes if min(b[2], right) - max(b[0], left) > 0.5 * min(b[2] - b[0], right - left)]
+
+    def most_shared(edges: list[tuple[float, int]], value: float) -> float:
+        return max(edges, key=lambda edge: (edge[1], -abs(edge[0] - value)))[0] if edges else value
+
+    def overlaps(x1: float, x2: float) -> bool:
+        return any(overlap((x1, top, x2, bottom), box) for box in boxes)
+
+    snapped_left = most_shared([e for e in edge_clusters([b[0] for b in column], tol) if e[0] <= min(left + tol, middle)], left)
+    snapped_right = most_shared([e for e in edge_clusters([b[2] for b in column], tol) if e[0] >= max(right - tol, middle)], right)
+    if not overlaps(snapped_left, right):
+        left = snapped_left
+    if not overlaps(left, snapped_right):
+        right = snapped_right
+
+    # Top and bottom up to the nearest predicted boxes above and below (the heat misses ascenders, descenders and
+    # faint lines at the edges of a block); taking the nearest one keeps the box clear of every other box
+    gap = cfg.neighbour_gap * page_width
+    beside = [b for b in boxes if min(b[2], right) > max(b[0], left)]
+    above = max((b[3] for b in beside if b[3] <= top), default=None)
+    below = min((b[1] for b in beside if b[1] >= bottom), default=None)
+    if above is not None and top - above <= gap:
+        top = above
+    if below is not None and below - bottom <= gap:
+        bottom = below
+    return math.ceil(left), math.ceil(top), math.floor(right), math.floor(bottom)  # inwards: touching a box, never overlapping it
+
+
+def overlap(a, b) -> bool:
+    """ Whether boxes A and B (x1, y1, x2, y2) share any area. """
+
+    return min(a[2], b[2]) > max(a[0], b[0]) and min(a[3], b[3]) > max(a[1], b[1])
+
+
+def merge_overlapping(comps: list[dict], residual: np.ndarray, boxes: np.ndarray) -> list[dict]:
+    """ COMPS whose fixed boxes overlap merged into one (separate areas can be snapped to the same column edges),
+        unless the merged box would overlap one of the predicted BOXES. """
+
+    comps = list(comps)
+    merged = True
+    while merged:
+        merged = False
+        for i, j in ((i, j) for i in range(len(comps)) for j in range(i + 1, len(comps))):
+            a, b = comps[i]["fix"], comps[j]["fix"]
+            fix = (min(a[0], b[0]), min(a[1], b[1]), max(a[2], b[2]), max(a[3], b[3]))
+            if overlap(a, b) and not any(overlap(fix, box) for box in boxes):
+                (ax, ay, aw, ah), (bx, by, bw, bh) = comps[i]["bbox"], comps[j]["bbox"]
+                x, y = min(ax, bx), min(ay, by)
+                bbox = (x, y, max(ax + aw, bx + bw) - x, max(ay + ah, by + bh) - y)
+                comps[i] = dict(bbox=bbox, area=bbox[2] * bbox[3], ink=comps[i]["ink"] + comps[j]["ink"], fix=fix,
+                                lines=count_lines(residual, bbox), frac=comps[i]["frac"] + comps[j]["frac"])
+                del comps[j]
+                merged = True
+                break
+    return comps
 
 
 def count_lines(residual: np.ndarray, box: tuple) -> int:
@@ -159,38 +307,144 @@ def count_lines(residual: np.ndarray, box: tuple) -> int:
     return int(np.sum(active[1:] & ~active[:-1]) + active[0])
 
 
-def analyse(img: np.ndarray, boxes_px: np.ndarray, scale: float, cfg: Config) -> dict:
-    """ boxes_px are in the original image's pixels; returns the scores, components and masks (working scale). """
+def prepare(img: np.ndarray, scale: float, cfg: Config) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """ The page (BGR) at working scale: gray, its ink without scan edges, rules and specks, and the ink's heat. """
 
     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
     gray = cv2.resize(gray, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
+    ink = binarize(gray, cfg)
+    ink = ink & ~ignore_mask(ink, cfg)
+    ink = cv2.morphologyEx(ink, cv2.MORPH_OPEN, np.ones((2, 2), np.uint8))  # specks
+    return gray, ink, ink_heat(ink, cfg)
+
+
+def trim_extension(box, rect, others: list) -> tuple | None:
+    """ BOX grown to include RECT, cut back where the growth runs into one of the OTHERS boxes it didn't overlap yet
+        (the extended side stops at that box). None when that leaves nothing of RECT or still overlaps. """
+
+    bx1, by1, bx2, by2 = box
+    x1, y1, x2, y2 = min(bx1, rect[0]), min(by1, rect[1]), max(bx2, rect[2]), max(by2, rect[3])
+    for ox1, oy1, ox2, oy2 in (o for o in others if not overlap(box, o) and overlap((x1, y1, x2, y2), o)):
+        if oy1 >= by2:
+            y2 = min(y2, oy1)
+        elif oy2 <= by1:
+            y1 = max(y1, oy2)
+        elif ox1 >= bx2:
+            x2 = min(x2, ox1)
+        elif ox2 <= bx1:
+            x1 = max(x1, ox2)
+    extended = (x1, y1, x2, y2)
+    if extended == tuple(box) or not overlap(extended, rect) or any(overlap(extended, o) and not overlap(box, o) for o in others):
+        return None
+    return extended
+
+
+def correct_boxes(img: np.ndarray, boxes_px: np.ndarray, scale: float, cfg: Config) -> tuple[np.ndarray, list[int]]:
+    """ The predicted boxes (original pixels) extended with the text lines that probably belong to them, and the
+        indices of the boxes that changed. A line (hot band) belongs to a box when
+        - the box cuts through it or it sticks out of the box: the box holding most of its ink gets it, as long as at
+          least attach_min_ink sticks out (less is a box's own descenders), or
+        - it is missed and alone (no other missed line within block_gap) and lies within attach_gap above or below
+          a box that overlaps it horizontally by half its width and whose left edge is within attach_indent of the
+          line's start (so not a centered heading): the box above if there is one (a line after a box
+          belongs to it, like an index entry's next line), else the one below.
+        Only ink tall enough to be text counts (min_stroke, so no rules). An extension stops at boxes the box didn't
+        overlap yet (see trim_extension). Lines are matched to the original boxes, so they don't chain. """
+
+    gray, ink, heat = prepare(img, scale, cfg)
+    h, w = ink.shape
+    boxes = boxes_px * scale
+    rects = box_rects(boxes, w, h)
+    covered = covered_mask(ink.shape, rects)
+    kx, ky = heat_kernel(w, cfg)
+
+    n, labels, stats, _ = cv2.connectedComponentsWithStats((heat >= cfg.heat_min).astype(np.uint8), connectivity=8)
+    total = np.bincount(labels[ink > 0], minlength=n)
+    inside = np.bincount(labels[(ink > 0) & (covered > 0)], minlength=n)
+    missed = (total - inside) >= cfg.line_outside * np.maximum(total, 1)
+    missed[0] = False
+    gap = np.ones((max(int(cfg.block_gap * w), 1), 1), np.uint8)
+    missed_px = missed[labels]
+    blocks = cv2.connectedComponents(cv2.morphologyEx(missed_px.astype(np.uint8), cv2.MORPH_CLOSE, gap))[1]
+    pairs = np.unique(np.stack([blocks[missed_px], labels[missed_px]], axis=1), axis=0)  # (block, line) per missed line
+    alone = np.zeros(n, bool)
+    alone[pairs[:, 1]] = np.bincount(pairs[:, 0])[pairs[:, 0]] == 1
+
+    corrected = boxes.copy()
+    changed = set()
+    for i in range(1, n):
+        if total[i] - inside[i] < cfg.attach_min_ink * w * h:
+            continue
+        # the line's ink, also where its heat fades out at the ends
+        x, y, bw, bh = stats[i][:4]
+        x1, y1, x2, y2 = max(x - kx // 2, 0), max(y - ky // 2, 0), min(x + bw + kx // 2, w), min(y + bh + ky // 2, h)
+        line = ink[y1:y2, x1:x2] & cv2.dilate((labels[y1:y2, x1:x2] == i).astype(np.uint8) * 255, np.ones((ky, kx), np.uint8))
+        outside = line & ~covered[y1:y2, x1:x2]
+        if stroke_height(outside, (0, 0, x2 - x1, y2 - y1)) < cfg.min_stroke * w:
+            continue
+        ys, xs = np.nonzero(line)
+        line_rect = (x1 + xs.min(), y1 + ys.min(), x1 + xs.max() + 1, y1 + ys.max() + 1)
+
+        if inside[i]:
+            owner = max(range(len(rects)), key=lambda b: np.count_nonzero(line[max(rects[b][1] - y1, 0):max(rects[b][3] - y1, 0),
+                                                                                  max(rects[b][0] - x1, 0):max(rects[b][2] - x1, 0)]))
+        elif alone[i]:
+            lx1, ly1, lx2, ly2 = line_rect
+            # vertical gap to the box, negative when the line's ascenders/descenders reach into it
+            near = [(max(ly1 - b[3], b[1] - ly2), b_index) for b_index, b in enumerate(boxes)
+                    if min(b[2], lx2) - max(b[0], lx1) >= 0.5 * (lx2 - lx1) and abs(lx1 - b[0]) <= cfg.attach_indent * w]
+            # the box above first: a line after a box (an index entry's next line, a paragraph's last) belongs to it
+            near = [(boxes[b_index][3] > ly1, gap_to_box, b_index) for gap_to_box, b_index in near if gap_to_box <= cfg.attach_gap * w]
+            if not near:
+                continue
+            owner = min(near)[2]
+        else:
+            continue
+
+        extended = trim_extension(corrected[owner], line_rect, [other for index, other in enumerate(corrected) if index != owner])
+        if extended is None:
+            continue
+        corrected[owner] = extended
+        changed.add(owner)
+    return corrected / scale, sorted(changed)
+
+
+def analyse(img: np.ndarray, boxes_px: np.ndarray, scale: float, cfg: Config) -> dict:
+    """ boxes_px are in the original image's pixels; returns the scores, components and masks (working scale). """
+
+    gray, ink, heat = prepare(img, scale, cfg)
     h, w = gray.shape
     boxes = boxes_px * scale
-
-    ink = binarize(gray, cfg)
-    rects = padded_rects(boxes, int(round(cfg.box_pad * w)), w, h)
+    rects = box_rects(boxes, w, h)
     covered = covered_mask(ink.shape, rects)
-    residual = ink & ~covered & ~ignore_mask(ink, cfg)
-    residual = cv2.morphologyEx(residual, cv2.MORPH_OPEN, np.ones((2, 2), np.uint8))  # specks
 
-    kx, ky = int(cfg.merge_x * w) | 1, int(cfg.merge_y * w) | 1
-    merged = cv2.dilate(residual, cv2.getStructuringElement(cv2.MORPH_RECT, (kx, ky))) & ~covered  # never bridge into a box
-    n, labels, stats, _ = cv2.connectedComponentsWithStats(merged, connectivity=8)
+    missed = missed_lines(ink, heat, covered, cfg)
+    kx, ky = heat_kernel(w, cfg)
+    residual = ink & ~covered & cv2.dilate(missed, np.ones((ky, kx), np.uint8))  # the ink of the missed lines, also where they fade out
+    heat[covered > 0] = 0
+    gap = np.ones((max(int(cfg.block_gap * w), 1), 1), np.uint8)
+    blocks = cv2.morphologyEx(missed, cv2.MORPH_CLOSE, gap) & ~covered  # lines of a block into one area, never into a box
+    n, labels, stats, _ = cv2.connectedComponentsWithStats(blocks, connectivity=8)
 
     comps = []
     for i in range(1, n):
         x, y, bw, bh = stats[i][:4]
         mask = (labels == i).astype(np.uint8)
-        for x1, y1, x2, y2 in free_rects(mask, (x, y, x + bw, y + bh), rects):
-            bw, bh = x2 - x1, y2 - y1
-            ink_px = int(np.count_nonzero(residual[y1:y2, x1:x2] & mask[y1:y2, x1:x2] * 255))
-            if ink_px < cfg.min_ink * w * h or bw < cfg.min_width * w or ink_px < cfg.min_density * bw * bh:
-                continue
-            comps.append(dict(bbox=(x1, y1, bw, bh), area=bw * bh, ink=ink_px,
-                              lines=count_lines(residual, (x1, y1, bw, bh)), frac=ink_px / (w * h)))
+        rect = free_rect(mask, (x, y, x + bw, y + bh), residual, rects)
+        if rect is None:
+            continue
+        x1, y1, x2, y2 = rect
+        bw, bh = x2 - x1, y2 - y1
+        ink_px = int(np.count_nonzero(residual[y1:y2, x1:x2]))
+        if ink_px < cfg.min_ink * w * h or bw < cfg.min_width * w or stroke_height(residual, rect) < cfg.min_stroke * w:
+            continue
+        fix = snap_box(ink_bounds(residual, rect, rects, cfg), boxes, w, cfg)
+        comps.append(dict(bbox=(x1, y1, bw, bh), area=bw * bh, ink=ink_px, fix=fix,
+                          lines=count_lines(residual, (x1, y1, bw, bh)), frac=ink_px / (w * h)))
+    comps = merge_overlapping(comps, residual, boxes)
     total = sum(c["ink"] for c in comps) / (w * h)
     top = max((c["frac"] for c in comps), default=0.0)
-    return dict(comps=comps, total=total, top=top, boxes=boxes, rects=rects, size=(w, h), gray=gray, residual=residual)
+    return dict(comps=comps, total=total, top=top, boxes=boxes, rects=rects, size=(w, h), gray=gray, residual=residual, heat=heat)
 
 
 def is_flagged(total: float, top: float, cfg: Config) -> bool:
@@ -205,8 +459,8 @@ def save_overlay(res: dict, path: Path, flagged: bool) -> None:
     for x1, y1, x2, y2 in res["boxes"].astype(int):
         cv2.rectangle(img, (x1, y1), (x2, y2), (255, 140, 0), 2)  # predicted boxes: blue (BGR)
     for c in res["comps"]:
-        x, y, bw, bh = c["bbox"]
-        cv2.rectangle(img, (x, y), (x + bw, y + bh), (0, 0, 255), 3)
+        x, y, x2, y2 = c["fix"]
+        cv2.rectangle(img, (x, y), (x2, y2), (0, 0, 255), 3)
         cv2.putText(img, f"{c['frac']*100:.2f}% ~{c['lines']} lines", (x, max(y - 6, 14)),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 255), 2)
     banner = f"{'FLAGGED' if flagged else 'ok'}  max={res['top']*100:.2f}%  total={res['total']*100:.2f}%"

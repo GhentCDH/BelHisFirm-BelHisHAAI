@@ -3,8 +3,16 @@ detected regions drawn on it, to check the models by eye. Detection goes through
 VisionAnalyzer.detect_layout, so the boxes are exactly the ones the pipeline keeps, with its confidence
 thresholds (see ConfigParameter.yolo_confidence and yolo_label_confidence).
 
-Every page is also checked for missed text with src/checks/uncovered_ink.py: ink that lies outside every detected
-box is outlined in red on the saved image (whether or not the page counts as flagged), with its share of the page.
+Every page is also checked for missed text with src/checks/uncovered_ink.py, in two flows:
+    --missing-bbox   (the default) text outside every detected box gets a new Text box, in red with its share
+                     of the page (whether or not the page counts as flagged): the ink of the missed lines, its sides
+                     on the column edges most detected boxes share (uncovered_ink.analyse)
+    --correct-bbox   detected boxes are extended with the text that probably belongs to them: lines a box cuts
+                     through or that stick out of it, and single missed lines right against a box; the extended
+                     boxes are labelled "corrected" (uncovered_ink.correct_boxes)
+With both, the boxes are corrected first and only what is still missed gets a red box.
+Under the boxes, a heatmap shows the uncovered ink the missed text is found in (blue = paper texture,
+yellow to red = text); turn it off with --no-heatmap.
 
 Output (output/ is gitignored, so the images stay local):
     output/yolo_tests/<name>/<model>/<page>.jpg   one folder per --weights
@@ -14,6 +22,9 @@ Usage:
     # The fine-tuned model next to the current one, on 20 random pages:
     uv run python -m src.utils.yolo_training.visualize --pages /path/to/TIF/1880 \\
         --weights runs/finetunenolist28102026/weights/best.pt --weights model/best.pt
+
+    # Extend the detected boxes, and box what is still missed:
+    uv run python -m src.utils.yolo_training.visualize --pages /path/to/TIF/1880 --correct-bbox --missing-bbox
 """
 
 import argparse
@@ -28,7 +39,7 @@ import numpy as np
 
 from PIL import Image
 
-from src.checks.uncovered_ink import Config as InkConfig, analyse, is_flagged
+from src.checks.uncovered_ink import Config as InkConfig, analyse, correct_boxes, is_flagged
 from src.processors.record_processor.pipeline import IOManager, RecordManager
 
 RED = (255, 0, 0)  # the saved arrays are RGB
@@ -40,6 +51,20 @@ def model_name(weights: Path) -> str:
     return weights.parent.parent.name if weights.parent.name == "weights" else weights.stem
 
 
+def ink_heatmap(page: np.ndarray, ink: dict, saturation: float = 0.6) -> np.ndarray:
+    """ PAGE (RGB array) with the uncovered ink heat from analyse (INK, see uncovered_ink.ink_heat) blended in.
+        Shares of SATURATION and up are the hottest colour. At 0.6 the threshold for missed text (heat_min 0.3) is
+        the middle of the scale: yellow to red counts as text, blue is paper texture.
+    """
+
+    heat = np.clip(ink["heat"] / saturation, 0, 1)
+    heat = cv2.resize(heat, (page.shape[1], page.shape[0]), interpolation=cv2.INTER_LINEAR)
+
+    color = cv2.cvtColor(cv2.applyColorMap((heat * 255).astype(np.uint8), cv2.COLORMAP_JET), cv2.COLOR_BGR2RGB)
+    alpha = (np.sqrt(heat) * 0.65)[..., None]  # sqrt: faint ink still shows
+    return (page * (1 - alpha) + color * alpha).astype(np.uint8)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--pages", required=True, type=Path, help="Folder of scanned pages to sample from")
@@ -48,9 +73,14 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=42, help="Seed for picking the pages, the same seed gives the same pages (default: %(default)s)")
     parser.add_argument("--output", type=Path, default=Path("output/yolo_tests"), help="Directory to save the tests in (default: %(default)s)")
     parser.add_argument("--name", default=None, help="Name of this test under --output (default: <pages folder>_<timestamp>)")
+    parser.add_argument("--no-heatmap", action="store_true", help="Don't draw the uncovered-ink heatmap under the boxes")
+    parser.add_argument("--missing-bbox", action="store_true", help="Draw a new box around text outside every detected box (default when neither flow is given)")
+    parser.add_argument("--correct-bbox", action="store_true", help="Extend detected boxes with the text around them that belongs to them")
     args = parser.parse_args()
+    if not args.correct_bbox:
+        args.missing_bbox = True
 
-    weights = args.weights or [Path("model/best.pt")]
+    weights = args.weights or [Path("model/large_finetune/best.pt")]
     for path in weights:
         if not path.exists():
             raise SystemExit(f"YOLO weights not found: {path}")
@@ -75,7 +105,8 @@ def main() -> None:
     from src.processors.record_processor.pipeline.vision_analyzer import VisionAnalyzer
 
     config = ConfigParameter(50, 0.85, 0.4, 200, 300, True, set(), set())
-    summary = [f"Pages: {args.pages} ({len(page_paths)} sampled, seed {args.seed})",
+    flows = [flag for flag, on in (("--correct-bbox", args.correct_bbox), ("--missing-bbox", args.missing_bbox)) if on]
+    summary = [f"Pages: {args.pages} ({len(page_paths)} sampled, seed {args.seed}), flows: {' '.join(flows)}",
                f"Thresholds: {config.yolo_confidence}, per label {config.yolo_label_confidence}", ""]
 
     for name, path in zip(names, weights):
@@ -84,6 +115,7 @@ def main() -> None:
         (test_dir / name).mkdir(parents=True)
         totals = Counter()
         flags = 0
+        corrections = 0
         summary.append(f"{name} ({path})")
 
         for number, page_path in enumerate(page_paths, start=1):
@@ -92,36 +124,48 @@ def main() -> None:
                 continue
             regions = analyzer.detect_layout(image)
 
-            # Drawn with OpenCV on an array, the PIL drawing sizes its labels to the image and covers half the page
-            annotator = Annotator(np.array(image), line_width=3, pil=False)
-            for region in regions:
-                annotator.box_label(region["bbox"], f"{region['label']} {region['confidence']:.2f}", color=colors(class_index[region["label"]]))
-            drawn = annotator.result()
-
-            # Ink outside every detected box, always in red
+            # Ink outside every detected box: optionally the boxes extended with it first, then a heatmap under the
+            # boxes and the areas that still count as missed in red on top
+            page = np.array(image)
+            bgr = cv2.cvtColor(page, cv2.COLOR_RGB2BGR)
             ink_config = InkConfig()
             scale = ink_config.work_width / image.width
             boxes = np.array([region["bbox"] for region in regions], dtype=float).reshape(-1, 4)
-            ink = analyse(cv2.cvtColor(np.array(image), cv2.COLOR_RGB2BGR), boxes, scale, ink_config)
-            for x, y, w, h in (component["bbox"] for component in ink["comps"]):
-                x1, y1, x2, y2 = (int(value / scale) for value in (x, y, x + w, y + h))
-                cv2.rectangle(drawn, (x1, y1), (x2, y2), RED, 4)
-            for component in ink["comps"]:
-                x, y = component["bbox"][:2]
-                cv2.putText(drawn, f"missed {component['frac'] * 100:.2f}% ~{component['lines']} lines",
-                            (int(x / scale), max(int(y / scale) - 10, 20)), cv2.FONT_HERSHEY_SIMPLEX, 1.2, RED, 3)
+            changed = []
+            if args.correct_bbox:
+                boxes, changed = correct_boxes(bgr, boxes, scale, ink_config)
+                for index in changed:
+                    regions[index]["bbox"] = [int(round(value)) for value in boxes[index]]
+                corrections += len(changed)
+            ink = analyse(bgr, boxes, scale, ink_config)
+            if not args.no_heatmap:
+                page = ink_heatmap(page, ink)
+
+            # Drawn with OpenCV on an array, the PIL drawing sizes its labels to the image and covers half the page
+            annotator = Annotator(page, line_width=3, pil=False)
+            for index, region in enumerate(regions):
+                label = f"{region['label']} {region['confidence']:.2f}" + (" corrected" if index in changed else "")
+                annotator.box_label(region["bbox"], label, color=colors(class_index[region["label"]]))
+            if args.missing_bbox:
+                # New regions for the missed text, so labelled Text (corrected boxes keep their own label)
+                for component in ink["comps"]:
+                    box = [value / scale for value in component["fix"]]
+                    annotator.box_label(box, f"Text missed {component['frac'] * 100:.2f}% ~{component['lines']} lines", color=RED)
+            drawn = annotator.result()
             flagged = is_flagged(ink["total"], ink["top"], ink_config)
             Image.fromarray(drawn).save(test_dir / name / f"{page_path.stem}.jpg", quality=85)
 
             counts = Counter(region["label"] for region in regions)
             totals += counts
             line = f"{page_path.name}: " + ", ".join(f"{label} {count}" for label, count in counts.most_common())
+            line += f" | corrected {len(changed)} boxes" if args.correct_bbox else ""
             line += f" | uncovered ink {ink['total'] * 100:.2f}% in {len(ink['comps'])} areas" + (" FLAGGED" if flagged else "")
             flags += flagged
             summary.append(f"  {line}")
             print(f"[{name} {number}/{len(page_paths)}] {line}")
 
         summary += ["  TOTAL: " + ", ".join(f"{label} {count}" for label, count in totals.most_common()),
+                    *([f"  CORRECTED boxes: {corrections}"] if args.correct_bbox else []),
                     f"  FLAGGED for missed text: {flags}/{len(page_paths)}", ""]
 
     (test_dir / "summary.txt").write_text("\n".join(summary))
