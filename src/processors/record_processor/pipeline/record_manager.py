@@ -1,5 +1,7 @@
 import re
 
+import numpy as np
+
 from collections.abc import Iterator
 from pathlib import Path
 from PIL import Image
@@ -172,6 +174,18 @@ class RecordManager:
             layout.append(self.vision_analyzer.detect_layout(image))
 
         return layout
+
+    def draw_layout(self, record: Record, layout: list[list[dict]]) -> list:
+        """ The layout regions of every page drawn on it, over the heat of the ink outside the boxes, as
+            yolo_training/visualize.py draws them (see layout_drawing.draw_layout). """
+
+        from src.processors.record_processor.pipeline.layout_drawing import draw_layout, uncovered_heat
+
+        drawings = []
+        for image, regions in zip(record.images, layout):
+            page = np.array(image.convert("RGB"))
+            drawings.append(draw_layout(page, regions, self.vision_analyzer.yolo_model.names, uncovered_heat(page, regions)))
+        return drawings
 
     def run_ocr(self, record: Record, layout: list[list[dict]]) -> list:
         """ Transcribes every text block on every page of a record with GLM-OCR.

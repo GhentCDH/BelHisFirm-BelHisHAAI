@@ -3,6 +3,7 @@ import re
 import unicodedata
 import io
 import json
+import shutil
 
 from pathlib import Path
 from PIL import Image
@@ -17,6 +18,7 @@ logger = getLogger(__name__)
 
 class IOManager:
 
+    LAYOUT_IMAGES_DIR = "layout"  # drawings of the layout of every page, with --output-layout
     LIGATURES = str.maketrans({"œ": "oe", "Œ": "OE", "æ": "ae", "Æ": "AE", "ß": "ss", "ø": "o", "Ø": "O"})
 
     @staticmethod
@@ -306,6 +308,18 @@ class IOManager:
         logger.info(f"OCR data saved: {ocr_json_path}")
 
     @staticmethod
+    def save_layout_images(record_folder: Path, drawings: list) -> Path:
+        """ Writes the layout drawing of every page (RGB arrays, see layout_drawing.draw_layout) to the layout/
+            folder of the record, named like the pages. Returns that folder. """
+
+        folder = record_folder / IOManager.LAYOUT_IMAGES_DIR
+        shutil.rmtree(folder, ignore_errors=True)
+        folder.mkdir(parents=True)
+        for idx, drawing in enumerate(drawings):
+            Image.fromarray(drawing).save(folder / f"page_{idx + 1:03d}.jpg", quality=85)
+        return folder
+
+    @staticmethod
     def save_record_images(record: Record, record_folder: Path) -> None:
         """ Writes all images within a record to the record folder.
 
@@ -318,8 +332,9 @@ class IOManager:
 
         record_folder.mkdir(parents=True, exist_ok=True)
 
-        # The cached layout belongs to the previous page images
+        # The cached layout and its drawings belong to the previous page images
         (record_folder / "layout.json").unlink(missing_ok=True)
+        shutil.rmtree(record_folder / IOManager.LAYOUT_IMAGES_DIR, ignore_errors=True)
 
         for idx, image in enumerate(record.images):
             image_filename = record_folder / f"page_{idx + 1:03d}.jpg"

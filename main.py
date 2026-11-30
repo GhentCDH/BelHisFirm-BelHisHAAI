@@ -3,15 +3,13 @@ import logging
 
 from pathlib import Path
 
-from src.belhisapp.app import BelhisApp
-from src.processors.record_processor.record_processor import RecordProcessor
+from src.belhisapp.app import main
 
 from huggingface_hub import logging as hf_logging
 
 hf_logging.set_verbosity_error()
 
-app = BelhisApp()
-app.run()
+main()  # the dashboard, or with --headless a run from flags only (see HEADLESS.md)
 
 """
 

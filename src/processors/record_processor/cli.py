@@ -18,6 +18,7 @@ import logging
 import sys
 from pathlib import Path
 
+from src.belhisapp.pipeline_runner import DEFAULT_OUTPUT_NEEDS_RECORDS, run_folder
 from src.processors.record_processor.data.table_config import TABLE_STEPS
 from src.processors.record_processor.record_processor import RecordProcessor
 
@@ -53,7 +54,12 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--stage", required=True, nargs="+", choices=STAGES,
                         help="One or more stages, always run in pipeline order")
     parser.add_argument("--pages", type=Path, help="Folder of scanned pages (required for the records stage)")
-    parser.add_argument("--output", required=True, type=Path, help="Output folder shared by all stages")
+    parser.add_argument("--output", type=Path, default=None,
+                        help="Output folder shared by all stages (default: a new output/pipeline-test/<datetime>)")
+    parser.add_argument("--skip-pages", type=int, default=0,
+                        help="Records stage: start after this many pages of --pages, in sorted order (default: 0)")
+    parser.add_argument("--sample", type=int, default=0,
+                        help="Records stage: only process this many consecutive pages from there on (default: 0 = all)")
     parser.add_argument("--weights", type=Path, default=Path("model/best.pt"), help="YOLO layout model weights")
     parser.add_argument("--vllm-url", default="http://localhost:8000/v1", help="vLLM OpenAI-compatible base URL")
     parser.add_argument("--vllm-model", default="qwen3.6-35b-nvfp4", help="Model name served by vLLM")
@@ -68,6 +74,8 @@ def build_parser() -> argparse.ArgumentParser:
                         help="Extend layout boxes with the text around them that belongs to them (default: on)")
     parser.add_argument("--missing-bbox", action=argparse.BooleanOptionalAction, default=True,
                         help="Add a Text region for text outside every layout box (default: on)")
+    parser.add_argument("--output-layout", action="store_true",
+                        help="Save the layout of every page drawn on it (boxes, fixes, missed-text heatmap) to a layout/ folder in its record")
     parser.add_argument("--focus-shareholders", action="store_true",
                         help="Only keep an image copy next to the JSON of tables that are shareholder registers")
     return parser
@@ -85,6 +93,14 @@ def main(argv: list[str] | None = None) -> int:
             parser.error("--pages is required for the records stage")
         if not args.pages.exists():
             parser.error(f"--pages folder not found: {args.pages}")
+    elif args.skip_pages or args.sample:
+        parser.error("--skip-pages and --sample only apply to the records stage")
+    if args.output is None:
+        if "records" not in stages:
+            parser.error(DEFAULT_OUTPUT_NEEDS_RECORDS)
+        args.output = run_folder(Path("output/pipeline-test"))
+    if args.skip_pages < 0 or args.sample < 0:
+        parser.error("--skip-pages and --sample can't be negative")
     if not args.weights.exists():
         parser.error(f"YOLO weights not found: {args.weights}")
     if args.glm_checkpoint is None and DEFAULT_GLM_CHECKPOINT.exists():
@@ -117,6 +133,7 @@ def main(argv: list[str] | None = None) -> int:
             focus_shareholders=args.focus_shareholders,
             correct_bbox=args.correct_bbox,
             missing_bbox=args.missing_bbox,
+            output_layout=args.output_layout,
         )
 
         args.output.mkdir(parents=True, exist_ok=True)
@@ -125,7 +142,7 @@ def main(argv: list[str] | None = None) -> int:
             current = f"the {stage} stage"
             announce_stage(stage, "start")
             if stage == "records":
-                processor.run_records(args.pages, args.output)
+                processor.run_records(args.pages, args.output, skip_pages=args.skip_pages, sample=args.sample)
             elif stage == "tables":
                 processor.run_tables(args.output, on_step=lambda step, event: announce_stage(f"tables.{step}", event))
             else:

@@ -15,7 +15,13 @@ from textual.widgets import Button, Checkbox, Footer, Input, Label, RichLog, Sta
 
 from src.belhisapp.clipboard import ClipboardInput
 from src.belhisapp.pipeline_runner import (
+    DEFAULT_CONCURRENCY,
+    DEFAULT_OUTPUT,
+    DEFAULT_OUTPUT_NEEDS_RECORDS,
+    DEFAULT_VLLM_MODEL,
+    DEFAULT_VLLM_URL,
     DEFAULT_YOLO_WEIGHTS,
+    STAGE_LABELS,
     ERROR_CONTINUATION,
     REPO_ROOT,
     build_pipeline_command,
@@ -24,6 +30,7 @@ from src.belhisapp.pipeline_runner import (
     describe_exit,
     format_duration,
     parse_stage_marker,
+    run_folder,
 )
 from src.belhisapp.splash import BANNER, BootSplashScreen, HIGHLIGHT_CONFIG, LoopingEffectLabel
 from src.belhisapp.theme import (
@@ -244,17 +251,14 @@ class BelhisApp(App):
         self.register_theme(PHOSPHOR_THEME)
         self.theme = "phosphor"
         self.stages: list[Stage] = [
-            Stage(1, "records", "1/3  RECORD SPLITTING"),
-            Stage(2, "tables", "2/3  TABLE PROCESSING"),
-            Stage(3, "ocr", "3/3  OCR + EXPORT"),
+            Stage(1, "records", STAGE_LABELS["records"]),
+            Stage(2, "tables", STAGE_LABELS["tables"]),
+            Stage(3, "ocr", STAGE_LABELS["ocr"]),
         ]
         tables = self.stages[1]
         self.table_steps: list[Stage] = [
-            Stage(1, "tables.crop", "2a  TABLE DETECTION", tables),
-            Stage(2, "tables.transcribe", "2b  OCR TRANSCRIPTION", tables),
-            Stage(3, "tables.structure", "2c  STRUCTURING", tables),
-            Stage(4, "tables.parse", "2d  RULE PARSING", tables),
-            Stage(5, "tables.excel", "2e  EXCEL EXPORT", tables),
+            Stage(number, f"tables.{step}", STAGE_LABELS[f"tables.{step}"], tables)
+            for number, step in enumerate(["crop", "transcribe", "structure", "parse", "excel"], start=1)
         ]
         self._process: subprocess.Popen | None = None
         self._aborted = False
@@ -277,7 +281,11 @@ class BelhisApp(App):
                         yield Label("PAGES (input dir)")
                         yield ClipboardInput(placeholder="input/staatsblad_1923", id="pages-input")
                         yield Label("OUTPUT (output dir)")
-                        yield ClipboardInput(placeholder="output/run_042", id="output-input")
+                        yield ClipboardInput(value=str(DEFAULT_OUTPUT), placeholder="output/run_042", id="output-input")
+                        yield Label("Skip pages (start after this many)")
+                        yield ClipboardInput(value="0", id="skip-pages-input")
+                        yield Label("Sample (this many pages, blank = all)")
+                        yield ClipboardInput(value="", id="sample-input")
 
                     with Vertical(classes="panel"):
                         yield Label("STAGES", classes="panel-title")
@@ -301,15 +309,18 @@ class BelhisApp(App):
                         yield Label("YOLO weights")
                         yield ClipboardInput(value=str(DEFAULT_YOLO_WEIGHTS), id="weights-input")
                         yield Label("vLLM model")
-                        yield ClipboardInput(value="qwen3.6-35b-nvfp4", id="model-input")
+                        yield ClipboardInput(value=DEFAULT_VLLM_MODEL, id="model-input")
                         yield Label("vLLM base URL")
-                        yield ClipboardInput(value="http://localhost:8000/v1", id="base-url-input")
+                        yield ClipboardInput(value=DEFAULT_VLLM_URL, id="base-url-input")
                         yield Button("TEST CONNECTION", id="test-vllm-btn")
                         yield Label("GLM-OCR checkpoint (blank = model/glm-ocr, else base model)")
                         yield ClipboardInput(value="", id="checkpoint-input")
                         yield Label("Structuring concurrency")
-                        yield ClipboardInput(value="8", id="concurrency-input")
+                        yield ClipboardInput(value=str(DEFAULT_CONCURRENCY), id="concurrency-input")
                         yield Checkbox("Focus shareholders only (image copies)", id="focus-shareholders-check")
+                        yield Checkbox("Correct layout boxes (extend with text that belongs to them)", value=True, id="correct-bbox-check")
+                        yield Checkbox("Add boxes for missed text", value=True, id="missing-bbox-check")
+                        yield Checkbox("Save layout images (layout/ in every record)", id="output-layout-check")
 
             with Vertical(id="log-column"):
                 yield Static("", id="alarm")
@@ -385,6 +396,9 @@ class BelhisApp(App):
         if not output_value:
             self._log("[ FAIL ] OUTPUT directory is required.", "fail")
             return
+        if Path(output_value) == DEFAULT_OUTPUT and not self.stages[0].checkbox.value:
+            self._log(f"[ FAIL ] {DEFAULT_OUTPUT_NEEDS_RECORDS}.", "fail")
+            return
         if self.stages[0].checkbox.value and not pages_value:
             self._log("[ FAIL ] PAGES directory is required when RECORD SPLITTING is enabled.", "fail")
             return
@@ -395,6 +409,14 @@ class BelhisApp(App):
         if self.stages[1].checkbox.value and not self._selected_table_steps():
             self._log("[ FAIL ] TABLE PROCESSING is enabled without any of its sub-stages.", "fail")
             return
+        for field_id, name in (("skip-pages-input", "Skip pages"), ("sample-input", "Sample")):
+            value = self.query_one(f"#{field_id}", Input).value.strip()
+            if value and not value.isdigit():
+                self._log(f"[ FAIL ] {name} must be a whole number: {value}", "fail")
+                return
+            if value.strip("0") and not self.stages[0].checkbox.value:
+                self._log(f"[ FAIL ] {name} only applies when RECORD SPLITTING is enabled.", "fail")
+                return
         concurrency_value = self.query_one("#concurrency-input", Input).value.strip()
         if concurrency_value and not (concurrency_value.isdigit() and int(concurrency_value) > 0):
             self._log(f"[ FAIL ] Structuring concurrency must be a positive number: {concurrency_value}", "fail")
@@ -435,6 +457,9 @@ class BelhisApp(App):
         failed = False
 
         output = Path(self.query_one("#output-input", Input).value.strip())
+        if output == DEFAULT_OUTPUT:  # a new folder per run, named after when it started
+            output = run_folder()
+            self.call_from_thread(self._log, f"[ OK ]  Output folder of this run: {output}", "ok")
         pages_text = self.query_one("#pages-input", Input).value.strip()
         pages = Path(pages_text) if pages_text else None
         weights = Path(self.query_one("#weights-input", Input).value.strip())
@@ -445,6 +470,11 @@ class BelhisApp(App):
         checkpoint = Path(checkpoint_text) if checkpoint_text else None
         concurrency = int(self.query_one("#concurrency-input", Input).value.strip() or "8")
         focus_shareholders = self.query_one("#focus-shareholders-check", Checkbox).value
+        correct_bbox = self.query_one("#correct-bbox-check", Checkbox).value
+        missing_bbox = self.query_one("#missing-bbox-check", Checkbox).value
+        output_layout = self.query_one("#output-layout-check", Checkbox).value
+        skip_pages = int(self.query_one("#skip-pages-input", Input).value.strip() or "0")
+        sample = int(self.query_one("#sample-input", Input).value.strip() or "0")
 
         selected = [stage for stage in self.stages if stage.checkbox.value]
         selected_steps = self._selected_table_steps()
@@ -470,6 +500,7 @@ class BelhisApp(App):
                     command = build_pipeline_command(
                         [stage.key for stage in selected], output, pages, weights, vllm_url, vllm_model,
                         [step.step for step in selected_steps], checkpoint, concurrency, focus_shareholders,
+                        correct_bbox, missing_bbox, output_layout, skip_pages, sample,
                     )
                     self.call_from_thread(self._log, f"$ {' '.join(command)}", "dim")
                     # Child stdout is a pipe, so Python would block-buffer it without this flag.
@@ -610,4 +641,11 @@ class BelhisApp(App):
 
 
 def main() -> None:
+    """ The dashboard, or with --headless the same run from flags only (see src/belhisapp/headless.py). """
+
+    from src.belhisapp.headless import parse_args, run_headless
+
+    args = parse_args()
+    if args.headless:
+        raise SystemExit(run_headless(args))
     BelhisApp().run()

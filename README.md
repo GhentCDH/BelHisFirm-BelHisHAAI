@@ -65,6 +65,8 @@ The dashboard works like the BelHisFirm-TaPro TUI:
 - **Errors**: any error turns the panel and log frames red and shows a banner with the error count above the log. Each error is logged with its full traceback, the stage it happened in shows `⚠ N ERR`, and all errors are repeated in a summary at the end of the log. The red state clears on the next run.
 - **RUN PIPELINE** runs the enabled stages in order in one process, so the models are loaded once. **ABORT** stops the run. Press `q` to quit.
 
+To run without the dashboard (on a server, over SSH, from a script), use headless mode: `uv run belhishaai --headless --pages /path/to/scans --output /path/to/output`. Every dashboard field has a flag; [HEADLESS.md](HEADLESS.md) lists them all.
+
 A stage can be skipped to resume a partial run, as long as its earlier outputs are already in the output folder. The STRUCTURING sub-stage needs a running vLLM server; without one its tables end up under `tables/FAILED/` and are retried on the next run.
 
 ### Run the pipeline from the command line

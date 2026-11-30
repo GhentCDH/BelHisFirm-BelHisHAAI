@@ -17,7 +17,7 @@ class RecordProcessor:
                  vllm_base_url: str = "http://localhost:8000/v1", vllm_model: str = "qwen3.6-35b-nvfp4",
                  table_steps: list[str] | None = None, glm_checkpoint: str | None = None,
                  structuring_concurrency: int = 8, focus_shareholders: bool = False,
-                 correct_bbox: bool = True, missing_bbox: bool = True):
+                 correct_bbox: bool = True, missing_bbox: bool = True, output_layout: bool = False):
 
         # Labels to exclude from OCR output (add more labels here as needed)
         ocr_excluded_labels = {"Table", "Picture", "Formula", "Caption"}
@@ -39,6 +39,11 @@ class RecordProcessor:
         logger.info(f"Layout fixes: correct-bbox {on_off(correct_bbox)} (extend boxes with the text that belongs to them), "
                     f"missing-bbox {on_off(missing_bbox)} (add Text regions for text outside every box)")
 
+        # Draw the layout of every page into a layout/ folder of its record, to check it by eye
+        self.output_layout = output_layout
+        if output_layout:
+            logger.info(f"Layout images: on, saved to the {IOManager.LAYOUT_IMAGES_DIR}/ folder of every record")
+
         self.yolo_model_path = Path(yolo_model_path)
         self.record_manager = RecordManager(self.config, yolo_model_path, self.table_config)
 
@@ -50,10 +55,23 @@ class RecordProcessor:
         GPUController.clear_gpu_memory()
         logger.info("Pipeline finished, GPU memory cleared.")
 
-    def run_records(self, input_path: Path, output_path: Path):
-        """ Stage 1: split pages into records and write each record's page images and metadata. """
+    def run_records(self, input_path: Path, output_path: Path, skip_pages: int = 0, sample: int = 0):
+        """ Stage 1: split pages into records and write each record's page images and metadata.
+
+            Args: skip_pages: Start after this many pages (in sorted order).
+            Args: sample: Only process this many pages from there on, consecutive ones since records span pages
+                (0 = all the rest).
+        """
 
         image_paths = IOManager.collect_image_files(input_path)
+        found = len(image_paths)
+        image_paths = image_paths[skip_pages:skip_pages + sample if sample else None]
+        if skip_pages or sample:
+            if image_paths:
+                logger.info(f"Processing {len(image_paths)} of {found} page(s): page {skip_pages + 1} to "
+                            f"{skip_pages + len(image_paths)} ({image_paths[0].name} to {image_paths[-1].name})")
+            else:
+                logger.warning(f"No pages left to process: --skip-pages {skip_pages} skips all {found} page(s)")
         fingerprint = self._layout_fingerprint()
         record_count = 0
 
@@ -65,6 +83,8 @@ class RecordProcessor:
             IOManager.save_record_meta(record, record_folder)
             # Already detected while splitting, so the tables and OCR stages do not detect it again
             IOManager.save_layout(record_folder, record.layout, fingerprint)
+            if self.output_layout:
+                self._save_layout_images(record, record_folder, record.layout)
 
         GPUController.clear_gpu_memory()
         logger.info(f"Records stage finished. (Count: {record_count})")
@@ -82,12 +102,21 @@ class RecordProcessor:
         fingerprint = self._layout_fingerprint()
         layout = IOManager.load_layout(record_folder, fingerprint, len(record.images))
 
-        if layout is None:
+        redetected = layout is None
+        if redetected:
             logger.info(f"No layout.json for these weights and layout fixes in {record_folder.name}, detecting the layout again")
             layout = self.record_manager.detect_layout(record)
             IOManager.save_layout(record_folder, layout, fingerprint)
 
+        # Drawn again when the layout changed, or for a record from a run without --output-layout
+        if self.output_layout and (redetected or not (record_folder / IOManager.LAYOUT_IMAGES_DIR).exists()):
+            self._save_layout_images(record, record_folder, layout)
+
         return layout
+
+    def _save_layout_images(self, record, record_folder: Path, layout: list[list[dict]]) -> None:
+        folder = IOManager.save_layout_images(record_folder, self.record_manager.draw_layout(record, layout))
+        logger.info(f"Layout images of {record_folder.name}: {len(layout)} page(s) in {folder}")
 
     def run_tables(self, output_path: Path, on_step: Callable[[str, str], None] | None = None):
         """ Stage 2: the table sub-stages in TableConfig.steps, each over every record written by run_records.

@@ -43,27 +43,12 @@ from PIL import Image
 from src.checks.uncovered_ink import Config as InkConfig, describe_fixes, fix_regions, is_flagged
 from src.processors.record_processor.pipeline import IOManager, RecordManager
 
-RED = (255, 0, 0)  # the saved arrays are RGB
 
 
 def model_name(weights: Path) -> str:
     """ The run name for runs/<name>/weights/best.pt, otherwise the file's stem (e.g. 'best' for model/best.pt). """
 
     return weights.parent.parent.name if weights.parent.name == "weights" else weights.stem
-
-
-def ink_heatmap(page: np.ndarray, ink: dict, saturation: float = 0.6) -> np.ndarray:
-    """ PAGE (RGB array) with the uncovered ink heat from analyse (INK, see uncovered_ink.ink_heat) blended in.
-        Shares of SATURATION and up are the hottest colour. At 0.6 the threshold for missed text (heat_min 0.3) is
-        the middle of the scale: yellow to red counts as text, blue is paper texture.
-    """
-
-    heat = np.clip(ink["heat"] / saturation, 0, 1)
-    heat = cv2.resize(heat, (page.shape[1], page.shape[0]), interpolation=cv2.INTER_LINEAR)
-
-    color = cv2.cvtColor(cv2.applyColorMap((heat * 255).astype(np.uint8), cv2.COLORMAP_JET), cv2.COLOR_BGR2RGB)
-    alpha = (np.sqrt(heat) * 0.65)[..., None]  # sqrt: faint ink still shows
-    return (page * (1 - alpha) + color * alpha).astype(np.uint8)
 
 
 def main() -> None:
@@ -100,7 +85,7 @@ def main() -> None:
         raise SystemExit(f"{test_dir} already exists, pick a new --name")
 
     # Imported here so --help and argument errors don't wait for torch
-    from ultralytics.utils.plotting import Annotator, colors
+    from src.processors.record_processor.pipeline.layout_drawing import draw_layout
 
     from src.processors.record_processor.data import ConfigParameter
     from src.processors.record_processor.pipeline.vision_analyzer import VisionAnalyzer
@@ -113,7 +98,6 @@ def main() -> None:
 
     for name, path in zip(names, weights):
         analyzer = VisionAnalyzer(config, str(path), None)
-        class_index = {label: index for index, label in analyzer.yolo_model.names.items()}
         (test_dir / name).mkdir(parents=True)
         totals = Counter()
         flags = 0
@@ -133,20 +117,8 @@ def main() -> None:
             regions, ink = fix_regions(cv2.cvtColor(page, cv2.COLOR_RGB2BGR), regions, ink_config, args.correct_bbox, args.missing_bbox)
             corrected = sum(1 for region in regions if region.get("corrected"))
             corrections += corrected
-            if not args.no_heatmap:
-                page = ink_heatmap(page, ink)
-
-            # Drawn with OpenCV on an array, the PIL drawing sizes its labels to the image and covers half the page.
-            # Missed text gets a new Text region, in red; corrected boxes keep their own label
-            annotator = Annotator(page, line_width=3, pil=False)
-            for region in regions:
-                if region.get("missed"):
-                    label, color = f"Text missed {region['ink'] * 100:.2f}% ~{region['lines']} lines", RED
-                else:
-                    label = f"{region['label']} {region['confidence']:.2f}" + (" corrected" if region.get("corrected") else "")
-                    color = colors(class_index[region["label"]])
-                annotator.box_label(region["bbox"], label, color=color)
-            drawn = annotator.result()
+            # The same drawing as the pipeline's --output-layout: missed text in red, corrected boxes keep their label
+            drawn = draw_layout(page, regions, analyzer.yolo_model.names, None if args.no_heatmap else ink["heat"])
             flagged = is_flagged(ink["total"], ink["top"], ink_config)
             Image.fromarray(drawn).save(test_dir / name / f"{page_path.stem}.jpg", quality=85)
 
