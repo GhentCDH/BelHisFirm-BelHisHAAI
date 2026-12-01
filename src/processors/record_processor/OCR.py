@@ -100,16 +100,17 @@ class OCRProcessor:
             key=lambda r: (READING_COLUMN_ORDER[r["column"]], r["bbox"][1]),
         )
 
-        blocks = []
-        for region in ordered:
-            x1, y1, x2, y2 = (int(c) for c in region["bbox"])
-            pad = self.BLOCK_PADDING
-            crop_box = (max(0, x1 - pad), max(0, y1 - pad), min(image.width, x2 + pad), min(image.height, y2 + pad))
+        # All blocks of the page at once (in parallel against the GLM-OCR server), in reading order
+        pad = self.BLOCK_PADDING
+        boxes = [[int(c) for c in region["bbox"]] for region in ordered]
+        crops = [image.crop((max(0, x1 - pad), max(0, y1 - pad), min(image.width, x2 + pad), min(image.height, y2 + pad)))
+                 for x1, y1, x2, y2 in boxes]
+        texts = self.glm_ocr.ocr_many(crops, prompt=self.BLOCK_OCR_PROMPT, max_new_tokens=self.MAX_NEW_TOKENS)
 
-            text = self.glm_ocr.ocr(image.crop(crop_box), prompt=self.BLOCK_OCR_PROMPT, max_new_tokens=self.MAX_NEW_TOKENS)
+        blocks = []
+        for region, box, text in zip(ordered, boxes, texts):
             if not text.strip():
                 continue
-
-            blocks.append({"bbox": [x1, y1, x2, y2], "text": text, "column": region["column"], "label": region["label"]})
+            blocks.append({"bbox": box, "text": text, "column": region["column"], "label": region["label"]})
 
         return {"blocks": blocks, "spine_position": int(spine) if spine is not None else None}

@@ -31,6 +31,8 @@ class TableConfig:
     nested_overlap: float = 0.8         # a table box with this share of its area inside a bigger one is a duplicate of it
     crop_margin: int = 0
     steps: list[str] = field(default_factory=lambda: list(DEFAULT_TABLE_STEPS))
+    # GLM-OCR server (src/utils/start_glm_ocr_vllm.sh), None = GLM-OCR in-process (also the fallback when unreachable)
+    glm_url: str | None = "http://localhost:8100/v1"
     glm_checkpoint: str | None = None   # fine-tuned GLM-OCR checkpoint for headers, body OCR and tables, None = the base model
     structuring_concurrency: int = 8    # structuring calls in flight against the vLLM server at once
     focus_shareholders: bool = False    # only keep an image copy next to the JSON of shareholder registers

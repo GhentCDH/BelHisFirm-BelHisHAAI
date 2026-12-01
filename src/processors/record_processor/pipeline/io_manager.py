@@ -180,6 +180,34 @@ class IOManager:
         return pages
 
     @staticmethod
+    def refresh_tables_summary(record_folder: Path, output_folder_path: Path) -> None:
+        """ Puts a record's current tables_index.json in its ocr_data.json and its table counts in its row of
+            records_index.csv, for when the tables were structured after the OCR stage wrote them (they then ran at
+            the same time, see RecordProcessor.run_records_and_tables). Leaves a record without ocr_data.json alone. """
+
+        ocr_json_path = record_folder / "ocr_data.json"
+        if not ocr_json_path.exists():
+            return
+        tables_summary = IOManager.load_tables_index(record_folder)
+        data = json.loads(ocr_json_path.read_text(encoding="utf-8"))
+        data["tables"] = tables_summary
+        ocr_json_path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+
+        csv_path = output_folder_path / "records_index.csv"
+        if not csv_path.exists():
+            return
+        with open(csv_path, 'r', newline='', encoding='utf-8') as f:
+            rows = list(csv.DictReader(f))
+        for row in rows:
+            if row.get('folder_name') == record_folder.name:
+                row['num_tables'] = len(tables_summary)
+                row['num_tables_failed'] = sum(1 for t in tables_summary if t["error"] is not None)
+        with open(csv_path, 'w', newline='', encoding='utf-8') as f:
+            writer = csv.DictWriter(f, fieldnames=IOManager.CSV_FIELDNAMES, restval='')
+            writer.writeheader()
+            writer.writerows(rows)
+
+    @staticmethod
     def load_tables_index(record_folder: Path) -> list[dict]:
         index_path = record_folder / "tables_index.json"
         if not index_path.exists():

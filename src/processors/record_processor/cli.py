@@ -21,6 +21,7 @@ from pathlib import Path
 from src.belhisapp.pipeline_runner import DEFAULT_OUTPUT_NEEDS_RECORDS, run_folder
 from src.processors.record_processor.data.table_config import DEFAULT_TABLE_STEPS, TABLE_STEPS
 from src.processors.record_processor.record_processor import RecordProcessor
+from src.processors.record_processor.utils.log_stage import StageFilter, stage as log_stage
 
 PIPELINE_STAGES = ["records", "tables", "ocr"]
 # "text" and "tables-only" run on their own instead of the stages: per page the layout and its text boxes, or the
@@ -45,6 +46,8 @@ class LevelPrefixFormatter(logging.Formatter):
 
     def format(self, record: logging.LogRecord) -> str:
         text = super().format(record)
+        if getattr(record, "stage", None):  # the stage the line comes from (utils.log_stage), stages overlap
+            text = f"[{record.stage}] {text}"
         prefix = self.PREFIXES.get(record.levelno)
         if prefix is None:
             return text
@@ -72,12 +75,20 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--glm-checkpoint", type=Path, default=None,
                         help="Fine-tuned GLM-OCR checkpoint for the header, body and table transcription "
                              f"(default: {DEFAULT_GLM_CHECKPOINT} if present, else the base GLM-OCR model)")
+    parser.add_argument("--glm-url", default="http://localhost:8100/v1",
+                        help="GLM-OCR server (src/utils/start_glm_ocr_vllm.sh); when it can't be reached GLM-OCR runs "
+                             "in-process instead, which is several times slower (default: %(default)s)")
+    parser.add_argument("--glm-local", action="store_true",
+                        help="Run GLM-OCR in-process (transformers, --glm-checkpoint) instead of on its server")
     parser.add_argument("--concurrency", type=int, default=8,
                         help="Structuring calls in flight against the vLLM server at once")
     parser.add_argument("--correct-bbox", action=argparse.BooleanOptionalAction, default=True,
                         help="Extend layout boxes with the text around them that belongs to them (default: on)")
     parser.add_argument("--missing-bbox", action=argparse.BooleanOptionalAction, default=True,
                         help="Add a Text region for text outside every layout box (default: on)")
+    parser.add_argument("--sequential", action="store_true",
+                        help="Run the stages one after the other, as before: by default the tables of every record are "
+                             "transcribed and structured while the next records are split and the OCR stage runs")
     parser.add_argument("--output-layout", action="store_true",
                         help="Save the layout of every page drawn on it (boxes, fixes, missed-text heatmap) to a layout/ folder in its record")
     parser.add_argument("--focus-shareholders", action="store_true",
@@ -121,6 +132,7 @@ def main(argv: list[str] | None = None) -> int:
 
     handler = logging.StreamHandler(sys.stdout)
     handler.setFormatter(LevelPrefixFormatter("%(message)s"))
+    handler.addFilter(StageFilter())
     logging.basicConfig(level=logging.INFO, handlers=[handler], force=True)
     logger = logging.getLogger(__name__)
     # One "HTTP Request" line per model call would bury the progress lines
@@ -145,30 +157,40 @@ def main(argv: list[str] | None = None) -> int:
             correct_bbox=args.correct_bbox,
             missing_bbox=args.missing_bbox,
             output_layout=args.output_layout,
+            glm_url=None if args.glm_local else args.glm_url,
         )
 
         args.output.mkdir(parents=True, exist_ok=True)
 
+        ran = list(stages)
+        if processor.can_overlap_tables(stages) and not args.sequential:
+            # Records, tables (and OCR) as one overlapping run: structuring (vLLM) alongside the local GPU work
+            current = "the records, tables and ocr stages" if "ocr" in stages else "the records and tables stages"
+            processor.run_records_and_tables(args.pages, args.output, "ocr" in stages, skip_pages=args.skip_pages,
+                                             sample=args.sample, announce=announce_stage)
+            stages = []
+
         for stage in stages:
             current = f"the {stage} stage"
             announce_stage(stage, "start")
-            if stage == "records":
-                processor.run_records(args.pages, args.output, skip_pages=args.skip_pages, sample=args.sample)
-            elif stage == "text":
-                processor.run_text(args.pages, args.output, skip_pages=args.skip_pages, sample=args.sample)
-            elif stage == "tables-only":
-                processor.run_tables_only(args.pages, args.output, skip_pages=args.skip_pages, sample=args.sample,
-                                          on_step=lambda step, event: announce_stage(f"tables.{step}", event))
-            elif stage == "tables":
-                processor.run_tables(args.output, on_step=lambda step, event: announce_stage(f"tables.{step}", event))
-            else:
-                processor.run_ocr(args.output)
+            with log_stage(stage):  # every log line of the stage starts with [<stage>]
+                if stage == "records":
+                    processor.run_records(args.pages, args.output, skip_pages=args.skip_pages, sample=args.sample)
+                elif stage == "text":
+                    processor.run_text(args.pages, args.output, skip_pages=args.skip_pages, sample=args.sample)
+                elif stage == "tables-only":
+                    processor.run_tables_only(args.pages, args.output, skip_pages=args.skip_pages, sample=args.sample,
+                                              on_step=lambda step, event: announce_stage(f"tables.{step}", event))
+                elif stage == "tables":
+                    processor.run_tables(args.output, on_step=lambda step, event: announce_stage(f"tables.{step}", event))
+                else:
+                    processor.run_ocr(args.output)
             announce_stage(stage, "done")
     except Exception as e:
         logger.critical(f"Pipeline crashed during {current}: {type(e).__name__}: {e}", exc_info=True)
         return 1
 
-    print(f"Stage '{', '.join(stages)}' complete.", flush=True)
+    print(f"Stage '{', '.join(ran)}' complete.", flush=True)
     return 0
 
 

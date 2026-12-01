@@ -15,11 +15,13 @@ import argparse
 import os
 import signal
 import subprocess
+import sys
 import time
 from pathlib import Path
 
 from src.belhisapp.pipeline_runner import (
     DEFAULT_CONCURRENCY,
+    DEFAULT_GLM_URL,
     DEFAULT_OUTPUT,
     DEFAULT_OUTPUT_NEEDS_RECORDS,
     DEFAULT_VLLM_MODEL,
@@ -33,11 +35,16 @@ from src.belhisapp.pipeline_runner import (
     DEFAULT_TABLE_STEPS,
     build_pipeline_command,
     check_vllm_reachable,
+    ensure_glm_server,
+    needs_glm,
+    stop_glm_server,
     run_folder,
     classify_line,
     describe_exit,
     format_duration,
     parse_stage_marker,
+    stage_color,
+    stage_of,
 )
 
 EXIT_OK, EXIT_FAILED, EXIT_ERRORS, EXIT_INTERRUPTED = 0, 1, 2, 130
@@ -80,6 +87,13 @@ def build_parser() -> argparse.ArgumentParser:
     advanced.add_argument("--test-connection", action="store_true", help="Only check whether vLLM is reachable at --vllm-url, then exit")
     advanced.add_argument("--glm-checkpoint", type=Path, default=None,
                           help="Fine-tuned GLM-OCR checkpoint (default: model/glm-ocr if present, else the base model)")
+    advanced.add_argument("--glm-url", default=DEFAULT_GLM_URL,
+                          help="GLM-OCR server (src/utils/start_glm_ocr_vllm.sh); when it can't be reached GLM-OCR runs "
+                               "in-process instead, several times slower (default: %(default)s)")
+    advanced.add_argument("--glm-local", action="store_true",
+                          help="Run GLM-OCR in-process (with --glm-checkpoint) instead of on its server")
+    advanced.add_argument("--keep-glm-server", action="store_true",
+                          help="Leave the GLM-OCR server running after the run when belhishaai started it (default: stop it)")
     advanced.add_argument("--concurrency", type=int, default=DEFAULT_CONCURRENCY, help="Structuring calls in flight at once (default: %(default)s)")
     advanced.add_argument("--focus-shareholders", action="store_true", help="Only keep an image copy next to the JSON of shareholder registers")
     advanced.add_argument("--correct-bbox", action=argparse.BooleanOptionalAction, default=True,
@@ -107,8 +121,29 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     return args
 
 
-def say(text: str = "") -> None:
-    print(text, flush=True)
+# Colors only on a terminal, and not with NO_COLOR set (https://no-color.org)
+COLOR = sys.stdout.isatty() and not os.environ.get("NO_COLOR")
+LEVEL_COLORS = {"error": "#E88A8A", "fail": "#E88A8A", "warn": "#E0A96D"}
+
+
+def paint(text: str, color: str | None, bold: bool = False) -> str:
+    if not (COLOR and color):
+        return text
+    r, g, b = (int(color[i:i + 2], 16) for i in (1, 3, 5))
+    return f"\033[{'1;' if bold else ''}38;2;{r};{g};{b}m{text}\033[0m"
+
+
+def say(text: str = "", color: str | None = None, bold: bool = False) -> None:
+    print(paint(text, color, bold), flush=True)
+
+
+def say_line(line: str) -> None:
+    """ A line of the pipeline: red/orange for errors and warnings, else the tint of its stage. """
+    level = classify_line(line)
+    if level in LEVEL_COLORS:
+        say(line, LEVEL_COLORS[level], bold=level != "warn")
+    else:
+        say(line, stage_color(stage_of(line)))
 
 
 def validate(args: argparse.Namespace) -> str | None:
@@ -178,11 +213,17 @@ def run_headless(args: argparse.Namespace) -> int:
                                      args.vllm_url, args.vllm_model, steps,
                                      args.glm_checkpoint.resolve() if args.glm_checkpoint else None, args.concurrency,
                                      args.focus_shareholders, args.correct_bbox, args.missing_bbox, args.output_layout,
-                                     args.skip_pages, args.sample)
+                                     args.skip_pages, args.sample, None if args.glm_local else args.glm_url)
     say(f"$ {' '.join(command)}")
 
-    run = HeadlessRun(selected)
-    return run.execute(command)
+    # The GLM-OCR server: started here when it is local and not running yet, and stopped again afterwards
+    glm_url = None if args.glm_local else args.glm_url
+    started = ensure_glm_server(glm_url, say) if needs_glm(stages, steps) else False
+    try:
+        return HeadlessRun(selected).execute(command)
+    finally:
+        if started and not args.keep_glm_server:
+            stop_glm_server(say)
 
 
 class HeadlessRun:
@@ -202,7 +243,7 @@ class HeadlessRun:
             return
         self.started[key] = time.monotonic()
         self.active.append(key)
-        say(f"\n>>> {STAGE_LABELS[key].strip()}  RUNNING")
+        say(f"\n>>> {STAGE_LABELS[key].strip()}  RUNNING", stage_color(key), bold=True)
 
     def finish(self, key: str) -> None:
         if key not in self.active:
@@ -211,7 +252,7 @@ class HeadlessRun:
         self.elapsed[key] = time.monotonic() - self.started[key]
         errors = sum(1 for where, _ in self.errors if STAGE_LABELS[key].strip() in where)
         status = f"⚠ {errors} ERR  DONE" if errors else "DONE"
-        say(f">>> {STAGE_LABELS[key].strip()}  {status} {format_duration(self.elapsed[key])}")
+        say(f">>> {STAGE_LABELS[key].strip()}  {status} {format_duration(self.elapsed[key])}", stage_color(key), bold=True)
 
     def track_error(self, line: str, is_error: bool) -> None:
         if not is_error:
@@ -241,7 +282,7 @@ class HeadlessRun:
                         self.finish(marker[0])
                     continue
                 self.track_error(line, classify_line(line) == "error")
-                say(line)
+                say_line(line)
             returncode = process.wait()
         except KeyboardInterrupt:
             process.send_signal(signal.SIGTERM)

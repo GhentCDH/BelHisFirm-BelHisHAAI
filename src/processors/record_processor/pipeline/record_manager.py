@@ -13,6 +13,7 @@ from src.processors.record_processor.pipeline.tables import TablePipeline
 from src.processors.record_processor.data import Record
 
 from src.processors.record_processor.utils import GPUController, GLMOCREngine
+from src.processors.record_processor.utils.glm_ocr_engine import MODEL_ID
 
 from logging import getLogger
 logger = getLogger(__name__)
@@ -27,7 +28,8 @@ class RecordManager:
 
         # Shared across header detection, line OCR, and table transcription -
         # loaded once here rather than once per consumer. A fine-tuned checkpoint replaces the base model for all three.
-        self.glm_ocr = GLMOCREngine(table_config.glm_checkpoint) if table_config.glm_checkpoint else GLMOCREngine()
+        # The GLM-OCR server when there is one (several times faster), else the model in-process (see GLMOCREngine)
+        self.glm_ocr = GLMOCREngine(table_config.glm_checkpoint or MODEL_ID, base_url=table_config.glm_url)
 
         self.vision_analyzer = VisionAnalyzer(config, yolo_model_file_path, self.glm_ocr)
         self.image_processor = ImageProcessor(config)

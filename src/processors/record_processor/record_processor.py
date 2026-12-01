@@ -4,11 +4,14 @@ from collections.abc import Callable
 
 from src.processors.record_processor.data import ConfigParameter, TableConfig, TABLE_STEPS, DEFAULT_TABLE_STEPS
 
+from concurrent.futures import ThreadPoolExecutor
+
 import numpy as np
 from PIL import Image
 
 from src.processors.record_processor.pipeline import IOManager, RecordManager
 from src.processors.record_processor.utils import GPUController
+from src.processors.record_processor.utils.log_stage import stage
 
 from logging import getLogger
 logger = getLogger(__name__)
@@ -20,7 +23,8 @@ class RecordProcessor:
                  vllm_base_url: str = "http://localhost:8000/v1", vllm_model: str = "qwen3.6-35b-nvfp4",
                  table_steps: list[str] | None = None, glm_checkpoint: str | None = None,
                  structuring_concurrency: int = 8, focus_shareholders: bool = False,
-                 correct_bbox: bool = True, missing_bbox: bool = True, output_layout: bool = False):
+                 correct_bbox: bool = True, missing_bbox: bool = True, output_layout: bool = False,
+                 glm_url: str | None = "http://localhost:8100/v1"):
 
         # Labels to exclude from OCR output (add more labels here as needed)
         ocr_excluded_labels = {"Table", "Picture", "Formula", "Caption"}
@@ -34,7 +38,7 @@ class RecordProcessor:
             skip_tables=skip_tables, vllm_base_url=vllm_base_url, vllm_model=vllm_model,
             # Always in pipeline order, whatever order they were given in
             steps=[step for step in TABLE_STEPS if step in (DEFAULT_TABLE_STEPS if table_steps is None else table_steps)],
-            glm_checkpoint=glm_checkpoint, structuring_concurrency=structuring_concurrency,
+            glm_checkpoint=glm_checkpoint, glm_url=glm_url, structuring_concurrency=structuring_concurrency,
             focus_shareholders=focus_shareholders,
         )
 
@@ -59,12 +63,14 @@ class RecordProcessor:
         GPUController.clear_gpu_memory()
         logger.info("Pipeline finished, GPU memory cleared.")
 
-    def run_records(self, input_path: Path, output_path: Path, skip_pages: int = 0, sample: int = 0):
+    def run_records(self, input_path: Path, output_path: Path, skip_pages: int = 0, sample: int = 0,
+                    on_record: Callable | None = None):
         """ Stage 1: split pages into records and write each record's page images and metadata.
 
             Args: skip_pages: Start after this many pages (in sorted order).
             Args: sample: Only process this many pages from there on, consecutive ones since records span pages
                 (0 = all the rest).
+            Args: on_record: Called with (record, record_folder) as soon as a record is saved, its pages still in memory.
         """
 
         image_paths = self._select_pages(input_path, skip_pages, sample)
@@ -81,9 +87,85 @@ class RecordProcessor:
             IOManager.save_layout(record_folder, record.layout, fingerprint)
             if self.output_layout:
                 self._save_layout_images(record, record_folder, record.layout)
+            if on_record:
+                on_record(record, record_folder)
 
         GPUController.clear_gpu_memory()
         logger.info(f"Records stage finished. (Count: {record_count})")
+
+    def can_overlap_tables(self, stages: list[str]) -> bool:
+        """ Whether run_records_and_tables applies: the records and tables stages both run, with the crop, transcribe
+            and structure sub-stages. """
+
+        return ("records" in stages and "tables" in stages and not self.table_config.skip_tables
+                and {"crop", "transcribe", "structure"} <= set(self.table_config.steps))
+
+    def run_records_and_tables(self, input_path: Path, output_path: Path, run_ocr: bool, skip_pages: int = 0,
+                               sample: int = 0, announce: Callable[[str, str], None] | None = None):
+        """ The records and tables stages (and the OCR stage when RUN_OCR) at the same time, as one run:
+            - every record's tables are cropped and transcribed (GLM-OCR, local GPU) as soon as the record is split off,
+              and then handed to the structuring pool (vLLM, up to structuring_concurrency at once)
+            - the OCR stage runs as soon as all records are split, while vLLM structures the last tables
+            - then the table summaries in ocr_data.json and records_index.csv are refreshed, and parse (when asked
+              for) and excel run
+            Record splitting, transcription and body OCR use this machine's GPU, structuring the vLLM server: one
+            after the other one of them is always idle. ANNOUNCE (stage key, "start" | "done") marks every stage and
+            table sub-stage, they overlap now.
+        """
+
+        announce = announce or (lambda stage, event: None)
+        table_pipeline = self.record_manager.table_pipeline
+        for key in ("records", "tables", "tables.crop", "tables.transcribe", "tables.structure"):
+            announce(key, "start")
+
+        progress = {"todo": None, "done": 0}
+        tally = table_pipeline._structuring_tally()
+        found = 0
+        concurrency = max(1, self.table_config.structuring_concurrency)
+        with stage("tables"):
+            logger.info(f"Tables run with the records: every record's tables are transcribed as soon as it is split "
+                        f"off, and structured (up to {concurrency} at once) while the next records are read")
+        with ThreadPoolExecutor(max_workers=concurrency) as pool:
+
+            def on_record(record, record_folder: Path) -> None:
+                nonlocal found
+                tables = table_pipeline.crop(record, record_folder, record.layout)
+                found += tables
+                if tables:
+                    table_pipeline._transcribe_record(record_folder, progress)
+                    for item in table_pipeline._structure_todo(record_folder, tally):
+                        pool.submit(table_pipeline._structure_one, *item, tally)
+
+            with stage("records"):
+                self.run_records(input_path, output_path, skip_pages=skip_pages, sample=sample, on_record=on_record)
+            with stage("tables"):
+                logger.info(f"Table detection finished. (Tables found: {found})")
+                logger.info(f"Table transcription finished. (Tables transcribed: {progress['done']})")
+            for key in ("records", "tables.crop", "tables.transcribe"):
+                announce(key, "done")
+
+            if run_ocr:
+                announce("ocr", "start")
+                with stage("ocr"):
+                    logger.info("OCR stage starts while the last tables are being structured")
+                    self.run_ocr(output_path)
+                announce("ocr", "done")
+            logger.info("Waiting for the structuring of the last tables")
+
+        record_folders = IOManager.find_record_folders(output_path)
+        with stage("tables.structure"):
+            for record_folder in record_folders:
+                table_pipeline.save_index(record_folder)
+                IOManager.refresh_tables_summary(record_folder, output_path)
+            logger.info(f"Table structuring finished. (Tables structured: {tally['structured']})")
+            if tally["failed"]:
+                logger.error(f"{tally['failed']} table(s) failed structuring, see the FAILED folder of their record.")
+        announce("tables.structure", "done")
+
+        rest = [step for step in self.table_config.steps if step not in ("crop", "transcribe", "structure")]
+        with stage("tables"):
+            self.run_tables(output_path, on_step=lambda step, event: announce(f"tables.{step}", event), steps=rest)
+        announce("tables", "done")
 
     def run_text(self, input_path: Path, output_path: Path, skip_pages: int = 0, sample: int = 0):
         """ Text only, instead of the stages: per page the layout (with the layout fixes) and the OCR of its text
@@ -205,8 +287,9 @@ class RecordProcessor:
         folder = IOManager.save_layout_images(record_folder, self.record_manager.draw_layout(record, layout))
         logger.info(f"Layout images of {record_folder.name}: {len(layout)} page(s) in {folder}")
 
-    def run_tables(self, output_path: Path, on_step: Callable[[str, str], None] | None = None):
-        """ Stage 2: the table sub-stages in TableConfig.steps, each over every record written by run_records.
+    def run_tables(self, output_path: Path, on_step: Callable[[str, str], None] | None = None,
+                   steps: list[str] | None = None):
+        """ Stage 2: the table sub-stages in TableConfig.steps (or STEPS), each over every record written by run_records.
 
             Args: on_step: Called with (step, "start" | "done") around each sub-stage.
         """
@@ -217,43 +300,57 @@ class RecordProcessor:
         record_folders = IOManager.find_record_folders(output_path)
         table_pipeline = self.record_manager.table_pipeline
 
-        for step in self.table_config.steps:
-            if on_step:
-                on_step(step, "start")
+        steps = list(self.table_config.steps if steps is None else steps)
+        for step in steps:
+            with stage(f"tables.{step}"):
+                if step == "structure" and "transcribe" in steps:
+                    continue  # ran together with transcribe
 
-            if step == "crop":
-                found = 0
-                for number, record_folder in enumerate(record_folders, start=1):
-                    record = IOManager.load_record(record_folder)
-                    tables = table_pipeline.crop(record, record_folder, self._layout_for(record, record_folder))
-                    logger.info(
-                        f"[{number}/{len(record_folders)}] {record_folder.name}: "
-                        f"{tables} table(s) on {len(record.images)} page(s)"
-                    )
-                    found += tables
-                logger.info(f"Table detection finished. (Tables found: {found})")
+                if step == "transcribe" and "structure" in steps:
+                    # Transcription (GLM-OCR, local GPU) and structuring (vLLM) at the same time, record by record
+                    transcribed, structured, failed = table_pipeline.transcribe_and_structure(record_folders, on_step)
+                    GPUController.clear_gpu_memory()
+                    logger.info(f"Table structuring finished. (Tables structured: {structured})")
+                    if failed:
+                        logger.error(f"{failed} table(s) failed structuring, see the FAILED folder of their record.")
+                    continue
 
-            elif step == "transcribe":
-                transcribed = table_pipeline.transcribe(record_folders)
-                GPUController.clear_gpu_memory()
-                logger.info(f"Table transcription finished. (Tables transcribed: {transcribed})")
+                if on_step:
+                    on_step(step, "start")
 
-            elif step == "structure":
-                structured, failed = table_pipeline.structure(record_folders)
-                logger.info(f"Table structuring finished. (Tables structured: {structured})")
-                if failed:
-                    logger.error(f"{failed} table(s) failed structuring, see the FAILED folder of their record.")
+                if step == "crop":
+                    found = 0
+                    for number, record_folder in enumerate(record_folders, start=1):
+                        record = IOManager.load_record(record_folder)
+                        tables = table_pipeline.crop(record, record_folder, self._layout_for(record, record_folder))
+                        logger.info(
+                            f"[{number}/{len(record_folders)}] {record_folder.name}: "
+                            f"{tables} table(s) on {len(record.images)} page(s)"
+                        )
+                        found += tables
+                    logger.info(f"Table detection finished. (Tables found: {found})")
 
-            elif step == "parse":
-                parsed = table_pipeline.parse(record_folders)
-                logger.info(f"Rule parsing finished. (Shareholder registers parsed: {parsed})")
+                elif step == "transcribe":
+                    transcribed = table_pipeline.transcribe(record_folders)
+                    GPUController.clear_gpu_memory()
+                    logger.info(f"Table transcription finished. (Tables transcribed: {transcribed})")
 
-            elif step == "excel":
-                exported = table_pipeline.excel(record_folders)
-                logger.info(f"Excel export finished. (Tables exported: {exported})")
+                elif step == "structure":
+                    structured, failed = table_pipeline.structure(record_folders)
+                    logger.info(f"Table structuring finished. (Tables structured: {structured})")
+                    if failed:
+                        logger.error(f"{failed} table(s) failed structuring, see the FAILED folder of their record.")
 
-            if on_step:
-                on_step(step, "done")
+                elif step == "parse":
+                    parsed = table_pipeline.parse(record_folders)
+                    logger.info(f"Rule parsing finished. (Shareholder registers parsed: {parsed})")
+
+                elif step == "excel":
+                    exported = table_pipeline.excel(record_folders)
+                    logger.info(f"Excel export finished. (Tables exported: {exported})")
+
+                if on_step:
+                    on_step(step, "done")
 
         GPUController.clear_gpu_memory()
         logger.info(f"Tables stage finished. (Records: {len(record_folders)})")

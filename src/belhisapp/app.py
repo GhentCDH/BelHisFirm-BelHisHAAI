@@ -16,6 +16,7 @@ from textual.widgets import Button, Checkbox, Footer, Input, Label, RichLog, Sta
 from src.belhisapp.clipboard import ClipboardInput
 from src.belhisapp.pipeline_runner import (
     DEFAULT_CONCURRENCY,
+    DEFAULT_GLM_URL,
     DEFAULT_OUTPUT,
     DEFAULT_OUTPUT_NEEDS_RECORDS,
     DEFAULT_VLLM_MODEL,
@@ -28,8 +29,13 @@ from src.belhisapp.pipeline_runner import (
     check_vllm_reachable,
     classify_line,
     describe_exit,
+    ensure_glm_server,
+    needs_glm,
+    stop_glm_server,
     format_duration,
     parse_stage_marker,
+    stage_color,
+    stage_of,
     run_folder,
 )
 from src.belhisapp.splash import BANNER, BootSplashScreen, HIGHLIGHT_CONFIG, LoopingEffectLabel
@@ -266,6 +272,7 @@ class BelhisApp(App):
         self._active_stages: list[Stage] = []  # the running stage, followed by its running sub-stage if any
         self._errors: list[tuple[str, list[str]]] = []  # (where it happened, lines of the error) per error of this run
         self._in_error = False  # whether the previous output line belonged to an error
+        self._glm_server_started = False  # whether this dashboard started the GLM-OCR server (stopped again on quit)
 
     # -- layout --
 
@@ -314,6 +321,8 @@ class BelhisApp(App):
                         yield Label("vLLM base URL")
                         yield ClipboardInput(value=DEFAULT_VLLM_URL, id="base-url-input")
                         yield Button("TEST CONNECTION", id="test-vllm-btn")
+                        yield Label("GLM-OCR server URL (blank = in-process, much slower)")
+                        yield ClipboardInput(value=DEFAULT_GLM_URL, id="glm-url-input")
                         yield Label("GLM-OCR checkpoint (blank = model/glm-ocr, else base model)")
                         yield ClipboardInput(value="", id="checkpoint-input")
                         yield Label("Structuring concurrency")
@@ -474,6 +483,7 @@ class BelhisApp(App):
         correct_bbox = self.query_one("#correct-bbox-check", Checkbox).value
         missing_bbox = self.query_one("#missing-bbox-check", Checkbox).value
         output_layout = self.query_one("#output-layout-check", Checkbox).value
+        glm_url = self.query_one("#glm-url-input", Input).value.strip() or None
         skip_pages = int(self.query_one("#skip-pages-input", Input).value.strip() or "0")
         sample = int(self.query_one("#sample-input", Input).value.strip() or "0")
 
@@ -497,11 +507,16 @@ class BelhisApp(App):
                 self._begin(selected[0])
                 self._elapsed_timer = self.call_from_thread(self.set_interval, 1.0, self._tick)
 
+                # The GLM-OCR server: started here when it is local and not running yet, stopped when the dashboard quits
+                if needs_glm([stage.key for stage in selected], [step.step for step in selected_steps]):
+                    self._glm_server_started |= ensure_glm_server(glm_url, lambda text: self.call_from_thread(
+                        self._log, text, "ok" if text.startswith("[ OK ]") else "warn" if "WARN" in text else None))
+
                 try:
                     command = build_pipeline_command(
                         [stage.key for stage in selected], output, pages, weights, vllm_url, vllm_model,
                         [step.step for step in selected_steps], checkpoint, concurrency, focus_shareholders,
-                        correct_bbox, missing_bbox, output_layout, skip_pages, sample,
+                        correct_bbox, missing_bbox, output_layout, skip_pages, sample, glm_url,
                     )
                     self.call_from_thread(self._log, f"$ {' '.join(command)}", "dim")
                     # Child stdout is a pipe, so Python would block-buffer it without this flag.
@@ -514,7 +529,8 @@ class BelhisApp(App):
                         if marker is None or marker[0] not in stage_by_key:
                             style = classify_line(line)
                             self._track_error(line.rstrip(), style == "error")
-                            self.call_from_thread(self._log, line.rstrip(), style)
+                            # Errors and warnings keep their color, other lines get the tint of their stage
+                            self.call_from_thread(self._log, line.rstrip(), style or stage_color(stage_of(line)))
                             continue
 
                         stage, event = stage_by_key[marker[0]], marker[1]
@@ -638,6 +654,8 @@ class BelhisApp(App):
     def action_quit(self) -> None:
         if self._process is not None and self._process.poll() is None:
             self._process.terminate()
+        if self._glm_server_started:
+            stop_glm_server(lambda text: None)
         self.exit()
 
 

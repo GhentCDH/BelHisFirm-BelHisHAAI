@@ -12,6 +12,8 @@ import json
 import time
 from typing import Any
 
+from logging import getLogger
+
 from openai import OpenAI
 from openai.types.shared_params import ResponseFormatJSONSchema
 
@@ -21,9 +23,16 @@ from .schema import GENERIC_TABLE_SCHEMA, SHAREHOLDER_REGISTER_SCHEMA, TABLE_KIN
 # Output tokens for one table. The JSON is asked compactly (one line), still a full-page grid of ~80 rows needs
 # ~5,000; 9216 cut such tables off when the JSON was pretty-printed. Capped so prompt + output stay within the
 # server's context (max_model_len of the vLLM server, 32,000 for qwen3.6-35b-nvfp4)
+logger = getLogger(__name__)
+
 _MAX_TOKENS = 24000
 _MAX_CONTEXT = 32000
 _CHARS_PER_TOKEN = 3  # rough estimate of the prompt's length in tokens, on the safe side for French text
+# Output tokens per character of OCR text: the longest valid answers need ~3.2 (a land register's 1,594 characters
+# took 5,099 tokens). The limit is that times 4 plus 2,000, so a model stuck writing whitespace (the constrained
+# decoding allows it) stops after a few thousand tokens instead of minutes later at _MAX_TOKENS
+_TOKENS_PER_CHAR = 4
+_RETRIES = 1  # an invalid answer is asked once more: the same table usually goes through the second time
 _CLASSIFY_CHARS = 3000  # the start of a table the classification call sees
 
 
@@ -82,7 +91,7 @@ def classify_transcription(client: OpenAI, model: str, ocr_text: str, title: str
 
     user = USER_PROMPT_CLASSIFY.format(title=title or "(none)", text=ocr_text[:_CLASSIFY_CHARS])
     result, timing = _ask(client, model, CLASSIFY_PROMPT, user, TABLE_KIND_SCHEMA, "table_kind", 64, source_name)
-    print(f"--- {source_name}: classified as {result['table_kind']} ({timing}) ---")
+    logger.info(f"{source_name}: classified as {result['table_kind']} ({timing})")
     return result["table_kind"]
 
 
@@ -105,9 +114,17 @@ def structure_transcription(client: OpenAI, model: str, ocr_text: str, source_na
     else:
         system, schema = (GENERIC_PROMPT if kind == "financial_statement" else GRID_PROMPT), GENERIC_TABLE_SCHEMA
     user = USER_PROMPT_FROM_TEXT.format(text=ocr_text)
-    max_tokens = min(_MAX_TOKENS, _MAX_CONTEXT - (len(system) + len(user)) // _CHARS_PER_TOKEN - 500)
-    part, timing = _ask(client, model, system, user, schema, "table", max_tokens, source_name)
-    print(f"--- {source_name} ({kind}, {timing}) ---")
+    max_tokens = min(_MAX_TOKENS, _MAX_CONTEXT - (len(system) + len(user)) // _CHARS_PER_TOKEN - 500,
+                     _TOKENS_PER_CHAR * len(ocr_text) + 2000)
+    for attempt in range(_RETRIES + 1):
+        try:
+            part, timing = _ask(client, model, system, user, schema, "table", max_tokens, source_name)
+            break
+        except TranscriptionError as e:
+            if attempt == _RETRIES:
+                raise
+            logger.warning(f"{source_name}: {e} - asking once more")
+    logger.info(f"{source_name}: model answered ({kind}, {timing})")
     return {
         "is_shareholder_register": register,
         "shareholder_register": part if register else None,

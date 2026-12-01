@@ -33,7 +33,9 @@ import json
 import shutil
 import time
 
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
+from threading import Lock
 from logging import getLogger
 from pathlib import Path
 from PIL import Image
@@ -41,6 +43,8 @@ from PIL import Image
 from src.processors.record_processor.data import Record, TableConfig
 
 from .dates import has_year, parse_period
+from src.processors.record_processor.utils.log_stage import in_stage
+
 from .hierarchy import fix_hierarchy
 from .ocr_check import column_wise_reading
 from .table_cropper import TableCropper, looks_like_title
@@ -97,6 +101,7 @@ class TablePipeline:
 
     # -- sub-stages --
 
+    @in_stage("tables.crop")
     def crop(self, record: Record, record_folder: Path, layout: list[list[dict]]) -> int:
         """ Crops every table (extended with a caption directly above it) from the pages of a record.
 
@@ -144,49 +149,58 @@ class TablePipeline:
         return len(crops)
 
     def transcribe(self, record_folders: list[Path]) -> int:
-        """ Transcribes every crop without a transcription yet via GLM-OCR.
+        """ Transcribes every crop without a transcription yet via GLM-OCR, record by record: the statement headings
+            and titles of its tables first, then the tables themselves.
 
             Returns: Number of crops transcribed.
         """
 
-        todo, titles, total = [], [], 0
+        progress = self._transcription_progress(record_folders)
+        for record_folder in record_folders:
+            self._transcribe_record(record_folder, progress)
+        return progress["done"]
+
+    def _transcription_progress(self, record_folders: list[Path]) -> dict:
+        todo = total = titles = 0
         for record_folder in record_folders:
             for crop in self.load_crops(record_folder):
                 total += 1
-                text_path = self.transcriptions_dir(record_folder) / f"{crop['stem']}.txt"
-                if not text_path.exists():
-                    todo.append((record_folder, crop, text_path))
-                title_path = self.transcriptions_dir(record_folder) / f"{crop['stem']}_title.json"
-                if not title_path.exists():
-                    titles.append((record_folder, crop, title_path))
+                todo += not (self.transcriptions_dir(record_folder) / f"{crop['stem']}.txt").exists()
+                titles += not (self.transcriptions_dir(record_folder) / f"{crop['stem']}_title.json").exists()
+        logger.info(f"{todo} table(s) to transcribe, {total - todo} already done; {titles} title(s) to read.")
+        return {"todo": todo, "done": 0}
 
-        logger.info(f"{len(todo)} table(s) to transcribe, {total - len(todo)} already done; {len(titles)} title(s) to read.")
+    @in_stage("tables.transcribe")
+    def _transcribe_record(self, record_folder: Path, progress: dict) -> None:
+        """ The statement headings, titles and table transcriptions of one record that are missing (see transcribe). """
 
-        for record_folder in record_folders:
-            self.read_headings(record_folder)
+        self.read_headings(record_folder)
+        for crop in self.load_crops(record_folder):
+            title_path = self.transcriptions_dir(record_folder) / f"{crop['stem']}_title.json"
+            if not title_path.exists():
+                title = self.transcribe_title(record_folder, crop)
+                title_path.parent.mkdir(parents=True, exist_ok=True)
+                title_path.write_text(json.dumps(title, ensure_ascii=False, indent=2), encoding="utf-8")
+                source = f"from {title['label']}" if title["label"] else f"{len(crop.get('title_candidates') or [])} Text box(es) checked"
+                logger.info(f"Title of {self._name(record_folder, crop)} ({source}): {title['text']}")
 
-        for record_folder, crop, title_path in titles:
-            title = self.transcribe_title(record_folder, crop)
-            title_path.parent.mkdir(parents=True, exist_ok=True)
-            title_path.write_text(json.dumps(title, ensure_ascii=False, indent=2), encoding="utf-8")
-            source = f"from {title['label']}" if title["label"] else f"{len(crop.get('title_candidates') or [])} Text box(es) checked"
-            logger.info(f"Title of {self._name(record_folder, crop)} ({source}): {title['text']}")
-
-        for number, (record_folder, crop, text_path) in enumerate(todo, start=1):
-            start = time.monotonic()
-            image = Image.open(self.crops_dir(record_folder) / f"{crop['stem']}.png").convert("RGB")
-            text = self.glm_ocr.ocr(image, prompt=TABLE_OCR_PROMPT)
-
+        # All tables of the record at once (in parallel against the GLM-OCR server)
+        todo = [crop for crop in self.load_crops(record_folder)
+                if not (self.transcriptions_dir(record_folder) / f"{crop['stem']}.txt").exists()]
+        start = time.monotonic()
+        images = [Image.open(self.crops_dir(record_folder) / f"{crop['stem']}.png").convert("RGB") for crop in todo]
+        texts = self.glm_ocr.ocr_many(images, prompt=TABLE_OCR_PROMPT)
+        for crop, text in zip(todo, texts):
+            text_path = self.transcriptions_dir(record_folder) / f"{crop['stem']}.txt"
             text_path.parent.mkdir(parents=True, exist_ok=True)
             text_path.write_text(text + "\n", encoding="utf-8")
             if warning := column_wise_reading(text):
                 logger.warning(f"{self._name(record_folder, crop)}: {warning}")
-            logger.info(
-                f"[{number}/{len(todo)}] Transcribed {self._name(record_folder, crop)} "
-                f"({len(text)} characters, {time.monotonic() - start:.1f}s)"
-            )
-
-        return len(todo)
+            progress["done"] += 1
+            count = f"{progress['done']}/{progress['todo']}" if progress.get("todo") is not None else progress["done"]
+            logger.info(f"[{count}] Transcribed {self._name(record_folder, crop)} ({len(text)} characters)")
+        if todo:
+            logger.info(f"{record_folder.name}: {len(todo)} table(s) transcribed in {time.monotonic() - start:.1f}s")
 
     def structure(self, record_folders: list[Path]) -> tuple[int, int]:
         """ Structures every transcription without a JSON yet via vLLM, several at once.
@@ -194,107 +208,157 @@ class TablePipeline:
             Returns: Number of tables structured, and number of tables that failed.
         """
 
-        todo = []
-        failed = 0
-        already_done = 0
-        for record_folder in record_folders:
-            for crop in self.load_crops(record_folder):
-                json_path = self.tables_dir(record_folder) / f"{crop['stem']}.json"
-                if json_path.exists():
-                    structured = json.loads(json_path.read_text(encoding="utf-8")).get("structured") or {}
-                    self._place_image_copy(record_folder, crop, structured)
-                    already_done += 1
-                    continue
-
-                text_path = self.transcriptions_dir(record_folder) / f"{crop['stem']}.txt"
-                if not text_path.exists():
-                    self._mark_failed(record_folder, crop, "No transcription found - run the OCR TRANSCRIPTION sub-stage first.")
-                    logger.error(f"No transcription found for {self._name(record_folder, crop)}, run the OCR TRANSCRIPTION sub-stage first.")
-                    failed += 1
-                    continue
-
-                todo.append((record_folder, crop, text_path.read_text(encoding="utf-8").strip()))
-
-        if todo and self._client is None:
-            self._client = make_client(self.table_config.vllm_base_url)
-
+        tally = self._structuring_tally()
+        todo = [item for record_folder in record_folders for item in self._structure_todo(record_folder, tally)]
         logger.info(
-            f"{len(todo)} table(s) to structure, {already_done} already done. "
+            f"{len(todo)} table(s) to structure, {tally['already_done']} already done. "
             f"(Up to {max(1, self.table_config.structuring_concurrency)} at once)"
         )
-
-        structured_count = 0
-        finished = 0
-        start = time.monotonic()
         with ThreadPoolExecutor(max_workers=max(1, self.table_config.structuring_concurrency)) as pool:
-            futures = {
-                pool.submit(self._route_and_structure, record_folder, crop, plain_text): (record_folder, crop, plain_text)
-                for record_folder, crop, plain_text in todo
-            }
-            for future in as_completed(futures):
-                record_folder, crop, plain_text = futures[future]
-                finished += 1
-                try:
-                    structured, table_kind = future.result()
-                except Exception as e:
-                    raw_content = getattr(e, "raw_content", None)
-                    logger.error(
-                        f"[{finished}/{len(todo)}] Structuring failed for table {crop['stem']} of record {record_folder} "
-                        f"(model {self.table_config.vllm_model} at {self.table_config.vllm_base_url}): {type(e).__name__}: {e}"
-                        + (f"\nRaw model output:\n{raw_content}" if raw_content else ""),
-                        exc_info=e,
-                    )
-                    self._mark_failed(record_folder, crop, f"{type(e).__name__}: {e}", getattr(e, "raw_content", None))
-                    failed += 1
-                    continue
-
-                structured.pop("plain_text", None)  # stored next to it instead
-                # The section/subsection hierarchy of a generic table, checked and repaired (see hierarchy.py)
-                hierarchy_fixes = []
-                if isinstance(structured.get("generic_table"), dict):
-                    rows, hierarchy_fixes = fix_hierarchy(structured["generic_table"].get("rows") or [], plain_text)
-                    structured["generic_table"]["rows"] = rows
-                    if hierarchy_fixes:
-                        logger.info(f"{self._name(record_folder, crop)}: {len(hierarchy_fixes)} hierarchy fix(es): "
-                                    + "; ".join(f"row {fix['row']} {fix['field']}: {fix['rule']}" for fix in hierarchy_fixes))
-                title = self.load_title(record_folder, crop)
-                if title:
-                    # The model fills the title from the caption in the crop only, the other titles lie outside it
-                    for part in ("shareholder_register", "generic_table"):
-                        if isinstance(structured.get(part), dict) and not structured[part].get("title"):
-                            structured[part]["title"] = title["text"]
-                ocr_warning = column_wise_reading(plain_text)
-                if ocr_warning:
-                    logger.warning(f"{self._name(record_folder, crop)}: structured anyway, but its transcription was {ocr_warning}")
-                json_path = self.tables_dir(record_folder) / f"{crop['stem']}.json"
-                with open(json_path, "w", encoding="utf-8") as f:
-                    json.dump({
-                        "page": crop["page"],
-                        "bbox": crop["bbox"],
-                        "record": self.load_record_header(record_folder),
-                        "title": title,
-                        "statement_heading": self.load_heading(record_folder, crop),
-                        "ocr_warning": ocr_warning,
-                        "table_kind": table_kind,
-                        "plain_text": plain_text,
-                        "structured": structured,
-                        "hierarchy_fixes": hierarchy_fixes,
-                    }, f, ensure_ascii=False, indent=2)
-
-                self._place_image_copy(record_folder, crop, structured)
-                self._clear_failed(record_folder, crop)
-                structured_count += 1
-                logger.info(
-                    f"[{finished}/{len(todo)}] Structured {self._name(record_folder, crop)} as "
-                    f"{table_kind['kind'].replace('_', ' ')} (by {table_kind['by']}: {table_kind['reason']}; "
-                    f"{time.monotonic() - start:.0f}s since start)"
-                )
+            for record_folder, crop, plain_text in todo:
+                pool.submit(self._structure_one, record_folder, crop, plain_text, tally)
 
         for record_folder in record_folders:
             self.save_index(record_folder)
+        return tally["structured"], tally["failed"]
 
-        return structured_count, failed
+    def transcribe_and_structure(self, record_folders: list[Path],
+                                 on_step: Callable[[str, str], None] | None = None) -> tuple[int, int, int]:
+        """ The transcribe and structure sub-stages at the same time: as soon as a record's tables are transcribed
+            (GLM-OCR, on this machine's GPU) they are handed to the structuring pool (vLLM, up to
+            structuring_concurrency at once), while GLM-OCR goes on with the next record. The two use different
+            hardware, so run one after the other one of them is always idle.
 
+            Returns: Number of tables transcribed, structured, and failed.
+        """
+
+        if on_step:
+            on_step("transcribe", "start")
+            on_step("structure", "start")
+        progress = self._transcription_progress(record_folders)
+        tally = self._structuring_tally()
+        logger.info(f"Structuring each record's tables as soon as they are transcribed "
+                    f"(up to {max(1, self.table_config.structuring_concurrency)} at once)")
+        with ThreadPoolExecutor(max_workers=max(1, self.table_config.structuring_concurrency)) as pool:
+            for record_folder in record_folders:
+                self._transcribe_record(record_folder, progress)
+                for item in self._structure_todo(record_folder, tally):
+                    pool.submit(self._structure_one, *item, tally)
+            logger.info(f"Table transcription finished. (Tables transcribed: {progress['done']}), "
+                        f"waiting for the structuring of the last tables")
+            if on_step:
+                on_step("transcribe", "done")
+        for record_folder in record_folders:
+            self.save_index(record_folder)
+        if on_step:
+            on_step("structure", "done")
+        return progress["done"], tally["structured"], tally["failed"]
+
+    @staticmethod
+    def _structuring_tally() -> dict:
+        return {"structured": 0, "failed": 0, "already_done": 0, "finished": 0, "start": time.monotonic(), "lock": Lock()}
+
+    def _structure_todo(self, record_folder: Path, tally: dict) -> list[tuple[Path, dict, str]]:
+        """ The tables of one record that still need structuring, as (record_folder, crop, plain_text). Tables with a
+            JSON already count as done, tables without a transcription as failed. """
+
+        todo = []
+        for crop in self.load_crops(record_folder):
+            json_path = self.tables_dir(record_folder) / f"{crop['stem']}.json"
+            if json_path.exists():
+                structured = json.loads(json_path.read_text(encoding="utf-8")).get("structured") or {}
+                self._place_image_copy(record_folder, crop, structured)
+                tally["already_done"] += 1
+                continue
+
+            text_path = self.transcriptions_dir(record_folder) / f"{crop['stem']}.txt"
+            if not text_path.exists():
+                self._mark_failed(record_folder, crop, "No transcription found - run the OCR TRANSCRIPTION sub-stage first.")
+                logger.error(f"No transcription found for {self._name(record_folder, crop)}, run the OCR TRANSCRIPTION sub-stage first.")
+                tally["failed"] += 1
+                continue
+
+            todo.append((record_folder, crop, text_path.read_text(encoding="utf-8").strip()))
+        if todo and self._client is None:
+            self._client = make_client(self.table_config.vllm_base_url)
+        return todo
+
+    @in_stage("tables.structure")
+    def _structure_one(self, record_folder: Path, crop: dict, plain_text: str, tally: dict) -> None:
+        """ Routes and structures one table and writes its JSON (or marks it failed). Runs in the structuring pool;
+            TALLY (shared by the pool, under its lock) counts what happened. """
+
+        try:
+            structured, table_kind = self._route_and_structure(record_folder, crop, plain_text)
+        except Exception as e:
+            with tally["lock"]:
+                tally["finished"] += 1
+                tally["failed"] += 1
+                finished = tally["finished"]
+            raw_content = getattr(e, "raw_content", None)
+            logger.error(
+                f"[{finished}] Structuring failed for table {crop['stem']} of record {record_folder} "
+                f"(model {self.table_config.vllm_model} at {self.table_config.vllm_base_url}): {type(e).__name__}: {e}"
+                + (f"\nRaw model output:\n{raw_content}" if raw_content else ""),
+                exc_info=e,
+            )
+            self._mark_failed(record_folder, crop, f"{type(e).__name__}: {e}", raw_content)
+            return
+
+        try:
+            structured.pop("plain_text", None)  # stored next to it instead
+            # The section/subsection hierarchy of a generic table, checked and repaired (see hierarchy.py)
+            hierarchy_fixes = []
+            if isinstance(structured.get("generic_table"), dict):
+                rows, hierarchy_fixes = fix_hierarchy(structured["generic_table"].get("rows") or [], plain_text)
+                structured["generic_table"]["rows"] = rows
+                if hierarchy_fixes:
+                    logger.info(f"{self._name(record_folder, crop)}: {len(hierarchy_fixes)} hierarchy fix(es): "
+                                + "; ".join(f"row {fix['row']} {fix['field']}: {fix['rule']}" for fix in hierarchy_fixes))
+            title = self.load_title(record_folder, crop)
+            if title:
+                # The model fills the title from the caption in the crop only, the other titles lie outside it
+                for part in ("shareholder_register", "generic_table"):
+                    if isinstance(structured.get(part), dict) and not structured[part].get("title"):
+                        structured[part]["title"] = title["text"]
+            ocr_warning = column_wise_reading(plain_text)
+            if ocr_warning:
+                logger.warning(f"{self._name(record_folder, crop)}: structured anyway, but its transcription was {ocr_warning}")
+            json_path = self.tables_dir(record_folder) / f"{crop['stem']}.json"
+            with open(json_path, "w", encoding="utf-8") as f:
+                json.dump({
+                    "page": crop["page"],
+                    "bbox": crop["bbox"],
+                    "record": self.load_record_header(record_folder),
+                    "title": title,
+                    "statement_heading": self.load_heading(record_folder, crop),
+                    "ocr_warning": ocr_warning,
+                    "table_kind": table_kind,
+                    "plain_text": plain_text,
+                    "structured": structured,
+                    "hierarchy_fixes": hierarchy_fixes,
+                }, f, ensure_ascii=False, indent=2)
+
+            self._place_image_copy(record_folder, crop, structured)
+            self._clear_failed(record_folder, crop)
+        except Exception as e:
+            with tally["lock"]:
+                tally["finished"] += 1
+                tally["failed"] += 1
+            logger.error(f"Writing the structured table {self._name(record_folder, crop)} failed: {type(e).__name__}: {e}", exc_info=e)
+            return
+
+        with tally["lock"]:
+            tally["finished"] += 1
+            tally["structured"] += 1
+            finished = tally["finished"]
+        logger.info(
+            f"[{finished}] Structured {self._name(record_folder, crop)} as "
+            f"{table_kind['kind'].replace('_', ' ')} (by {table_kind['by']}: {table_kind['reason']}; "
+            f"{time.monotonic() - tally['start']:.0f}s since start)"
+        )
+
+    @in_stage("tables.parse")
     def parse(self, record_folders: list[Path]) -> int:
         """ Applies the text and numerical rules to every structured shareholder register, in place.
 
@@ -334,6 +398,7 @@ class TablePipeline:
 
         return parsed
 
+    @in_stage("tables.excel")
     def excel(self, record_folders: list[Path]) -> int:
         """ Writes an .xlsx and a flat .csv next to every structured table JSON.
 

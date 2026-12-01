@@ -17,11 +17,20 @@ A headless run does what the dashboard's RUN PIPELINE button does:
 
 - checks the paths;
 - warns when the vLLM server is unreachable and STRUCTURING will run;
-- runs the selected stages in one pipeline process, so the models are loaded once;
+- runs the selected stages in one pipeline process, so the models are loaded once, and lets them overlap: every
+  record's tables are transcribed as soon as the record is split off and structured by vLLM while the next records
+  are split and the OCR stage runs (GLM-OCR and YOLO use this machine's GPU, structuring the vLLM server, so neither
+  waits for the other); the stage lines in the log then overlap too;
 - marks when each stage and sub-stage starts and ends;
 - ends with the timeline and a summary of every error.
 
 Press Ctrl+C to abort; the pipeline process is stopped.
+
+When the run reads with GLM-OCR (record headers, tables, body text) and `--glm-url` is on this machine, `belhishaai`
+starts the GLM-OCR server itself if it isn't running yet (`src/utils/start_glm_ocr_vllm.sh`, Docker, about a minute)
+and stops it again afterwards, unless `--keep-glm-server`. A server that was already running is left alone. The
+dashboard does the same when you press RUN PIPELINE, and stops a server it started when you quit it. If the server
+can't be started, the run goes on with GLM-OCR in-process, with a warning.
 
 ## Flags
 
@@ -83,6 +92,9 @@ uv run belhishaai --headless --stages tables ocr --output output/pipeline-test/2
 | `--vllm-model NAME` | vLLM model | `qwen3.6-35b-nvfp4` | Model served by vLLM, used by STRUCTURING |
 | `--vllm-url URL` | vLLM base URL | `http://localhost:8000/v1` | vLLM OpenAI-compatible base URL |
 | `--test-connection` | TEST CONNECTION | | Only check whether vLLM is reachable at `--vllm-url`, then exit. Needs no `--headless` |
+| `--glm-url URL` | GLM-OCR server URL | `http://localhost:8100/v1` | The GLM-OCR server that reads record headers, tables and body text, many crops at once (start it with `src/utils/start_glm_ocr_vllm.sh`). When it can't be reached, GLM-OCR runs in-process instead, about 7x slower, with a warning |
+| `--glm-local` | GLM-OCR server URL left blank | off | Run GLM-OCR in-process (transformers, with `--glm-checkpoint`) instead of on its server |
+| `--keep-glm-server` | (the dashboard keeps it until you quit) | off | Leave the GLM-OCR server running after the run when `belhishaai` started it, so the next run doesn't wait for it |
 | `--glm-checkpoint PATH` | GLM-OCR checkpoint | `model/glm-ocr` if present, else the base GLM-OCR model | Fine-tuned GLM-OCR checkpoint for the header, body and table transcription |
 | `--concurrency N` | Structuring concurrency | `8` | Structuring calls in flight against the vLLM server at once |
 | `--focus-shareholders` | Focus shareholders only | off | Only keep an image copy next to the JSON of tables that are shareholder registers |
@@ -220,6 +232,11 @@ TOTAL                               12s
 Pipeline complete.
 ```
 
+Every line of the pipeline starts with the stage it comes from, e.g. `[records]`, `[tables.transcribe]`,
+`[tables.structure]`, `[ocr]`, since stages run at the same time. On a terminal each stage has its own color (light
+blue for records, sand for table transcription, lavender for structuring, peach for parsing and Excel, mint for OCR),
+in the dashboard too; errors and warnings stay red and orange. Set `NO_COLOR=1` for plain text.
+
 A stage that logged errors ends with `⚠ N ERR  DONE`. A run with errors ends with every error in full, each with
 the stage it happened in.
 
@@ -279,11 +296,14 @@ uv run python -m src.processors.record_processor.cli --stage records --pages /pa
 | `--vllm-url URL` | `http://localhost:8000/v1` | vLLM OpenAI-compatible base URL |
 | `--vllm-model NAME` | `qwen3.6-35b-nvfp4` | Model name served by vLLM |
 | `--table-steps STEP [STEP ...]` | all but `parse` | Sub-stages of `tables`: `crop transcribe structure parse excel` |
-| `--glm-checkpoint PATH` | `model/glm-ocr` if present, else the base model | Fine-tuned GLM-OCR checkpoint |
+| `--glm-url URL` | `http://localhost:8100/v1` | GLM-OCR server, falls back to in-process when unreachable |
+| `--glm-local` | off | Run GLM-OCR in-process instead of on its server |
+| `--glm-checkpoint PATH` | `model/glm-ocr` if present, else the base model | Fine-tuned GLM-OCR checkpoint (in-process; the server serves the checkpoint it was started with) |
 | `--concurrency N` | `8` | Structuring calls in flight against vLLM at once |
 | `--focus-shareholders` | off | Only keep an image copy next to the JSON of shareholder registers |
 | `--correct-bbox` / `--no-correct-bbox` | on | Extend layout boxes with the text that belongs to them |
 | `--missing-bbox` / `--no-missing-bbox` | on | Add a Text region for text outside every layout box |
 | `--output-layout` | off | Save the layout of every page drawn on it to a `layout/` folder in its record |
+| `--sequential` | off | Run the stages one after the other instead of overlapping them (for clean logs or to compare) |
 
 Its exit code is `0` on success, `1` when the pipeline crashed and `2` when a flag is wrong.

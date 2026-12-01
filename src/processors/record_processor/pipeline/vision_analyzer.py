@@ -40,7 +40,7 @@ class VisionAnalyzer:
         """
 
         regions = []
-        for result in self.yolo_model.predict(image, conf=self.config.yolo_confidence, stream=True):
+        for result in self.yolo_model.predict(image, conf=self.config.yolo_confidence, stream=True, verbose=False):
             for mapped_prediction in self.confident_enough(ResultProcessor.process_result(result)):
                 regions.append({
                     "bbox": [int(c) for c in mapped_prediction.bbox],
@@ -111,17 +111,11 @@ class VisionAnalyzer:
             return None
 
         headers_on_page = []
-        for bbox in candidates:
-            padded_bbox = (
-                max(0, bbox[0] - self.config.padding),
-                max(0, bbox[1] - self.config.padding),
-                min(image.width, bbox[2] + self.config.padding),
-                min(image.height, bbox[3] + self.config.padding),
-            )
-
-            cropped = image.crop(padded_bbox)
-
-            text = self.glm_ocr.ocr(cropped, prompt=self.HEADER_OCR_PROMPT)
+        pad = self.config.padding
+        crops = [image.crop((max(0, bbox[0] - pad), max(0, bbox[1] - pad), min(image.width, bbox[2] + pad),
+                             min(image.height, bbox[3] + pad))) for bbox in candidates]
+        # All candidates of the page at once (in parallel against the GLM-OCR server)
+        for bbox, text in zip(candidates, self.glm_ocr.ocr_many(crops, prompt=self.HEADER_OCR_PROMPT)):
 
             valid = HeaderValidator.is_valid_section_header(text)
 
@@ -206,7 +200,7 @@ class VisionAnalyzer:
         mapped_predictions = []
 
         for image, region_x_offset in zip(images, offsets):
-            results = self.yolo_model.predict(image, conf=self.config.yolo_confidence, stream=True)
+            results = self.yolo_model.predict(image, conf=self.config.yolo_confidence, stream=True, verbose=False)
 
             for result in results:
                 mapped_prediction = self.confident_enough(ResultProcessor.process_result(result, x1 + region_x_offset, y1))
