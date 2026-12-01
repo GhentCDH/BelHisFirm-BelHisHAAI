@@ -1,7 +1,8 @@
 """Prompts for structuring a table's OCR text, one per kind of table (see routing.py for how the kind is decided):
 
     SHAREHOLDER_PROMPT   a shareholder register   -> schema.SHAREHOLDER_REGISTER_SCHEMA
-    GENERIC_PROMPT       a financial statement or any other table -> schema.GENERIC_TABLE_SCHEMA
+    GENERIC_PROMPT       a financial statement    -> schema.GENERIC_TABLE_SCHEMA
+    GRID_PROMPT          any other table (a grid, e.g. a land register) -> schema.GENERIC_TABLE_SCHEMA
     CLASSIFY_PROMPT      which kind a table is, when routing.classify_by_rules can't tell -> schema.TABLE_KIND_SCHEMA
 
 Each structuring prompt only holds the rules for its own kind, plus GENERAL_RULES. Ported from BelHisFirm---
@@ -335,6 +336,52 @@ rows:
 
 """
 
+GRID_PROMPT_BODY = """GRID TABLE EXTRACTION
+
+The table below is neither a shareholder register nor a financial statement: it
+is a grid of rows with the same columns, e.g. a land register (parcel number,
+kind of land, area in hectares/ares/centiares) or another list with a value per
+column. Fill in the JSON schema for it.
+
+Table fields
+-------------
+- "title": a heading printed directly above the table; otherwise null.
+- "table_type": "grid_table" (or "other" when there are no columns at all).
+- "columns": the printed column headers, left to right, as printed.
+- "rows": see below.
+- "footnotes": text printed below the table; otherwise null.
+
+Rows
+-----
+- ONE row per printed line of the table, in reading order. Never split a line
+  over several rows, never merge lines, never skip one. The column-header line
+  is already in "columns": do not repeat it as a row.
+- "row_type": "item" for an ordinary line; "section" for a label-only line that
+  groups the lines below it (e.g. the name of a commune); "total" for a printed
+  total line. No "subsection", "subtotal" or "header" rows.
+- "label": the first cell of the line, as printed (e.g. the parcel number).
+- "values": the other cells of the line, left to right, each as
+  {"amount": the cell exactly as printed, "currency": a currency printed in that
+  cell, else ""}. Keep a cell as it is separated in the text, also when it is
+  text (e.g. "Prairie.") or holds two numbers (e.g. "22 59").
+- "parent": the label of the section the line falls under, else "".
+- A line that is only "---" is a printed rule: not a row. A "---", "-" or "»"
+  INSIDE a line is a cell (an empty or ditto value, e.g. "--- Etang. 68 12" has
+  no parcel number): keep it as that cell, as printed - it never makes the line
+  a "section".
+
+Example
+--------
+OCR text:
+    Numéro de la parcelle.  Nature de la culture.  Superficie.  Hect.  Ares.  M. c.
+    108  Prairie.  22 59
+    111  Prairie.  1 29 15
+"columns": ["Numéro de la parcelle.", "Nature de la culture.", "Superficie.", "Hect.", "Ares.", "M. c."]
+rows:
+    {"row_type": "item", "label": "108", "values": [{"amount": "Prairie.", "currency": ""}, {"amount": "22 59", "currency": ""}], "parent": ""}
+    {"row_type": "item", "label": "111", "values": [{"amount": "Prairie.", "currency": ""}, {"amount": "1 29 15", "currency": ""}], "parent": ""}
+"""
+
 GENERAL_RULES = """GENERAL RULES
 
 - Keep original spelling, abbreviations, and punctuation. Do not modernize or
@@ -364,6 +411,7 @@ GENERAL_RULES = """GENERAL RULES
 _SEPARATOR = "\n------------------------------------------------------------------------------\n\n"
 SHAREHOLDER_PROMPT = SHAREHOLDER_PROMPT_BODY + _SEPARATOR + GENERAL_RULES
 GENERIC_PROMPT = GENERIC_PROMPT_BODY + _SEPARATOR + GENERAL_RULES
+GRID_PROMPT = GRID_PROMPT_BODY + _SEPARATOR + GENERAL_RULES
 
 USER_PROMPT = (
     "Structure this table into the JSON schema you were given. "
@@ -378,7 +426,8 @@ USER_PROMPT_FROM_TEXT = (
     "Structure the following OCR text of a table into the JSON schema "
     "you were given, matching every field. The text below is already "
     "as printed - do not re-read or second-guess it, just structure it. "
-    "Return only the JSON object.\n\n{text}"
+    "Return only the JSON object, written compactly on a single line, "
+    "without indentation or line breaks.\n\n{text}"
 )
 
 USER_PROMPT_CLASSIFY = "Title printed above the table: {title}\n\nOCR text of the table:\n\n{text}"

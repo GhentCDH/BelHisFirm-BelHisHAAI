@@ -11,10 +11,14 @@ so any of them can be skipped or run again on its own (same split as BelHisFirm-
     excel       tables/<stem>.xlsx + <stem>.csv           flattened workbook and CSV per table
 
 Every table is first routed to its kind (routing.py: shareholder register, financial statement or other, by rules on
-its title and text, else by the model) and then structured with the prompt and schema of that kind only; the
+its title and text, else by the model) and then structured with the prompt and schema of that kind only (other
+tables, grids such as land registers, get a grid prompt: one row per printed line); the
 decision is kept in its JSON under "table_kind". A generic table's rows (a financial statement) follow a section > subsection > item hierarchy, with the currency per
 amount; the structure sub-stage checks and repairs that hierarchy (hierarchy.py) and keeps every repair in the
 table's JSON under "hierarchy_fixes".
+
+A table whose transcription looks read column by column instead of row by row (a layout GLM-OCR has not seen, see
+ocr_check.py) is still structured, but its JSON and tables_index.json carry an "ocr_warning", and the log warns.
 
 A table that could not be structured ends up under tables/FAILED. The transcribe and structure
 sub-stages skip tables they already have an output for.
@@ -32,6 +36,7 @@ from PIL import Image
 from src.processors.record_processor.data import Record, TableConfig
 
 from .hierarchy import fix_hierarchy
+from .ocr_check import column_wise_reading
 from .table_cropper import TableCropper, looks_like_title
 from .routing import classify_by_rules
 from .vllm_client import classify_transcription, make_client, structure_transcription
@@ -162,6 +167,8 @@ class TablePipeline:
 
             text_path.parent.mkdir(parents=True, exist_ok=True)
             text_path.write_text(text + "\n", encoding="utf-8")
+            if warning := column_wise_reading(text):
+                logger.warning(f"{self._name(record_folder, crop)}: {warning}")
             logger.info(
                 f"[{number}/{len(todo)}] Transcribed {self._name(record_folder, crop)} "
                 f"({len(text)} characters, {time.monotonic() - start:.1f}s)"
@@ -244,12 +251,16 @@ class TablePipeline:
                     for part in ("shareholder_register", "generic_table"):
                         if isinstance(structured.get(part), dict) and not structured[part].get("title"):
                             structured[part]["title"] = title["text"]
+                ocr_warning = column_wise_reading(plain_text)
+                if ocr_warning:
+                    logger.warning(f"{self._name(record_folder, crop)}: structured anyway, but its transcription was {ocr_warning}")
                 json_path = self.tables_dir(record_folder) / f"{crop['stem']}.json"
                 with open(json_path, "w", encoding="utf-8") as f:
                     json.dump({
                         "page": crop["page"],
                         "bbox": crop["bbox"],
                         "title": title,
+                        "ocr_warning": ocr_warning,
                         "table_kind": table_kind,
                         "plain_text": plain_text,
                         "structured": structured,
@@ -426,10 +437,13 @@ class TablePipeline:
                 crop_file = f"tables/FAILED/{stem}.png"
 
             title = cls.load_title(record_folder, crop)
+            text_path = cls.transcriptions_dir(record_folder) / f"{stem}.txt"
+            ocr_warning = column_wise_reading(text_path.read_text(encoding="utf-8")) if text_path.exists() else None
             index.append({
                 "page": crop["page"],
                 "bbox": crop["bbox"],
                 "title": title["text"] if title else None,
+                "ocr_warning": ocr_warning,
                 "crop_file": crop_file,
                 "json_file": f"tables/{stem}.json" if json_path.exists() else None,
                 "error": error,

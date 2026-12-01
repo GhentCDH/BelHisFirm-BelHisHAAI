@@ -143,7 +143,16 @@ Every table gets a title, in three steps: the Caption directly above it, else th
 (at most 8 words with a word like actif, passif, débit, crédit, doit, avoir, bilan, profits et pertes); else
 `NO TITLE FOUND`. The `transcribe` sub-stage reads it into `tables/_transcriptions/<stem>_title.json`, and the
 `structure` sub-stage puts it in the table's JSON (`title`, with its source and bbox), its structured title (when
-the model found none) and so the Excel file. Financial statements (and other tables that aren't shareholder registers) are structured as rows in a
+the model found none) and so the Excel file. Before structuring, every table is routed to its kind: shareholder register, financial statement or other (a grid
+such as a land register). Rules on the title (Actif, Passif, Débit, Crédit, Bilan, actionnaires, ...) and the text
+(persons holding shares; amounts with a printed currency) decide most tables, a short model call the rest. Each kind
+is structured with its own prompt, and the decision and its reason are kept in the table's JSON under `table_kind`.
+
+A table whose transcription looks read column by column (one cell per line, a layout GLM-OCR hasn't seen, such as a
+concession table with merged cells) is still structured, but gets an `ocr_warning` in its JSON and in
+`tables_index.json`, and a `[ WARN ]` line in the log, so you can check it or add it to the GLM-OCR training data.
+
+Financial statements are structured as rows in a
 section > subsection > item hierarchy, with subtotals and totals: every row's `parent` is the section or subsection
 it belongs to (sections and totals never have one, subsections and subtotals always do), and every amount carries
 the currency printed next to it (`{"amount": "631 82", "currency": "fr."}`, empty where none is printed). The

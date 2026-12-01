@@ -15,10 +15,15 @@ from typing import Any
 from openai import OpenAI
 from openai.types.shared_params import ResponseFormatJSONSchema
 
-from .prompt import CLASSIFY_PROMPT, GENERIC_PROMPT, SHAREHOLDER_PROMPT, USER_PROMPT_CLASSIFY, USER_PROMPT_FROM_TEXT
+from .prompt import CLASSIFY_PROMPT, GENERIC_PROMPT, GRID_PROMPT, SHAREHOLDER_PROMPT, USER_PROMPT_CLASSIFY, USER_PROMPT_FROM_TEXT
 from .schema import GENERIC_TABLE_SCHEMA, SHAREHOLDER_REGISTER_SCHEMA, TABLE_KIND_SCHEMA
 
-_MAX_TOKENS = 9216
+# Output tokens for one table. The JSON is asked compactly (one line), still a full-page grid of ~80 rows needs
+# ~5,000; 9216 cut such tables off when the JSON was pretty-printed. Capped so prompt + output stay within the
+# server's context (max_model_len of the vLLM server, 32,000 for qwen3.6-35b-nvfp4)
+_MAX_TOKENS = 24000
+_MAX_CONTEXT = 32000
+_CHARS_PER_TOKEN = 3  # rough estimate of the prompt's length in tokens, on the safe side for French text
 _CLASSIFY_CHARS = 3000  # the start of a table the classification call sees
 
 
@@ -85,8 +90,8 @@ def structure_transcription(client: OpenAI, model: str, ocr_text: str, source_na
                             kind: str = "financial_statement") -> dict[str, Any]:
     """Structure an already-OCR'd table transcription (plain text, from GLMOCREngine) into JSON via schema-
     constrained decoding, with the prompt and schema of its KIND (one of TABLE_KINDS, see routing.py): a shareholder
-    register gets SHAREHOLDER_PROMPT and only the register schema, any other table GENERIC_PROMPT and only the
-    generic table schema. The model never sees the image, only the already-OCR'd text.
+    register gets SHAREHOLDER_PROMPT and only the register schema, a financial statement GENERIC_PROMPT and any
+    other table GRID_PROMPT, both with only the generic table schema. The model never sees the image, only the already-OCR'd text.
 
     The answer is wrapped in the stored TABLE_SCHEMA shape ({"is_shareholder_register", "shareholder_register",
     "generic_table"}), so the later sub-stages read it as before. The result carries an extra "plain_text" key (the
@@ -95,9 +100,13 @@ def structure_transcription(client: OpenAI, model: str, ocr_text: str, source_na
     source_name is used only for logging/error messages.
     """
     register = kind == "shareholder_register"
-    system, schema = (SHAREHOLDER_PROMPT, SHAREHOLDER_REGISTER_SCHEMA) if register else (GENERIC_PROMPT, GENERIC_TABLE_SCHEMA)
-    part, timing = _ask(client, model, system, USER_PROMPT_FROM_TEXT.format(text=ocr_text), schema, "table",
-                        _MAX_TOKENS, source_name)
+    if register:
+        system, schema = SHAREHOLDER_PROMPT, SHAREHOLDER_REGISTER_SCHEMA
+    else:
+        system, schema = (GENERIC_PROMPT if kind == "financial_statement" else GRID_PROMPT), GENERIC_TABLE_SCHEMA
+    user = USER_PROMPT_FROM_TEXT.format(text=ocr_text)
+    max_tokens = min(_MAX_TOKENS, _MAX_CONTEXT - (len(system) + len(user)) // _CHARS_PER_TOKEN - 500)
+    part, timing = _ask(client, model, system, user, schema, "table", max_tokens, source_name)
     print(f"--- {source_name} ({kind}, {timing}) ---")
     return {
         "is_shareholder_register": register,
