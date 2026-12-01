@@ -19,7 +19,7 @@ import sys
 from pathlib import Path
 
 from src.belhisapp.pipeline_runner import DEFAULT_OUTPUT_NEEDS_RECORDS, run_folder
-from src.processors.record_processor.data.table_config import TABLE_STEPS
+from src.processors.record_processor.data.table_config import DEFAULT_TABLE_STEPS, TABLE_STEPS
 from src.processors.record_processor.record_processor import RecordProcessor
 
 PIPELINE_STAGES = ["records", "tables", "ocr"]
@@ -66,8 +66,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--weights", type=Path, default=Path("model/best.pt"), help="YOLO layout model weights")
     parser.add_argument("--vllm-url", default="http://localhost:8000/v1", help="vLLM OpenAI-compatible base URL")
     parser.add_argument("--vllm-model", default="qwen3.6-35b-nvfp4", help="Model name served by vLLM")
-    parser.add_argument("--table-steps", nargs="+", choices=TABLE_STEPS, default=TABLE_STEPS,
-                        help="Sub-stages of the tables stage to run, always in pipeline order (default: all)")
+    parser.add_argument("--table-steps", nargs="+", choices=TABLE_STEPS, default=DEFAULT_TABLE_STEPS,
+                        help="Sub-stages of the tables stage to run, always in pipeline order (default: all but parse, the "
+                             "post-processing of addresses, gender and counts in words, which runs only when asked)")
     parser.add_argument("--glm-checkpoint", type=Path, default=None,
                         help="Fine-tuned GLM-OCR checkpoint for the header, body and table transcription "
                              f"(default: {DEFAULT_GLM_CHECKPOINT} if present, else the base GLM-OCR model)")

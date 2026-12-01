@@ -53,9 +53,19 @@ first page processed starts the `TITLE_PAGES` record, like the first page of a v
 | Flag | Dashboard field | Default | What it does |
 |---|---|---|---|
 | `--stages STAGE [STAGE ...]` | STAGES checkboxes | `records tables ocr` | Stages to run, always in pipeline order: `records` (1/3 RECORD SPLITTING), `tables` (2/3 TABLE PROCESSING), `ocr` (3/3 OCR + EXPORT) |
-| `--table-steps STEP [STEP ...]` | Table sub-stage checkboxes | `crop transcribe structure parse excel` | Sub-stages of `tables`, always in pipeline order: `crop` (2a TABLE DETECTION), `transcribe` (2b OCR TRANSCRIPTION), `structure` (2c STRUCTURING), `parse` (2d RULE PARSING), `excel` (2e EXCEL EXPORT) |
+| `--table-steps STEP [STEP ...]` | Table sub-stage checkboxes | `crop transcribe structure excel` (not `parse`) | Sub-stages of `tables`, always in pipeline order: `crop` (2a TABLE DETECTION), `transcribe` (2b OCR TRANSCRIPTION), `structure` (2c STRUCTURING), `parse` (2d RULE PARSING), `excel` (2e EXCEL EXPORT) |
 | `--text-output` | (headless only) | off | Instead of the stages: per page only the layout and the OCR of its text boxes, every paragraph in its own file, then stop. No records, tables or exports (see [Text output only](#text-output-only)) |
 | `--tables-only` | (headless only) | off | Instead of the stages: per page only the layout and its tables, through the sub-stages of `--table-steps`. No record splitting, body OCR or PDF/CSV (see [Tables only](#tables-only)) |
+
+`parse` (2d RULE PARSING) is a post-processing step that doesn't run unless you ask for it. It splits the addresses
+of shareholder registers into parts (with the geonames gazetteer), adds a gender and turns counts in words into
+numbers (`aantal_berekend`). Without it, a register keeps what the model read, as printed: name, profession,
+address, and the count in words next to the count as printed (e.g. "dix" / "10"), and the Excel export leaves its
+computed columns empty. Run it later on an existing output, then export again:
+
+```bash
+uv run belhishaai --headless --stages tables --table-steps parse excel --output output/pipeline-test/<datetime>
+```
 
 You can skip a stage to resume a partial run, as long as the output of the earlier stages is already in `--output`.
 A run without `records` therefore needs `--output`: the dated default folder of a new run is empty, so it is refused.
@@ -147,6 +157,13 @@ the model found none) and so the Excel file. Before structuring, every table is 
 such as a land register). Rules on the title (Actif, Passif, Débit, Crédit, Bilan, actionnaires, ...) and the text
 (persons holding shares; amounts with a printed currency) decide most tables, a short model call the rest. Each kind
 is structured with its own prompt, and the decision and its reason are kept in the table's JSON under `table_kind`.
+
+Every table also gets a `statement_heading` in its JSON (next to `title` and `bbox`) and in `tables_index.json`:
+the Section-header above it with a year, e.g. "Bilan au 31 décembre 1911", with its `year` and `date`
+(1911-12-31) parsed, French and Dutch. A statement heading without a year ("Profits et pertes.") keeps its own text
+and takes the date of the heading with a year further up, or of the table before it (`date_from`). A part with
+nothing above it, like a Crédit that starts a new column or page, takes the heading of the table before it (`from`).
+Tables under another kind of header (an act's title, a "Procès-verbal") get none.
 
 A table whose transcription looks read column by column (one cell per line, a layout GLM-OCR hasn't seen, such as a
 concession table with merged cells) is still structured, but gets an `ocr_warning` in its JSON and in
@@ -261,7 +278,7 @@ uv run python -m src.processors.record_processor.cli --stage records --pages /pa
 | `--weights PATH` | `model/best.pt` | YOLO layout model weights |
 | `--vllm-url URL` | `http://localhost:8000/v1` | vLLM OpenAI-compatible base URL |
 | `--vllm-model NAME` | `qwen3.6-35b-nvfp4` | Model name served by vLLM |
-| `--table-steps STEP [STEP ...]` | all five | Sub-stages of `tables`: `crop transcribe structure parse excel` |
+| `--table-steps STEP [STEP ...]` | all but `parse` | Sub-stages of `tables`: `crop transcribe structure parse excel` |
 | `--glm-checkpoint PATH` | `model/glm-ocr` if present, else the base model | Fine-tuned GLM-OCR checkpoint |
 | `--concurrency N` | `8` | Structuring calls in flight against vLLM at once |
 | `--focus-shareholders` | off | Only keep an image copy next to the JSON of shareholder registers |

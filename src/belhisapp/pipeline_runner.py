@@ -16,6 +16,7 @@ CLI_MODULE = "src.processors.record_processor.cli"
 # TABLE_STEPS in data/table_config.py (tests/test_headless.py checks that), kept here since importing those loads torch
 PIPELINE_STAGES = ["records", "tables", "ocr"]
 TABLE_STEPS = ["crop", "transcribe", "structure", "parse", "excel"]
+DEFAULT_TABLE_STEPS = ["crop", "transcribe", "structure", "excel"]  # "parse" only on purpose, as DEFAULT_TABLE_STEPS in table_config.py
 STAGE_LABELS = {
     "records": "1/3  RECORD SPLITTING",
     "tables": "2/3  TABLE PROCESSING",

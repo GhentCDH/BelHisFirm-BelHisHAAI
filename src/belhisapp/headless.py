@@ -30,6 +30,7 @@ from src.belhisapp.pipeline_runner import (
     REPO_ROOT,
     STAGE_LABELS,
     TABLE_STEPS,
+    DEFAULT_TABLE_STEPS,
     build_pipeline_command,
     check_vllm_reachable,
     run_folder,
@@ -62,8 +63,9 @@ def build_parser() -> argparse.ArgumentParser:
     stages = parser.add_argument_group("stages")
     stages.add_argument("--stages", nargs="+", choices=PIPELINE_STAGES, default=PIPELINE_STAGES,
                         help="Stages to run, always in pipeline order (default: all three)")
-    stages.add_argument("--table-steps", nargs="+", choices=TABLE_STEPS, default=TABLE_STEPS,
-                        help="Sub-stages of the tables stage, always in pipeline order (default: all five)")
+    stages.add_argument("--table-steps", nargs="+", choices=TABLE_STEPS, default=DEFAULT_TABLE_STEPS,
+                        help="Sub-stages of the tables stage, always in pipeline order (default: all but parse, the post-processing "
+                             "of addresses, gender and counts in words, which runs only when asked)")
     stages.add_argument("--text-output", action="store_true",
                         help="Instead of the stages: per page only the layout and the OCR of its text boxes, every "
                              "paragraph (layout region) in its own file, then stop. No records, tables or exports")
@@ -116,7 +118,7 @@ def validate(args: argparse.Namespace) -> str | None:
         return "--text-output and --tables-only are two separate runs, pick one."
     if args.text_output or args.tables_only:
         flag = "--text-output" if args.text_output else "--tables-only"
-        if args.stages != PIPELINE_STAGES or (args.text_output and args.table_steps != TABLE_STEPS):
+        if args.stages != PIPELINE_STAGES or (args.text_output and args.table_steps != DEFAULT_TABLE_STEPS):
             return f"{flag} runs instead of the stages, leave out --stages" + (" and --table-steps." if args.text_output else ".")
         if args.pages is None:
             return f"--pages is required for {flag}."

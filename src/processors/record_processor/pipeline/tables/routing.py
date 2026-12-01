@@ -14,9 +14,9 @@ from .table_cropper import normalize
 
 # Words of a financial statement's title (compared as in table_cropper.normalize), e.g. "ACTIF.", "Bilan au 31 ..."
 STATEMENT_TITLE_WORDS = [
-    "actif", "passif", "debit", "credit", "doit", "avoir", "bilan", "profits et pertes", "pertes et profits",
-    "repartition", "situation", "actief", "passief", "debet", "balans", "winst en verlies", "verlies en winst",
-]
+    "actif", "passif", "debit", "credit", "doit", "avoir", "bilan", "profits", "pertes", "repartition", "situation",
+    "actief", "passief", "debet", "balans", "winst en verlies", "verlies en winst", "verliesrekening", "winstrekening",
+]  # "profits" and "pertes" each on their own: OCR reads "profils et pertes" too
 # Words of a shareholder register's title, e.g. "Liste des actionnaires nominatifs au 31 décembre 1911."
 REGISTER_TITLE_WORDS = ["actionnaires", "actionnaire", "souscripteurs", "aandeelhouders", "aandeelhouder", "inschrijvers"]
 

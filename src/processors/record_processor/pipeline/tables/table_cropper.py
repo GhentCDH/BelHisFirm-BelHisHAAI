@@ -130,8 +130,11 @@ class TableCropper:
     def build_crops(self, image: Image.Image, table_regions: list[dict], caption_regions: list[dict],
                     header_regions: list[dict] | None = None, text_regions: list[dict] | None = None) -> list[dict]:
         """Returns [{"bbox": [x0, y0, x1, y1], "image": PIL.Image crop, "title": {"label", "bbox"} | None,
-        "title_image": PIL.Image crop | None, "title_candidates": [{"bbox", "image"}, ...]}, ...], one per table left
-        after resolving overlaps. Title candidates (Text boxes) only for a table without Caption or Section-header."""
+        "title_image": PIL.Image crop | None, "title_candidates": [{"bbox", "image"}, ...], "heading_candidates":
+        [{"bbox", "image"}, ...]}, ...], one per table left after resolving overlaps. Title candidates (Text boxes) only
+        for a table without Caption or Section-header. Heading candidates are the nearest Section-headers above a table
+        (other tables may lie in between: a Passif's "Bilan au ..." is above its Actif), read by the transcribe
+        sub-stage for the statement heading with its date or year."""
         config = self.table_config
         caption_boxes = [tuple(r["bbox"]) for r in caption_regions]
         header_boxes = [tuple(r["bbox"]) for r in header_regions or []]
@@ -181,6 +184,9 @@ class TableCropper:
             if x1 <= x0 or y1 <= y0:
                 continue
 
+            headings = boxes_above(table_box, header_boxes, [], config.heading_max_gap * image.height,
+                                   config.caption_min_overlap)[:config.heading_candidates]
             crops.append({"bbox": [int(x0), int(y0), int(x1), int(y1)], "image": image.crop((x0, y0, x1, y1)), "title": title,
-                          "title_image": image.crop(tuple(title["bbox"])) if title else None, "title_candidates": candidates})
+                          "title_image": image.crop(tuple(title["bbox"])) if title else None, "title_candidates": candidates,
+                          "heading_candidates": [{"bbox": [int(c) for c in box], "image": image.crop(box)} for box in headings]})
         return crops

@@ -2,7 +2,7 @@ from pathlib import Path
 
 from collections.abc import Callable
 
-from src.processors.record_processor.data import ConfigParameter, TableConfig, TABLE_STEPS
+from src.processors.record_processor.data import ConfigParameter, TableConfig, TABLE_STEPS, DEFAULT_TABLE_STEPS
 
 import numpy as np
 from PIL import Image
@@ -33,7 +33,7 @@ class RecordProcessor:
         self.table_config = TableConfig(
             skip_tables=skip_tables, vllm_base_url=vllm_base_url, vllm_model=vllm_model,
             # Always in pipeline order, whatever order they were given in
-            steps=[step for step in TABLE_STEPS if table_steps is None or step in table_steps],
+            steps=[step for step in TABLE_STEPS if step in (DEFAULT_TABLE_STEPS if table_steps is None else table_steps)],
             glm_checkpoint=glm_checkpoint, structuring_concurrency=structuring_concurrency,
             focus_shareholders=focus_shareholders,
         )

@@ -71,6 +71,8 @@ def _format_number(value: float) -> str:
 def check_aantal_numeriek(value: list[dict[str, Any]]) -> list[dict[str, Any]]:
     for item in value:
         parsed = _parse_aantal(item.get("aantal", ""))
+        # The count derived from the words, on every item, for the Excel export (which does no conversion itself)
+        item["aantal_berekend"] = _format_number(parsed) if parsed is not None else ""
         printed = _as_float(item.get("aantal_numeriek"))
         if parsed is not None and (printed is None or abs(parsed - printed) > 1e-6):
             item["aantal_numerical_parsed"] = _format_number(parsed)

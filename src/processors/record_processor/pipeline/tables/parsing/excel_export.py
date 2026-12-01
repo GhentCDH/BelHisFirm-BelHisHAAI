@@ -47,7 +47,6 @@ from typing import Any
 
 import pandas as pd
 
-from .numerical_rules import _parse_aantal
 
 INFO_COLUMNS = ["titel", "is_aandeelhoudersregister", "voetnoten"]
 AANDEELHOUDERS_COLUMNS = [
@@ -93,13 +92,9 @@ def _entry_rows(entries: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], li
         aandeelhouder = entry.get("aandeelhouder") or {}
         naam = aandeelhouder.get("aandeelhouder", "")
         types = entry.get("type", [])
-        # Derived from the WRITTEN "aantal" text (e.g. "dix-neuf cents"), not
-        # "aantal_numeriek" - that field is a literal, uncorrected
-        # transcription (schema.py) that can use "," as either a thousands
-        # separator or a decimal point depending on the source, so it can't
-        # be reliably reinterpreted as a plain float; the written-out form
-        # parses unambiguously instead.
-        berekende_waarden = [v for v in (_parse_aantal(t.get("aantal", "")) for t in types) if v is not None]
+        # The counts the parse step derived from the WRITTEN "aantal" (numerical_rules, "aantal_berekend"); empty
+        # when the table was not parsed - the export itself never converts words to numbers
+        berekende_waarden = [float(t["aantal_berekend"]) for t in types if t.get("aantal_berekend")]
 
         aandeelhouders.append({
             "volgnummer": i,
@@ -121,7 +116,8 @@ def _entry_rows(entries: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], li
                 "type": t.get("type", ""),
                 "aantal": t.get("aantal", ""),
                 "aantal_numeriek": t.get("aantal_numeriek", ""),
-                "aantal_berekend": _parse_aantal(t.get("aantal", "")),
+                # Only from the parse step (numerical_rules), empty when the table was not parsed
+                "aantal_berekend": t.get("aantal_berekend", ""),
                 "waarde": t.get("waarde", ""),
             })
 

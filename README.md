@@ -81,7 +81,7 @@ uv run python -m src.processors.record_processor.cli --stage ocr     --output /p
 
 `--stage` also takes several stages (e.g. `--stage tables ocr`), which then share one process and load the models once. `--stage all` runs the three in order. Add `--weights`, `--vllm-url` and `--vllm-model` to override the defaults, and `--glm-checkpoint` to read headers, body text and tables with another fine-tuned GLM-OCR checkpoint than `model/glm-ocr`.
 
-The tables stage runs its sub-stages `crop`, `transcribe`, `structure`, `parse` and `excel` in that order. Pick some with `--table-steps`, and tune them with `--concurrency` and `--focus-shareholders`:
+The tables stage runs its sub-stages `crop`, `transcribe`, `structure`, `parse` and `excel` in that order. By default it runs all but `parse`, the post-processing of shareholder registers (addresses, gender, counts in words to numbers), which runs only when you ask for it, also later on an existing output. Pick sub-stages with `--table-steps`, and tune them with `--concurrency` and `--focus-shareholders`:
 
 ```bash
 uv run python -m src.processors.record_processor.cli --stage tables --table-steps parse excel --output /path/to/output
@@ -152,7 +152,7 @@ Artifacts generated:
 - `ocr_data.json`: OCR results and bounding boxes, plus a `tables` key with pointers to each table's crop/JSON (or error) under `tables/`
 - `tables/_crops/`: every detected table's crop image and `crops.json` (page and bounding box per crop), written by TABLE DETECTION
 - `tables/_transcriptions/page_NNN_table_NN.txt`: GLM-OCR plain text per crop, written by OCR TRANSCRIPTION
-- `tables/page_NNN_table_NN.json` + `.png`: structured transcription (plain text + schema-structured JSON) and a copy of the crop, written by STRUCTURING; RULE PARSING then adds gender, parsed addresses and re-derived share counts to shareholder registers in place. Failures are mirrored under `tables/FAILED/` instead, with a `.txt` error message
+- `tables/page_NNN_table_NN.json` + `.png`: structured transcription (plain text + schema-structured JSON) and a copy of the crop, written by STRUCTURING; RULE PARSING (only when asked for) then adds gender, parsed addresses and re-derived share counts to shareholder registers in place. Failures are mirrored under `tables/FAILED/` instead, with a `.txt` error message
 - `tables/page_NNN_table_NN.xlsx` + `.csv`: workbook (one sheet per data shape) and flat CSV per table, written by EXCEL EXPORT
 - `<record_folder>.pdf`: searchable PDF (image + text layer for body text; table regions intentionally have no text layer, since GLM-OCR's table transcription has no per-line bounding boxes to anchor it to)
 - `records_index.csv`: global index of all extracted records, including `num_tables`/`num_tables_failed` per record. Re-running a stage replaces a record's row instead of adding a duplicate.

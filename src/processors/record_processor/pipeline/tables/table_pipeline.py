@@ -6,8 +6,13 @@ so any of them can be skipped or run again on its own (same split as BelHisFirm-
                                                           it, else the Text boxes above it that could be one
     transcribe  tables/_transcriptions/<stem>.txt         GLM-OCR plain text per crop
                 tables/_transcriptions/<stem>_title.json  and its title (see transcribe_title), NO TITLE FOUND if none
+                tables/_transcriptions/<stem>_heading.json   and its statement heading: the Section-header above it
+                                                          with a year, e.g. "Bilan au 31 décembre 1911" (see
+                                                          read_headings), with that date and year parsed
     structure   tables/<stem>.json (+ <stem>.png)         schema-constrained JSON via vLLM
-    parse       tables/<stem>.json, in place              gender, address and share count rules
+    parse       tables/<stem>.json, in place              gender, address and share count rules - a post-processing
+                                                          step, not run by default (DEFAULT_TABLE_STEPS): ask for it,
+                                                          also later on an existing output
     excel       tables/<stem>.xlsx + <stem>.csv           flattened workbook and CSV per table
 
 Every table is first routed to its kind (routing.py: shareholder register, financial statement or other, by rules on
@@ -35,10 +40,11 @@ from PIL import Image
 
 from src.processors.record_processor.data import Record, TableConfig
 
+from .dates import has_year, parse_period
 from .hierarchy import fix_hierarchy
 from .ocr_check import column_wise_reading
 from .table_cropper import TableCropper, looks_like_title
-from .routing import classify_by_rules
+from .routing import STATEMENT_TITLE_WORDS, _has_word, classify_by_rules
 from .vllm_client import classify_transcription, make_client, structure_transcription
 
 logger = getLogger(__name__)
@@ -112,12 +118,15 @@ class TablePipeline:
             for n, crop in enumerate(page_crops):
                 stem = f"page_{idx + 1:03d}_table_{n:02d}"
                 crops.append({"stem": stem, "page": idx + 1, "bbox": [int(c) for c in crop["bbox"]], "title": crop["title"],
-                              "title_candidates": [candidate["bbox"] for candidate in crop["title_candidates"]]})
+                              "title_candidates": [candidate["bbox"] for candidate in crop["title_candidates"]],
+                              "heading_candidates": [candidate["bbox"] for candidate in crop["heading_candidates"]]})
                 images[stem] = crop["image"]
                 if crop["title_image"] is not None:
                     images[f"{stem}_title"] = crop["title_image"]
                 for number, candidate in enumerate(crop["title_candidates"], start=1):
                     images[f"{stem}_title_candidate_{number}"] = candidate["image"]
+                for number, candidate in enumerate(crop["heading_candidates"], start=1):
+                    images[f"{stem}_heading_candidate_{number}"] = candidate["image"]
 
         # Other tables than last time means the pages changed, so nothing in the folder applies anymore
         crops_path = self.crops_dir(record_folder) / "crops.json"
@@ -152,6 +161,9 @@ class TablePipeline:
                     titles.append((record_folder, crop, title_path))
 
         logger.info(f"{len(todo)} table(s) to transcribe, {total - len(todo)} already done; {len(titles)} title(s) to read.")
+
+        for record_folder in record_folders:
+            self.read_headings(record_folder)
 
         for record_folder, crop, title_path in titles:
             title = self.transcribe_title(record_folder, crop)
@@ -259,7 +271,9 @@ class TablePipeline:
                     json.dump({
                         "page": crop["page"],
                         "bbox": crop["bbox"],
+                        "record": self.load_record_header(record_folder),
                         "title": title,
+                        "statement_heading": self.load_heading(record_folder, crop),
                         "ocr_warning": ocr_warning,
                         "table_kind": table_kind,
                         "plain_text": plain_text,
@@ -383,6 +397,104 @@ class TablePipeline:
                 return {"text": text, "label": config.text_class_name, "bbox": bbox}
         return {"text": NO_TITLE, "label": None, "bbox": None}
 
+    def read_headings(self, record_folder: Path) -> None:
+        """ The statement heading of every table of a record without one yet, from the Section-headers above it (found
+            by the crop sub-stage), nearest first. The nearest one decides:
+            - it has a year ("Bilan au 31 décembre 1911"): that is the heading
+            - it is a statement heading without a year ("Profits et pertes.", "Répartition des bénéfices."): that is
+              the heading, its date and year come from the nearest heading with a year further up, else from the
+              table before it ("date_from" says which)
+            - it is something else (an act's title, "Procès-verbal d'assemblée ..."): no heading
+            - there is none (a Passif or Crédit that starts a new column or page): the heading of the table before it
+              in reading order (page by page, left column top to bottom, then right), "from" names that table
+            Dates and years are parsed with dates.parse_period. Written to _transcriptions/<stem>_heading.json as
+            {"text", "label", "bbox", "year", "date", "from", "date_from"}, all null when there is none. Every
+            Section-header is read once, also when several tables share it. """
+
+        crops = self.load_crops(record_folder)
+        paths = {crop["stem"]: self.transcriptions_dir(record_folder) / f"{crop['stem']}_heading.json" for crop in crops}
+        if all(path.exists() for path in paths.values()):
+            return
+
+        read: dict[tuple, str] = {}
+
+        def candidates(crop: dict) -> list[tuple[str, list]]:
+            found = []
+            for number, bbox in enumerate(crop.get("heading_candidates") or [], start=1):
+                key = (crop["page"], tuple(bbox))
+                if key not in read:
+                    image = Image.open(self.crops_dir(record_folder) / f"{crop['stem']}_heading_candidate_{number}.png").convert("RGB")
+                    read[key] = " ".join(self.glm_ocr.ocr(image, prompt=TITLE_OCR_PROMPT).split())
+                found.append((read[key], bbox))
+            return found
+
+        label = self.table_config.header_class_name
+        headings: dict[str, dict | None] = {}
+        inherit, need_date = set(), set()
+        for crop in crops:
+            found = candidates(crop)
+            headings[crop["stem"]] = None
+            if not found:
+                inherit.add(crop["stem"])
+                continue
+            text, bbox = found[0]
+            if has_year(text):
+                headings[crop["stem"]] = {"text": text, "label": label, "bbox": bbox, **parse_period(text),
+                                          "from": "page", "date_from": None}
+            elif _has_word(text, STATEMENT_TITLE_WORDS):
+                dated = next((other for other, _ in found[1:] if has_year(other)), None)
+                headings[crop["stem"]] = {"text": text, "label": label, "bbox": bbox, **parse_period(dated),
+                                          "from": "page", "date_from": dated}
+                if dated is None:
+                    need_date.add(crop["stem"])
+
+        # The table before each table in reading order: page by page, the left column top to bottom, then the right
+        # one; the first table of a page follows the last one of the page before (a statement can go on over a page)
+        widths = {page: Image.open(record_folder / f"page_{page:03d}.jpg").width for page in {crop["page"] for crop in crops}}
+        in_order = sorted(crops, key=lambda crop: (crop["page"], (crop["bbox"][0] + crop["bbox"][2]) / 2 > widths[crop["page"]] / 2,
+                                                   crop["bbox"][1]))
+        before_of = {crop["stem"]: before["stem"] for before, crop in zip(in_order, in_order[1:])}
+        for crop in in_order:
+            before = headings.get(before_of.get(crop["stem"]))
+            if crop["stem"] in inherit and before:
+                headings[crop["stem"]] = {**before, "from": before_of[crop["stem"]]}
+            elif crop["stem"] in need_date and before and before.get("year"):
+                headings[crop["stem"]].update(year=before["year"], date=before["date"], date_from=before_of[crop["stem"]])
+
+        empty = {"text": None, "label": None, "bbox": None, "year": None, "date": None, "from": None, "date_from": None}
+        for crop in crops:
+            heading = headings[crop["stem"]] or empty
+            paths[crop["stem"]].parent.mkdir(parents=True, exist_ok=True)
+            paths[crop["stem"]].write_text(json.dumps(heading, ensure_ascii=False, indent=2), encoding="utf-8")
+            if heading["text"]:
+                source = "" if heading["from"] == "page" else f", heading from {heading['from']}"
+                source += f", date from {heading['date_from']!r}" if heading["date_from"] else ""
+                logger.info(f"Statement heading of {self._name(record_folder, crop)}: {heading['text']} "
+                            f"(year {heading['year']}, date {heading['date']}{source})")
+
+    @staticmethod
+    def load_record_header(record_folder: Path) -> dict | None:
+        """ The header of the record a table belongs to, from its record_meta.json: {"id", "internal_number"
+            (e.g. "4658."), "title" (e.g. "« Nafta », Société anonyme pour l'Exploitation du Pétrole, à Anvers."),
+            "bbox", "page" (always the record's first page)}. None for a record without a detected header: the pages
+            before the first one (TITLE_PAGES), and every page of a --tables-only run, which doesn't split records. """
+
+        meta_path = record_folder / "record_meta.json"
+        if not meta_path.exists():
+            return None
+        meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        if not meta.get("start_header_bbox"):
+            return None
+        return {"id": meta.get("record_id"), "internal_number": meta.get("internal_record_number") or None,
+                "title": meta.get("record_title") or None, "bbox": meta["start_header_bbox"], "page": 1}
+
+    @classmethod
+    def load_heading(cls, record_folder: Path, crop: dict) -> dict | None:
+        """ The statement heading of a table from the transcribe sub-stage (see read_headings), None when not read yet. """
+
+        path = cls.transcriptions_dir(record_folder) / f"{crop['stem']}_heading.json"
+        return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+
     @classmethod
     def load_title(cls, record_folder: Path, crop: dict) -> dict | None:
         """ The title of a table from the transcribe sub-stage (see transcribe_title), None when it is not read yet. """
@@ -442,7 +554,11 @@ class TablePipeline:
             index.append({
                 "page": crop["page"],
                 "bbox": crop["bbox"],
+                "record_title": (cls.load_record_header(record_folder) or {}).get("title"),
                 "title": title["text"] if title else None,
+                "statement_heading": (cls.load_heading(record_folder, crop) or {}).get("text"),
+                "year": (cls.load_heading(record_folder, crop) or {}).get("year"),
+                "date": (cls.load_heading(record_folder, crop) or {}).get("date"),
                 "ocr_warning": ocr_warning,
                 "crop_file": crop_file,
                 "json_file": f"tables/{stem}.json" if json_path.exists() else None,

@@ -298,7 +298,8 @@ class BelhisApp(App):
                                 yield stage.status
                             for step in self.table_steps if stage.key == "tables" else []:
                                 with Horizontal(classes="substage-row"):
-                                    step.checkbox = Checkbox(value=True, id=f"step-{step.step}-check")
+                                    # Rule parsing is a post-processing step to run on purpose, off by default
+                                    step.checkbox = Checkbox(value=step.step != "parse", id=f"step-{step.step}-check")
                                     yield step.checkbox
                                     yield Label(step.label, classes="substage-label")
                                     step.status = Label("PENDING", classes="stage-status status-pending")
