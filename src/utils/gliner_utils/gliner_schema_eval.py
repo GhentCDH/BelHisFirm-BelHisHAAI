@@ -28,10 +28,12 @@ import random
 import re
 import sys
 from collections import Counter, defaultdict
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from src.processors.text_processor.entity_extractor import DEFAULT_MODEL, SCHEMA_PATH
 from src.utils.gliner_utils.blocks import clean_value, load_domains, load_labels
+from src.utils.gliner_utils.conventions import MERGE, strip_article, strip_title
 from src.utils.gliner_utils.gliner_eval import bootstrap, norm, prf, score
 
 logger = logging.getLogger(__name__)
@@ -77,32 +79,47 @@ def lang_of(text: str) -> str:
 
 # ---------------------------------------------------------------- data
 
-def load_gold(export: Path, labels: set[str]) -> tuple[list[dict], dict]:
+def load_gold(export: Path, labels: set[str], scope: set[str] | None = None, clean: bool = False,
+              merge: dict[str, str] | None = None) -> tuple[list[dict], dict]:
     """ Samples {text, entities: {label: [texts]}, spans: [(label, start, end, origin)]} of the latest finished
-        annotation of every task, and the counts of what was dropped. """
+        annotation of every task, and the counts of what was dropped. Only the types in `scope` (default: all labels)
+        are kept; labels outside the schema are counted as unknown. A text seen before (duplicate task) is skipped.
+        clean: occupations and positions lose their article (conventions.strip_article). merge: label -> label it is
+        scored as (e.g. corporate_position -> occupation), applied before the scope. """
+    merge = merge or {}
+    scope = labels if scope is None else scope
     tasks = json.loads(export.read_text(encoding="utf-8"))
-    samples, dropped, unknown = [], 0, Counter()
+    samples, dropped, duplicates, unknown, seen = [], 0, 0, Counter(), set()
     for task in tasks:
         done = [a for a in task.get("annotations", []) if not a.get("was_cancelled") and a.get("result")]
         if not done:
             dropped += 1
             continue
+        if task["data"]["text"] in seen:
+            duplicates += 1
+            continue
+        seen.add(task["data"]["text"])
         entities: dict[str, list[str]] = defaultdict(list)
         spans = []
         for r in done[-1]["result"]:
             if r.get("type") != "labels":
                 continue
             value = r["value"]
-            text = clean_value(value["text"])
+            raw = value["text"].replace("\\n", "\n")
             for label in value.get("labels", []):
                 if label not in labels:
                     unknown[label] += 1
+                text, start = clean_value(raw), value["start"]
+                if clean:
+                    text, start = strip_article(label, text, start + len(raw) - len(raw.lstrip()))
+                label = merge.get(label, label)
+                if label not in scope:
                     continue
                 if text and text not in entities[label]:
                     entities[label].append(text)
-                spans.append((label, value["start"], value["end"], r.get("origin", "")))
-        samples.append({"text": task["data"]["text"], "entities": dict(entities), "spans": spans})
-    return samples, {"dropped_empty": dropped, "unknown_labels": dict(unknown)}
+                spans.append((label, start, start + len(text) if clean else value["end"], r.get("origin", "")))
+        samples.append({"task": task.get("id"), "text": task["data"]["text"], "entities": dict(entities), "spans": spans})
+    return samples, {"dropped_empty": dropped, "duplicates": duplicates, "unknown_labels": dict(unknown)}
 
 
 def split(samples: list[dict], seed: int) -> tuple[list[dict], list[dict]]:
@@ -172,10 +189,10 @@ class Runner:
         return results
 
     def _batch(self, texts: list[str], schema) -> list[dict]:
-        """ Small batches for a 4 GB GPU, one text at a time when even that runs out of memory. """
+        """ Batch of 4, one text at a time on a CUDA OOM. Unified memory (GB10) is OOM-killed before torch raises, so keep it small. """
         import torch
 
-        for size in (2, 1):
+        for size in (4, 1):
             try:
                 return self.model.batch_extract_long(texts, schema, batch_size=size, threshold=LOW,
                                                      include_confidence=True, include_spans=True)
@@ -193,8 +210,12 @@ class Runner:
         torch.cuda.empty_cache()
 
 
-def passes_of(structure: str, schema: Path) -> list[list[str]]:
-    return list(load_domains(schema).values()) if structure == "domain" else [list(load_labels(schema))]
+def passes_of(structure: str, schema: Path, scope: set[str] | None = None) -> list[list[str]]:
+    """ single: one pass with all types of the schema. domain: one pass per domain, only the domains holding a type of
+        `scope` when given (with --types person ... that is one person-only pass). """
+    if structure != "domain":
+        return [list(load_labels(schema))]
+    return [labels for labels in load_domains(schema).values() if scope is None or scope & set(labels)]
 
 
 # ---------------------------------------------------------------- scoring
@@ -288,22 +309,76 @@ def support_table(dev, test, labels) -> str:
     return "\n".join(f"  {label:<26}dev {cnt(dev, label):>4}  test {cnt(test, label):>4}" for label in labels)
 
 
-def run_config(cfg: dict, samples, split_name: str, schema: Path, out: Path, extra, runners: dict) -> list[list[dict]]:
-    """ Raw predictions (cached on disk) of a configuration on a set of samples. """
+@dataclass
+class Post:
+    """ Post-processing of the model output (the cache keeps the raw output) and where the cache lives. """
+    cache: Path  # directory holding cache/
+    strip_titles: bool = False  # person spans lose a leading title, `M` honorifics get their period (conventions)
+    merge: dict[str, str] = field(default_factory=dict)  # label -> label it is scored as
+    cache_only: bool = False  # never load a model: fail when a prediction is not cached
+
+    def apply(self, raw: list[list[dict]], scope: set[str] | None, texts: list[str]) -> list[list[dict]]:
+        out = []
+        for sample, full in zip(raw, texts):
+            kept = []
+            for e in sample:
+                if scope is not None and e["label"] not in scope:
+                    continue
+                if self.strip_titles:
+                    text, start = strip_title(e["label"], e["text"], e["start"])
+                    e = {**e, "text": text, "start": start}
+                    if (e["label"] == "honorific_title" and e["text"].lower() in ("m", "mm", "mr")
+                            and full[e["end"]:e["end"] + 1] == "."):  # `M` -> `M.`, as in the gold
+                        e = {**e, "text": e["text"] + ".", "end": e["end"] + 1}
+                kept.append({**e, "label": self.merge.get(e["label"], e["label"])})
+            out.append(kept)
+        return out
+
+
+def cache_path(cfg: dict, split_name: str, schema: Path, post: Post, scope: set[str] | None) -> Path:
     key = "__".join(cfg.values()) + f"__{split_name}"
-    path = out / "cache" / f"{re.sub(r'[^A-Za-z0-9_.-]', '_', key)}.json"
+    if passes_of(cfg["structure"], schema, scope) != passes_of(cfg["structure"], schema):
+        key += "__" + "-".join(sorted(scope))  # a restricted run extracts something else than the full one
+    return post.cache / "cache" / f"{re.sub(r'[^A-Za-z0-9_.-]', '_', key)}.json"
+
+
+def run_config(cfg: dict, samples, split_name: str, schema: Path, post: Post, extra, runners: dict,
+               scope: set[str] | None = None) -> list[list[dict]]:
+    """ Predictions of a configuration on a set of samples (raw output cached on disk), only those of the types in
+        `scope` (the extraction types, before a merge), post-processed. """
+    passes = passes_of(cfg["structure"], schema, scope)
+    path = cache_path(cfg, split_name, schema, post, scope)
     if path.exists():
-        return json.loads(path.read_text(encoding="utf-8"))
-    if cfg["model"] not in runners:
-        for old in runners.values():
-            old.close()
-        runners.clear()
-        runners[cfg["model"]] = Runner(MODELS[cfg["model"]])
-    specs = entity_specs(schema, cfg["desc"], cfg["names"], extra)
-    raw = runners[cfg["model"]].extract([s["text"] for s in samples], specs, passes_of(cfg["structure"], schema))
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(raw, ensure_ascii=False), encoding="utf-8")
-    return raw
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    elif post.cache_only:
+        raise FileNotFoundError(f"--cache-only and no cached predictions: {path}")
+    else:
+        if cfg["model"] not in runners:
+            for old in runners.values():
+                old.close()
+            runners.clear()
+            runners[cfg["model"]] = Runner(MODELS[cfg["model"]])
+        specs = entity_specs(schema, cfg["desc"], cfg["names"], extra)
+        raw = runners[cfg["model"]].extract([s["text"] for s in samples], specs, passes)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(raw, ensure_ascii=False), encoding="utf-8")
+    assert len(raw) == len(samples), f"cached predictions of {path} do not match the samples"
+    return post.apply(raw, scope, [s["text"] for s in samples])
+
+
+def per_type_table(samples, runs: dict[str, tuple[list, dict]], labels) -> str:
+    """ Markdown: gold support and F1 of every run per type, and P / R / F1 of the last run. """
+    support = Counter(label for s in samples for label in s["entities"] for _ in s["entities"][label])
+    results = {name: score(samples, predicted(raw, th), set(labels))[0] for name, (raw, th) in runs.items()}
+    last = list(runs)[-1]
+    head = "| type | gold | " + " | ".join(f"{n} F1" for n in runs) + f" | {last} P | {last} R |"
+    lines = [head, "|" + "---|" * (head.count("|") - 1)]
+    for label in sorted(labels, key=lambda l: -support[l]) + ["ALL"]:
+        f1s = " | ".join(f"{prf(results[n].get(label, Counter()))[2]:.3f}" for n in runs)
+        p, r, _ = prf(results[last].get(label, Counter()))
+        n = sum(support.values()) if label == "ALL" else support[label]
+        lines.append(f"| {label} | {n} | {f1s} | {p:.3f} | {r:.3f} |")
+    return "\n".join(lines)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -316,81 +391,196 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--dry-run", action="store_true", help="Show the split and the plan, run no model")
     parser.add_argument("--final", action="store_true", help="Also score the baseline and the best config on the test set")
+    parser.add_argument("--types", nargs="+", default=None,
+                        help="Only score these entity types (e.g. the person domain); the gold of other types is ignored")
+    parser.add_argument("--models", nargs="+", choices=list(MODELS), default=None,
+                        help="Search desc / names / structure once per model instead of model as the last axis")
+    parser.add_argument("--check-export", type=Path, default=None,
+                        help="Second export: score the baseline and the best config(s) on all of its tasks")
+    parser.add_argument("--clean-gold", action="store_true",
+                        help="Gold occupations and positions lose their article (le receveur -> receveur)")
+    parser.add_argument("--strip-titles", action="store_true",
+                        help="Predicted persons lose a leading title (M. Paul Nygh -> Paul Nygh), predicted M gets its period")
+    parser.add_argument("--merge-occupation", action="store_true",
+                        help="Score corporate_position as occupation (gold and predictions, after extraction)")
+    parser.add_argument("--cache-from", type=Path, default=None,
+                        help="Directory whose cache/ holds the raw predictions (default: --out)")
+    parser.add_argument("--cache-only", action="store_true", help="Never load a model, fail on a missing prediction")
+    parser.add_argument("--split-export", type=Path, default=None,
+                        help="Make the dev/test split on this export (e.g. the original of a cleaned --export) and map "
+                             "it by task id, so the split and the cached predictions stay the same")
     args = parser.parse_args(argv)
+    args.post = Post(cache=args.cache_from or args.out, strip_titles=args.strip_titles,
+                     merge=dict(MERGE) if args.merge_occupation else {}, cache_only=args.cache_only)
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     logging.getLogger("httpx").setLevel(logging.WARNING)
 
-    labels = list(load_labels(args.schema))
-    samples, info = load_gold(args.export, set(labels))
-    dev, test = split(samples, args.seed)
+    schema_labels = list(load_labels(args.schema))
+    if args.types and (wrong := set(args.types) - set(schema_labels)):
+        parser.error(f"--types not in the schema: {sorted(wrong)}")
+    scope = set(args.types) if args.types else None  # the extracted types, before a merge
+    labels = [label for label in schema_labels if (not args.types or label in args.types) and label not in args.post.merge]
+    # The split is made on the gold as exported, so it (and the cached predictions per split) stay the same whatever
+    # cleanup or merge is scored.
+    plain, info = load_gold(args.split_export or args.export, set(schema_labels), scope)
+    samples, _ = load_gold(args.export, set(schema_labels), set(labels), args.clean_gold, args.post.merge)
+    dev_plain, test_plain = split(plain, args.seed)
+    by_task = {s["task"]: s for s in samples}
+    if missing := [s["task"] for s in plain if s["task"] not in by_task]:
+        parser.error(f"tasks of the split export missing from --export: {missing[:10]}")
+    dev, test = ([by_task[s["task"]] for s in part] for part in (dev_plain, test_plain))
+    conventions = {"clean_gold": args.clean_gold, "strip_titles": args.strip_titles, "merge": args.post.merge}
+    if any(conventions.values()):
+        print(f"Conventions: {conventions}")
     args.out.mkdir(parents=True, exist_ok=True)
     for name, part in (("dev", dev), ("test", test)):
         (args.out / f"{name}.json").write_text(json.dumps(part, ensure_ascii=False, indent=1), encoding="utf-8")
-    print(f"{len(samples)} samples with gold ({info['dropped_empty']} empty tasks dropped); dev {len(dev)}, test {len(test)}")
+    print(f"{len(samples)} samples with gold ({info['dropped_empty']} empty tasks, {info['duplicates']} duplicate texts "
+          f"dropped); dev {len(dev)}, test {len(test)}")
     if info["unknown_labels"]:
         print(f"WARNING labels not in the schema, ignored: {info['unknown_labels']}")
+    if scope:
+        print(f"Scored types: {labels}")
     print(support_table(dev, test, labels))
 
     extra = {p.stem: load_labels(p) for p in args.extra_schema}
     descs = (*DESCS, *extra)
-    axes = [("desc", descs), ("names", NAMES), ("structure", STRUCTURES), ("model", tuple(MODELS))]
+    axes = [("desc", descs), ("names", NAMES), ("structure", STRUCTURES)]
     baseline = {"model": "v25", "desc": "full", "names": "snake", "structure": "single"}
-    print(f"\nBaseline {baseline}, then one axis at a time: " + ", ".join(f"{a}={list(v)}" for a, v in axes))
+    starts = [{**baseline, "model": m} for m in args.models] if args.models else [baseline]
+    if not args.models:
+        axes.append(("model", tuple(MODELS)))
+    print(f"\nStart from {starts}, then one axis at a time: " + ", ".join(f"{a}={list(v)}" for a, v in axes))
     if args.dry_run:
         return 0
 
     runners: dict[str, Runner] = {}
-    log, best = [], dict(baseline)
+    log = []
     trial_raw: dict[str, list] = {}
+    skipped: set[str] = set()
+    lang_idx = {lang: idx for lang in ("fr", "nl") if (idx := [i for i, s in enumerate(dev) if lang_of(s["text"]) == lang])}
 
     def trial(cfg: dict) -> float:
         name = "|".join(cfg.values())
+        if name in skipped:
+            return -1.0
         if name not in trial_raw:
-            trial_raw[name] = run_config(cfg, dev, "dev", args.schema, args.out, extra, runners)
+            try:
+                trial_raw[name] = run_config(cfg, dev, "dev", args.schema, args.post, extra, runners, scope)
+            except FileNotFoundError:
+                if not args.cache_only:
+                    raise
+                skipped.add(name)
+                print(f"  {name:<44} not cached, skipped (--cache-only)", flush=True)
+                return -1.0
             t, f1 = best_global(dev, trial_raw[name], labels)
-            log.append({"config": dict(cfg), "threshold": t, "dev_f1": f1})
-            print(f"  {name:<44} best global threshold {t:.1f}  dev F1 {f1:.3f}", flush=True)
+            row = {"config": dict(cfg), "threshold": t, "dev_f1": f1}
+            for lang, idx in lang_idx.items():
+                row[f"dev_f1_{lang}"] = f1_at([dev[i] for i in idx], [trial_raw[name][i] for i in idx], labels,
+                                              global_thresholds(labels, t))
+            log.append(row)
+            langs = "  ".join(f"{lang} {row[f'dev_f1_{lang}']:.3f}" for lang in lang_idx)
+            print(f"  {name:<44} best global threshold {t:.1f}  dev F1 {f1:.3f}  ({langs})", flush=True)
         return next(r["dev_f1"] for r in log if r["config"] == cfg)
 
-    print("\nSearch on the dev set")
-    trial(best)
-    for axis, values in axes:
-        scores = {v: trial({**best, axis: v}) for v in values}
-        best[axis] = max(scores, key=scores.get)
-        print(f"-> {axis}: {best[axis]}", flush=True)
+    winners: dict[str, dict] = {}  # model (or "best") -> {config, global_threshold, per_type_thresholds, dev_f1}
+    for start in starts:
+        best = dict(start)
+        if args.cache_only:
+            # No new runs: the best of every cached configuration of this model (the coordinate search would stop at
+            # the first uncached step when the conventions change which value wins).
+            print(f"\nAll cached configurations of {best['model']} on the dev set")
+            grid = [dict(zip(("model", "desc", "names", "structure"), (best["model"], d, n, s)))
+                    for d in descs for n in NAMES for s in STRUCTURES]
+            cached = [c for c in grid if cache_path(c, "dev", args.schema, args.post, scope).exists()]
+            scores = {"|".join(c.values()): trial(c) for c in cached}
+            best = dict(zip(best, max(scores, key=scores.get).split("|")))
+        else:
+            print(f"\nSearch on the dev set, starting from {best}")
+            trial(best)
+            for axis, values in axes:
+                scores = {v: trial({**best, axis: v}) for v in values}
+                best[axis] = max(scores, key=scores.get)
+                print(f"-> {axis}: {best[axis]}", flush=True)
 
-    best_name = "|".join(best.values())
-    raw = trial_raw[best_name]
-    t_global, f1_global = best_global(dev, raw, labels)
-    per_type = tune_per_type(dev, raw, labels, t_global)
-    f1_per_type = f1_at(dev, raw, labels, per_type)
-    print(f"\nBest config {best}\n  global threshold {t_global:.1f}: dev F1 {f1_global:.3f}; "
-          f"per-type thresholds: dev F1 {f1_per_type:.3f} (tuned on dev, optimistic)")
-    for lang in ("fr", "nl"):
-        idx = [i for i, smp in enumerate(dev) if lang_of(smp["text"]) == lang]
-        part = [dev[i] for i in idx]
-        if part:
+        raw = trial_raw["|".join(best.values())]
+        t_global, f1_global = best_global(dev, raw, labels)
+        per_type = tune_per_type(dev, raw, labels, t_global)
+        f1_per_type = f1_at(dev, raw, labels, per_type)
+        print(f"\nBest config {best}\n  global threshold {t_global:.1f}: dev F1 {f1_global:.3f}; "
+              f"per-type thresholds: dev F1 {f1_per_type:.3f} (tuned on dev, optimistic)")
+        for lang, idx in lang_idx.items():
+            part = [dev[i] for i in idx]
             print(f"  {lang}: {len(part)} dev texts, F1 {f1_at(part, [raw[i] for i in idx], labels, global_thresholds(labels, t_global)):.3f}")
-    (args.out / "best_config.json").write_text(json.dumps(
-        {"config": best, "global_threshold": t_global, "per_type_thresholds": per_type, "trials": log}, indent=1), encoding="utf-8")
-    (args.out / "errors_dev.md").write_text(errors_report(dev, raw, global_thresholds(labels, t_global), labels), encoding="utf-8")
-    print(f"Wrote {args.out / 'best_config.json'} and errors_dev.md")
+        key = best["model"] if args.models else "best"
+        winners[key] = {"config": best, "global_threshold": t_global, "per_type_thresholds": per_type, "dev_f1": f1_global}
+        suffix = f"_{key}" if args.models else ""
+        (args.out / f"errors_dev{suffix}.md").write_text(
+            errors_report(dev, raw, global_thresholds(labels, t_global), labels), encoding="utf-8")
 
+    overall = max(winners, key=lambda k: winners[k]["dev_f1"])
+    best, t_global, per_type = (winners[overall][k] for k in ("config", "global_threshold", "per_type_thresholds"))
+    if args.models:
+        print(f"\nOverall best on dev: {overall} {best} (F1 {winners[overall]['dev_f1']:.3f})")
+    (args.out / "best_config.json").write_text(json.dumps(
+        {"config": best, "global_threshold": t_global, "per_type_thresholds": per_type, "types": labels,
+         "conventions": conventions,
+         "per_model": winners, "trials": log}, indent=1), encoding="utf-8")
+
+    base_name = "|".join(baseline.values())
+    t_base = best_global(dev, trial_raw[base_name], labels)[0]
+    runs = {f"baseline (t {t_base:.1f})": (trial_raw[base_name], global_thresholds(labels, t_base))}
+    for key, w in winners.items():
+        runs[f"{key} best (t {w['global_threshold']:.1f})"] = (trial_raw["|".join(w["config"].values())],
+                                                              global_thresholds(labels, w["global_threshold"]))
+    table = per_type_table(dev, runs, labels)
+    print("\nPer type, dev set\n" + table)
+    (args.out / "per_type_dev.md").write_text(
+        "# Per-type F1, dev set\n\n" + "\n".join(f"- {key}: `{w['config']}`" for key, w in winners.items())
+        + f"\n\n{table}\n", encoding="utf-8")
+    print(f"Wrote best_config.json, errors_dev*.md and per_type_dev.md to {args.out}")
+
+    if args.check_export:
+        check(args, labels, scope, baseline, t_base, winners, extra, runners)
     if args.final:
-        final(args, dev, test, labels, best, t_global, per_type, extra, runners)
+        final(args, dev, test, labels, best, t_global, per_type, extra, runners, scope)
     for runner in runners.values():
         runner.close()
     return 0
 
 
-def final(args, dev, test, labels, best, t_global, per_type, extra, runners) -> None:
+def check(args, labels, scope, baseline, t_base, winners, extra, runners) -> None:
+    """ The baseline and the best config(s), with their dev thresholds, on all tasks of a second export. Nothing is
+        tuned on it, so it shows whether the dev choice holds on other documents. """
+    samples, info = load_gold(args.check_export, set(load_labels(args.schema)), set(labels), args.clean_gold, args.post.merge)
+    split_name = "check_" + args.check_export.stem
+    runs = {f"baseline (t {t_base:.1f})": (run_config(baseline, samples, split_name, args.schema, args.post, extra, runners, scope),
+                                           global_thresholds(labels, t_base))}
+    for key, w in winners.items():
+        try:
+            raw = run_config(w["config"], samples, split_name, args.schema, args.post, extra, runners, scope)
+        except FileNotFoundError:
+            if not args.cache_only:
+                raise
+            print(f"Check: {key} best {w['config']} not cached on {args.check_export.name}, left out (--cache-only)")
+            continue
+        runs[f"{key} best (t {w['global_threshold']:.1f})"] = (raw, global_thresholds(labels, w["global_threshold"]))
+    table = per_type_table(samples, runs, labels)
+    print(f"\nCheck on {args.check_export.name} ({len(samples)} samples, all tasks)\n{table}")
+    (args.out / "per_type_check.md").write_text(
+        f"# Per-type F1 on {args.check_export.name} ({len(samples)} samples), configs and thresholds chosen on dev\n\n"
+        + "\n".join(f"- {key}: `{w['config']}`" for key, w in winners.items()) + f"\n\n{table}\n\n"
+        "Caveat: the `fix_fr` descriptions contain examples taken from project-120 dev texts.\n", encoding="utf-8")
+
+
+def final(args, dev, test, labels, best, t_global, per_type, extra, runners, scope=None) -> None:
     """ Baseline and best config on the test set, once. The baseline is the schema as it is at threshold 0.5. """
     base_cfg = {"model": "v25", "desc": "full", "names": "snake", "structure": "single"}
     runs = {
-        "baseline": (run_config(base_cfg, test, "test", args.schema, args.out, extra, runners), global_thresholds(labels, 0.5)),
-        "best_global": (run_config(best, test, "test", args.schema, args.out, extra, runners), global_thresholds(labels, t_global)),
+        "baseline": (run_config(base_cfg, test, "test", args.schema, args.post, extra, runners, scope), global_thresholds(labels, 0.5)),
+        "best_global": (run_config(best, test, "test", args.schema, args.post, extra, runners, scope), global_thresholds(labels, t_global)),
     }
     runs["best_per_type"] = (runs["best_global"][0], per_type)
     results, per_sample, rows = {}, {}, []

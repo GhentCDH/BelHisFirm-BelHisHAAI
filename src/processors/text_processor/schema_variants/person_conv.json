@@ -1,0 +1,16 @@
+{
+  "entities": {
+    "person": {
+      "description": "Name of an individual human being, without the title before it: full names, surnames alone, names with initials or abbreviated given names, with particles (e.g., 'Jean Dupont', 'Dupont', 'G. Michiels', 'Th. De Vos', 'Van de Putte', 'Edm. De Vylder'). Never a title such as 'M.' or 'baron', a place name or a company name."
+    },
+    "honorific_title": {
+      "description": "Social title or form of address placed before a person's name, with its period (e.g., 'M.', 'MM.', 'Mme', 'Mlle', 'Me', 'Dr', 'Mr.', 'baron', 'comte', 'chevalier', 'veuve'). Never an initial of a given name such as 'J.' or 'L.'"
+    },
+    "occupation": {
+      "description": "Profession, trade or public office of a person, also a social status (e.g., 'notaire', 'receveur', 'propriétaire', 'rentier', 'négociant', 'avocat', 'ingénieur', 'agent de change', 'bourgmestre')"
+    },
+    "corporate_position": {
+      "description": "Role of a person in the company, the meeting or the deed, singular or plural, also in general statements of the statutes (e.g., 'président', 'administrateur', 'administrateurs', 'commissaires', 'directeur', 'actionnaires', 'associés', 'liquidateurs', 'mandataire', 'témoins', 'scrutateur', 'secrétaire'). Not a profession such as 'notaire' or 'receveur'."
+    }
+  }
+}
