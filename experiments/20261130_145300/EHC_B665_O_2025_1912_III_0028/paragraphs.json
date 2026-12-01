@@ -1,0 +1,36 @@
+{
+  "page": {
+    "file": "page.jpg",
+    "original_size": [
+      3544,
+      5063
+    ],
+    "scale": 0.395034
+  },
+  "paragraphs": [
+    {
+      "file": "paragraph_001.txt",
+      "crop": "paragraph_001.jpg",
+      "label": "Page-header",
+      "bbox": [
+        673,
+        258,
+        3000,
+        339
+      ],
+      "column": "spanning"
+    },
+    {
+      "file": "paragraph_002.txt",
+      "crop": "paragraph_002.jpg",
+      "label": "Page-header",
+      "bbox": [
+        372,
+        259,
+        476,
+        332
+      ],
+      "column": "left"
+    }
+  ]
+}

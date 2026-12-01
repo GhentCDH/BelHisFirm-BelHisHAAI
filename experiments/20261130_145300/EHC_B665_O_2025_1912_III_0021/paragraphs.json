@@ -1,0 +1,468 @@
+{
+  "page": {
+    "file": "page.jpg",
+    "original_size": [
+      3560,
+      5069
+    ],
+    "scale": 0.394663
+  },
+  "paragraphs": [
+    {
+      "file": "paragraph_001.txt",
+      "crop": "paragraph_001.jpg",
+      "label": "Page-header",
+      "bbox": [
+        756,
+        243,
+        2722,
+        321
+      ],
+      "column": "spanning"
+    },
+    {
+      "file": "paragraph_002.txt",
+      "crop": "paragraph_002.jpg",
+      "label": "Section-header",
+      "bbox": [
+        470,
+        393,
+        1430,
+        454
+      ],
+      "column": "left"
+    },
+    {
+      "file": "paragraph_003.txt",
+      "crop": "paragraph_003.jpg",
+      "label": "Text",
+      "bbox": [
+        184,
+        1252,
+        1713,
+        1446
+      ],
+      "column": "left"
+    },
+    {
+      "file": "paragraph_004.txt",
+      "crop": "paragraph_004.jpg",
+      "label": "Text",
+      "bbox": [
+        178,
+        1448,
+        1718,
+        1616
+      ],
+      "column": "left"
+    },
+    {
+      "file": "paragraph_005.txt",
+      "crop": "paragraph_005.jpg",
+      "label": "Text",
+      "bbox": [
+        179,
+        1664,
+        1716,
+        1732
+      ],
+      "column": "left"
+    },
+    {
+      "file": "paragraph_006.txt",
+      "crop": "paragraph_006.jpg",
+      "label": "Text",
+      "bbox": [
+        1417,
+        1760,
+        1625,
+        1817
+      ],
+      "column": "left"
+    },
+    {
+      "file": "paragraph_007.txt",
+      "crop": "paragraph_007.jpg",
+      "label": "Section-header",
+      "bbox": [
+        275,
+        1953,
+        1645,
+        2078
+      ],
+      "column": "left"
+    },
+    {
+      "file": "paragraph_008.txt",
+      "crop": "paragraph_008.jpg",
+      "label": "Section-header",
+      "bbox": [
+        769,
+        2128,
+        1112,
+        2185
+      ],
+      "column": "left"
+    },
+    {
+      "file": "paragraph_009.txt",
+      "crop": "paragraph_009.jpg",
+      "label": "Section-header",
+      "bbox": [
+        358,
+        2225,
+        1520,
+        2289
+      ],
+      "column": "left"
+    },
+    {
+      "file": "paragraph_010.txt",
+      "crop": "paragraph_010.jpg",
+      "label": "Text",
+      "bbox": [
+        663,
+        3021,
+        1209,
+        3082
+      ],
+      "column": "left"
+    },
+    {
+      "file": "paragraph_011.txt",
+      "crop": "paragraph_011.jpg",
+      "label": "Text",
+      "bbox": [
+        184,
+        3085,
+        1713,
+        3226
+      ],
+      "column": "left"
+    },
+    {
+      "file": "paragraph_012.txt",
+      "crop": "paragraph_012.jpg",
+      "label": "Text",
+      "bbox": [
+        180,
+        3228,
+        1716,
+        3395
+      ],
+      "column": "left"
+    },
+    {
+      "file": "paragraph_013.txt",
+      "crop": "paragraph_013.jpg",
+      "label": "Text",
+      "bbox": [
+        186,
+        3398,
+        1711,
+        3539
+      ],
+      "column": "left"
+    },
+    {
+      "file": "paragraph_014.txt",
+      "crop": "paragraph_014.jpg",
+      "label": "Text",
+      "bbox": [
+        1409,
+        3540,
+        1621,
+        3601
+      ],
+      "column": "left"
+    },
+    {
+      "file": "paragraph_015.txt",
+      "crop": "paragraph_015.jpg",
+      "label": "Section-header",
+      "bbox": [
+        221,
+        3735,
+        1677,
+        3805
+      ],
+      "column": "left"
+    },
+    {
+      "file": "paragraph_016.txt",
+      "crop": "paragraph_016.jpg",
+      "label": "Text",
+      "bbox": [
+        181,
+        3862,
+        1696,
+        3981
+      ],
+      "column": "left"
+    },
+    {
+      "file": "paragraph_017.txt",
+      "crop": "paragraph_017.jpg",
+      "label": "Text",
+      "bbox": [
+        330,
+        4008,
+        604,
+        4065
+      ],
+      "column": "left"
+    },
+    {
+      "file": "paragraph_018.txt",
+      "crop": "paragraph_018.jpg",
+      "label": "Text",
+      "bbox": [
+        186,
+        4087,
+        1711,
+        4206
+      ],
+      "column": "left"
+    },
+    {
+      "file": "paragraph_019.txt",
+      "crop": "paragraph_019.jpg",
+      "label": "Text",
+      "bbox": [
+        185,
+        4211,
+        1708,
+        4498
+      ],
+      "column": "left"
+    },
+    {
+      "file": "paragraph_020.txt",
+      "crop": "paragraph_020.jpg",
+      "label": "Text",
+      "bbox": [
+        185,
+        4505,
+        1712,
+        4738
+      ],
+      "column": "left"
+    },
+    {
+      "file": "paragraph_021.txt",
+      "crop": "paragraph_021.jpg",
+      "label": "Page-header",
+      "bbox": [
+        3143,
+        252,
+        3239,
+        322
+      ],
+      "column": "right"
+    },
+    {
+      "file": "paragraph_022.txt",
+      "crop": "paragraph_022.jpg",
+      "label": "Text",
+      "bbox": [
+        1750,
+        380,
+        3298,
+        557
+      ],
+      "column": "right"
+    },
+    {
+      "file": "paragraph_023.txt",
+      "crop": "paragraph_023.jpg",
+      "label": "Text",
+      "bbox": [
+        1754,
+        559,
+        3297,
+        731
+      ],
+      "column": "right"
+    },
+    {
+      "file": "paragraph_024.txt",
+      "crop": "paragraph_024.jpg",
+      "label": "Text",
+      "bbox": [
+        1750,
+        735,
+        3290,
+        1085
+      ],
+      "column": "right"
+    },
+    {
+      "file": "paragraph_025.txt",
+      "crop": "paragraph_025.jpg",
+      "label": "Text",
+      "bbox": [
+        1750,
+        1089,
+        3288,
+        1265
+      ],
+      "column": "right"
+    },
+    {
+      "file": "paragraph_026.txt",
+      "crop": "paragraph_026.jpg",
+      "label": "Text",
+      "bbox": [
+        1749,
+        1268,
+        3287,
+        1501
+      ],
+      "column": "right"
+    },
+    {
+      "file": "paragraph_027.txt",
+      "crop": "paragraph_027.jpg",
+      "label": "Text",
+      "bbox": [
+        1751,
+        1502,
+        3293,
+        1799
+      ],
+      "column": "right"
+    },
+    {
+      "file": "paragraph_028.txt",
+      "crop": "paragraph_028.jpg",
+      "label": "Text",
+      "bbox": [
+        1754,
+        1822,
+        3293,
+        1998
+      ],
+      "column": "right"
+    },
+    {
+      "file": "paragraph_029.txt",
+      "crop": "paragraph_029.jpg",
+      "label": "Text",
+      "bbox": [
+        1749,
+        1999,
+        3295,
+        2119
+      ],
+      "column": "right"
+    },
+    {
+      "file": "paragraph_030.txt",
+      "crop": "paragraph_030.jpg",
+      "label": "Text",
+      "bbox": [
+        1782,
+        2137,
+        3291,
+        2205
+      ],
+      "column": "right"
+    },
+    {
+      "file": "paragraph_031.txt",
+      "crop": "paragraph_031.jpg",
+      "label": "Text",
+      "bbox": [
+        1747,
+        2224,
+        3296,
+        2401
+      ],
+      "column": "right"
+    },
+    {
+      "file": "paragraph_032.txt",
+      "crop": "paragraph_032.jpg",
+      "label": "Text",
+      "bbox": [
+        2706,
+        2401,
+        3086,
+        2457
+      ],
+      "column": "right"
+    },
+    {
+      "file": "paragraph_033.txt",
+      "crop": "paragraph_033.jpg",
+      "label": "Text",
+      "bbox": [
+        1753,
+        2459,
+        3293,
+        2631
+      ],
+      "column": "right"
+    },
+    {
+      "file": "paragraph_034.txt",
+      "crop": "paragraph_034.jpg",
+      "label": "Text",
+      "bbox": [
+        1774,
+        2632,
+        3249,
+        2701
+      ],
+      "column": "right"
+    },
+    {
+      "file": "paragraph_035.txt",
+      "crop": "paragraph_035.jpg",
+      "label": "Text",
+      "bbox": [
+        2987,
+        2733,
+        3200,
+        2792
+      ],
+      "column": "right"
+    },
+    {
+      "file": "paragraph_036.txt",
+      "crop": "paragraph_036.jpg",
+      "label": "Section-header",
+      "bbox": [
+        1951,
+        2923,
+        3068,
+        3048
+      ],
+      "column": "right"
+    },
+    {
+      "file": "paragraph_037.txt",
+      "crop": "paragraph_037.jpg",
+      "label": "Section-header",
+      "bbox": [
+        2231,
+        3087,
+        2783,
+        3150
+      ],
+      "column": "right"
+    },
+    {
+      "file": "paragraph_038.txt",
+      "crop": "paragraph_038.jpg",
+      "label": "Section-header",
+      "bbox": [
+        2238,
+        4142,
+        2783,
+        4204
+      ],
+      "column": "right"
+    }
+  ]
+}

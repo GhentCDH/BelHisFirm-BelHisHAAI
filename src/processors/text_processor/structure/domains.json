@@ -1,0 +1,15 @@
+{
+  "_comment": "Per domain: the types, the base model (v2 = GLiNER2, v25 = GLiNER2.5), the LoRA adapter folder or null for zero-shot, the descriptions (full or a schema_variants stem) and names, and the confidence threshold. Update from the cross-validation results.",
+  "person": {"types": ["person", "honorific_title", "occupation", "corporate_position"], "model": "v2",
+             "adapter": "model/gliner/adapters/v2_person/person", "desc": "person_conv", "names": "snake", "threshold": 0.8},
+  "location": {"types": ["country", "city", "street_address"], "model": "v2", "adapter": null,
+               "desc": "location_conv", "names": "spaced", "threshold": 0.3},
+  "organisation": {"types": ["organization_name", "corporate_body", "legal_structure", "office_type"], "model": "v2",
+                   "adapter": null, "desc": "fix_fr", "names": "snake", "threshold": 0.5},
+  "legal": {"types": ["legal_act", "deed_number", "archive_reference"], "model": "v2", "adapter": null,
+            "desc": "legal_conv", "names": "spaced", "threshold": 0.4},
+  "date": {"types": ["date", "time_period"], "model": "v2", "adapter": null, "desc": "date_conv", "names": "snake",
+           "threshold": 0.5},
+  "securities": {"types": ["quantity", "security", "amount", "capital_category"], "model": "v2", "adapter": null,
+                 "desc": "securities_conv", "names": "snake", "threshold": 0.4}
+}

@@ -1,0 +1,13 @@
+{
+  "entities": {
+    "country": {
+      "description": "Name of a country or nation (e.g., 'Belgique', 'France', 'Congo', 'Allemagne', 'Pays-Bas', 'Angleterre'). Never a nationality adjective such as 'belge' or 'française'."
+    },
+    "city": {
+      "description": "Name of a city, town, commune, village or hamlet, without the bracket that may follow it, also when it is part of a court, company or street name (e.g., 'Bruxelles', 'Anvers', 'Gand', 'Liège', 'Saint-Josse-ten-Noode', 'Ixelles', 'Paris', and 'Bruxelles' in 'tribunal de commerce de Bruxelles')"
+    },
+    "street_address": {
+      "description": "Street name with its house number, without the city before it (e.g., 'rue de la Loi, 21', 'numéro 10 rue de la Paix', '25 avenue Louise', 'chaussée de Charleroi, numéro 100', 'boulevard Anspach, 15')"
+    }
+  }
+}

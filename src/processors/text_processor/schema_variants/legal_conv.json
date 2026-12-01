@@ -1,0 +1,13 @@
+{
+  "entities": {
+    "legal_act": {
+      "description": "Noun naming a deed, document or legal procedure, without article (e.g., 'procès-verbal', 'acte', 'statuts', 'procuration', 'dissolution', 'liquidation', 'constitution', 'modifications aux statuts', 'délibérations', 'nomination', 'fusion', 'prorogation', 'arrêté royal'). Never a verb or participle such as 'Enregistré', 'Déposé', 'approuve' or 'nommés', and never 'la loi', 'votes', 'bilan' or 'bon pour pouvoir'."
+    },
+    "deed_number": {
+      "description": "Number of a deed or of a published act, with its marker (e.g., 'numéro 5922', 'n° 546', 'numéro 2907'). Never an article of the statutes and never part of a registration reference."
+    },
+    "archive_reference": {
+      "description": "Registration or archive reference of a deed, the whole reference (e.g., 'volume 208, folio 67, case 3', 'vol. 59, fol. 71, case 17', 'Recueil spécial 1903, numéro 2259')"
+    }
+  }
+}

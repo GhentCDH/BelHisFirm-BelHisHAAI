@@ -1,0 +1,10 @@
+{
+  "entities": {
+    "date": {
+      "description": "Calendar date or year, numeric or written out, without the article before it (e.g., '15 mars 1920', 'vingt-deux juin courant', 'dix février mil neuf cent huit', '1909', '3e trimestre 1909'). Never a relative date such as 'ce jour' or 'aujourd'hui'."
+    },
+    "time_period": {
+      "description": "Duration expressed in time units (e.g., 'trente ans', 'cinq ans', 'six mois', 'deux jours', 'durée illimitée'). Never a clock time ('onze heures du matin'), a frequency ('chaque année') or a date."
+    }
+  }
+}

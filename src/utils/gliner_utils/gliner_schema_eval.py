@@ -33,7 +33,18 @@ from pathlib import Path
 
 from src.processors.text_processor.entity_extractor import DEFAULT_MODEL, SCHEMA_PATH
 from src.utils.gliner_utils.blocks import clean_value, load_domains, load_labels
-from src.utils.gliner_utils.conventions import MERGE, strip_article, strip_title
+from src.utils.gliner_utils.conventions import (ARTICLE_TYPES, BARE_SOCIETE, COURT, LEXICON, LEXICON_WORD, MERGE,
+                                                NATIONALITY, NOT_AN_ORG, ORG_TYPES, body_end, court_start,
+                                                clean_org_name, legal_prefix_start, longest, seat_with_place,
+                                                COURT_NAME, DUTCH_COURT, is_firm, org_relabel, ARCHIVE_REF,
+                                                archive_span, deed_span, legal_act_span, NOT_CAPITAL_KIND,
+                                                PERCENT, SECURITY, VOTES, date_span, money_kind, period_kind,
+                                                shares_end, FOUR_TAGS, TO_FOUR, amount_span, quantity_span,
+                                                CAPITAL_KIND, SECURITY_TYPES, capital_mention,
+                                                unquote,
+                                                clean_street, is_role_mention, strip_bracket,
+                                                lexicon_type, qualifier_end, split_titles, strip_article,
+                                                strip_title)
 from src.utils.gliner_utils.gliner_eval import bootstrap, norm, prf, score
 
 logger = logging.getLogger(__name__)
@@ -41,12 +52,13 @@ logger = logging.getLogger(__name__)
 DEFAULT_EXPORT = Path.home() / "Downloads" / "project-120-at-2026-11-30-13-35-72c5955f.json"
 DEFAULT_OUT = Path("output/gliner_schema_eval")
 MODELS = {"v25": DEFAULT_MODEL, "v2": "fastino/gliner2-multi-v1"}
+ADAPTERS: dict[str, Path] = {}  # model key -> LoRA adapter folder, registered by gliner_compare --adapter
 LOW = 0.1  # confidence the model is run at, higher thresholds are applied afterwards
 GRID = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]
 MIN_SUPPORT = 10  # a per-type threshold is only tuned for types with this many gold entities in dev
 DESCS = ("full", "none", "noexamples")
 NAMES = ("snake", "spaced", "french", "bilingual")
-STRUCTURES = ("single", "domain")
+STRUCTURES = ("single", "domain")  # also "scope" (one pass with exactly the scored types), for adapters
 FRENCH = {
     "date": "date", "time_period": "durée", "organization_name": "nom de société", "corporate_body": "organe de société",
     "legal_structure": "forme juridique", "business_activity": "objet social", "office_type": "type de siège",
@@ -56,6 +68,7 @@ FRENCH = {
     "share_class": "catégorie d'actions", "share_nominal_value": "valeur nominale de l'action",
     "capital_category": "catégorie de capital", "capital_nominal_value": "montant du capital", "country": "pays",
     "city": "ville", "street_address": "adresse", "building_name": "nom de bâtiment",
+    "quantity": "nombre d'actions ou de voix", "security": "titre", "amount": "montant",
 }
 DUTCH = {
     "date": "datum", "time_period": "duur", "organization_name": "naam van vennootschap", "corporate_body": "orgaan",
@@ -65,7 +78,8 @@ DUTCH = {
     "number_of_shares": "aantal aandelen", "number_of_votes": "aantal stemmen", "share_class": "soort aandelen",
     "share_nominal_value": "nominale waarde van het aandeel", "capital_category": "soort kapitaal",
     "capital_nominal_value": "bedrag van het kapitaal", "country": "land", "city": "stad", "street_address": "adres",
-    "building_name": "naam van gebouw",
+    "building_name": "naam van gebouw", "quantity": "aantal aandelen of stemmen", "security": "effect",
+    "amount": "bedrag",
 }
 
 
@@ -122,6 +136,24 @@ def load_gold(export: Path, labels: set[str], scope: set[str] | None = None, cle
     return samples, {"dropped_empty": dropped, "duplicates": duplicates, "unknown_labels": dict(unknown)}
 
 
+def align(part: list[dict], samples: list[dict]) -> list[dict]:
+    """ The samples (of a cleaned export) of the tasks in part (made from the original export), by task id. A task whose
+        labels were all removed by the cleanup is an empty sample (no entities), not a missing one. """
+    by_task = {s["task"]: s for s in samples}
+    return [by_task.get(s["task"]) or {**s, "entities": {}, "spans": []} for s in part]
+
+
+def split_scope(spec: str, scope: set[str] | None, schema: Path = SCHEMA_PATH) -> set[str] | None:
+    """ The types a dev/test split is made on: `scope` (the scored types), `all` (all types), or domain names
+        (comma-separated, e.g. `person`): one split for every domain keeps the dev and test texts the same. """
+    if spec == "scope":
+        return scope
+    if spec == "all":
+        return None
+    domains = load_domains(schema)
+    return {label for name in spec.split(",") for label in domains[name]}
+
+
 def split(samples: list[dict], seed: int) -> tuple[list[dict], list[dict]]:
     """ Dev/test, about half each, so that every entity type is spread over both: the samples with the rarest types go
         first, each to the split that has fewer of its types so far. """
@@ -165,13 +197,20 @@ def entity_specs(schema: Path, desc: str, names: str, extra: dict[str, dict] | N
 class Runner:
     """ One loaded model, extracts the entities of texts for a configuration at the low confidence. """
 
-    def __init__(self, model_name: str) -> None:
+    def __init__(self, model_name: str, adapter: Path | None = None) -> None:
         import torch
         from gliner2 import AutoExtractor
 
         device = "cuda" if torch.cuda.is_available() else "cpu"
-        logger.info("Loading %s on %s", model_name, device)
-        self.model = AutoExtractor.from_pretrained(model_name, map_location=device)
+        logger.info("Loading %s on %s%s", model_name, device, f" with the adapter {adapter}" if adapter else "")
+        self.model = self.base = AutoExtractor.from_pretrained(model_name, map_location=device)
+        if adapter is not None:
+            from peft import PeftModel
+
+            from src.processors.text_processor.entity_extractor import find_adapter
+
+            self.model = PeftModel.from_pretrained(self.base, str(find_adapter(adapter)))
+            self.model.eval()
 
     def extract(self, texts: list[str], specs: dict[str, dict], passes: list[list[str]]) -> list[list[dict]]:
         back = {spec["name"]: label for label, spec in specs.items()}
@@ -179,7 +218,7 @@ class Runner:
         for labels in passes:
             entities = {specs[label]["name"]: {"description": specs[label]["description"], "threshold": LOW}
                         for label in labels}
-            schema = self.model.create_schema().entities(entities)
+            schema = self.base.create_schema().entities(entities)
             found = self._batch(texts, schema)
             for number, result in enumerate(found):
                 for name, items in result.get("entities", {}).items():
@@ -205,7 +244,7 @@ class Runner:
 
     def close(self) -> None:
         import torch
-        del self.model
+        del self.model, self.base
         gc.collect()
         torch.cuda.empty_cache()
 
@@ -213,6 +252,8 @@ class Runner:
 def passes_of(structure: str, schema: Path, scope: set[str] | None = None) -> list[list[str]]:
     """ single: one pass with all types of the schema. domain: one pass per domain, only the domains holding a type of
         `scope` when given (with --types person ... that is one person-only pass). """
+    if structure == "scope":  # one pass with exactly these types (an adapter trained on them)
+        return [[label for label in load_labels(schema) if scope is None or label in scope]]
     if structure != "domain":
         return [list(load_labels(schema))]
     return [labels for labels in load_domains(schema).values() if scope is None or scope & set(labels)]
@@ -316,13 +357,15 @@ class Post:
     strip_titles: bool = False  # person spans lose a leading title, `M` honorifics get their period (conventions)
     merge: dict[str, str] = field(default_factory=dict)  # label -> label it is scored as
     cache_only: bool = False  # never load a model: fail when a prediction is not cached
+    rules: bool = False  # roles lose determiners, get their qualifier and the lexicon type; combined titles split
+    lexicon_recall: bool = False  # add the lexicon words no prediction covers (confidence 1)
 
     def apply(self, raw: list[list[dict]], scope: set[str] | None, texts: list[str]) -> list[list[dict]]:
         out = []
         for sample, full in zip(raw, texts):
             kept = []
             for e in sample:
-                if scope is not None and e["label"] not in scope:
+                if scope is not None and e["label"] not in scope and TO_FOUR.get(e["label"]) not in scope:
                     continue
                 if self.strip_titles:
                     text, start = strip_title(e["label"], e["text"], e["start"])
@@ -330,9 +373,138 @@ class Post:
                     if (e["label"] == "honorific_title" and e["text"].lower() in ("m", "mm", "mr")
                             and full[e["end"]:e["end"] + 1] == "."):  # `M` -> `M.`, as in the gold
                         e = {**e, "text": e["text"] + ".", "end": e["end"] + 1}
-                kept.append({**e, "label": self.merge.get(e["label"], e["label"])})
-            out.append(kept)
+                if self.rules and scope is not None and "organization_name" in scope and e["label"] == "person" \
+                        and is_firm(e["text"]):  # a firm (`Van Cutsem fils et Cie`) is an organisation
+                    e = {**e, "label": "organization_name"}
+                kept += self._rules(e, full) if self.rules else [e]
+            if self.rules and scope is not None and "organization_name" in scope:  # every court is a name
+                for pattern in (COURT_NAME, DUTCH_COURT):
+                    for match in pattern.finditer(full):
+                        s, end = match.span()
+                        if any(e["label"] == "organization_name" and e["start"] <= s and end <= e["end"]
+                               and e["confidence"] >= 0.5 for e in kept):
+                            continue  # already found as (part of) a name
+                        kept = [e for e in kept if not (s <= e["start"] and e["end"] <= end and e["label"] != "city")]
+                        kept.append({"label": "organization_name", "text": match.group(0), "start": s, "end": end,
+                                     "confidence": 1.0})
+            if self.rules and scope is not None and "number_of_votes" in scope:  # every `N voix` is a number of votes
+                for match in VOTES.finditer(full):
+                    s, end = match.span()
+                    kept = [e for e in kept if not (e["start"] < end and s < e["end"] and e["label"] in (
+                        "number_of_votes", "number_of_shares", "share_nominal_value", "capital_nominal_value",
+                        "amount", "date"))]
+                    kept.append({"label": "number_of_votes", "text": match.group(0), "start": s, "end": end,
+                                 "confidence": 1.0})
+            if self.rules and scope is not None and "capital_category" in scope:  # every kind of capital
+                covered = [(e["start"], e["end"]) for e in kept if e["label"] in SECURITY_TYPES | FOUR_TAGS]
+                for match in CAPITAL_KIND.finditer(full):
+                    s, end = match.span()
+                    if not any(a < end and s < b for a, b in covered) and capital_mention(full, s):
+                        kept.append({"label": "capital_category", "text": match.group(0), "start": s, "end": end,
+                                     "confidence": 1.0})
+                        covered.append((s, end))
+            if self.rules and scope is not None and "archive_reference" in scope:  # every stamp reference
+                for match in ARCHIVE_REF.finditer(full):
+                    s, end = match.span()
+                    kept = [e for e in kept if not (e["label"] in ("archive_reference", "deed_number")
+                                                    and e["start"] < end and s < e["end"])]
+                    kept.append({"label": "archive_reference", "text": match.group(0), "start": s, "end": end,
+                                 "confidence": 1.0})
+            if self.rules:  # the longest name: an organization_name inside a longer predicted one goes
+                names = longest([(e["start"], e["end"]) for e in kept if e["label"] == "organization_name"])
+                kept = [e for e in kept if e["label"] != "organization_name" or (e["start"], e["end"]) in names]
+            if self.lexicon_recall and (scope is None or ARTICLE_TYPES & scope):
+                covered = [(e["start"], e["end"]) for e in kept]
+                for match in LEXICON_WORD.finditer(full):
+                    s, end = match.span()
+                    label = LEXICON[match.group(1).lower()]
+                    if (scope is None or label in scope) and is_role_mention(full, s) \
+                            and not any(a < end and s < b for a, b in covered):
+                        kept.append({"label": label, "text": match.group(0), "start": s, "end": end,
+                                     "confidence": 1.0})
+            if scope is not None and FOUR_TAGS & scope:  # securities learned as 4 tags: map the finer types
+                kept = [{**e, "label": TO_FOUR.get(e["label"], e["label"])} for e in kept]
+                for i, e in enumerate(kept):  # spans first (a bare `50` gets its noun), then the noun check
+                    if e["label"] in ("amount", "quantity"):
+                        s, t = (amount_span if e["label"] == "amount" else quantity_span)(full, e["start"], e["end"])
+                        kept[i] = {**e, "text": full[s:t], "start": s, "end": t}
+                kept = [e for e in kept if e["label"] != "quantity" or re.search(  # a quantity has its noun
+                    r"(?i)actions?|parts?|obligations?|coupures?|titres?|aandee?l|voix|stem|shares?", e["text"])]
+                quantities = [(e["start"], e["end"]) for e in kept if e["label"] == "quantity"]
+                kept = [e for e in kept if not (e["label"] == "security" and any(
+                    a <= e["start"] and e["end"] <= b for a, b in quantities))]
+            if scope is not None:  # rules may re-type an entity into a type that is not scored (e.g. amount)
+                kept = [e for e in kept if e["label"] in scope]
+            out.append([{**e, "label": self.merge.get(e["label"], e["label"])} for e in kept])
         return out
+
+    @staticmethod
+    def _rules(e: dict, full: str) -> list[dict]:
+        label = e["label"]
+        if label == "honorific_title" and (parts := split_titles(e["text"])):
+            return [{**e, "text": e["text"][s:t], "start": e["start"] + s, "end": e["start"] + t} for s, t in parts]
+        if label == "city":
+            name = strip_bracket(e["text"])
+            return [{**e, "text": name, "end": e["start"] + len(name)}]
+        if label == "country" and NATIONALITY.match(e["text"].strip()):
+            return []
+        if label == "street_address":
+            s, t = clean_street(e["text"], set())
+            return [{**e, "text": e["text"][s:t], "start": e["start"] + s, "end": e["start"] + t}] if t > s else []
+        if label == "date":
+            span = date_span(full, e["start"], e["end"])
+            return [{**e, "text": full[span[0]:span[1]], "start": span[0], "end": span[1]}] if span else []
+        if label == "time_period":
+            kind = period_kind(e["text"])
+            return [{**e, "label": kind}] if kind else []
+        if label == "number_of_shares":
+            if PERCENT.search(e["text"]):
+                return []
+            end = shares_end(full, e["end"])
+            return [{**e, "text": full[e["start"]:end], "end": end}]
+        if label in ("share_nominal_value", "capital_nominal_value", "amount"):
+            if PERCENT.search(e["text"]):
+                return []
+            kind = money_kind(full, e["start"], e["end"])
+            if label == "capital_nominal_value" and kind != "share_nominal_value":
+                kind = label
+            return [{**e, "label": kind}]
+        if label == "capital_category":
+            label = "legal_structure" if NOT_CAPITAL_KIND.search(e["text"]) else \
+                "share_class" if SECURITY.fullmatch(e["text"].strip()) else label
+            return [{**e, "label": label}]
+        if label == "legal_act":
+            span = legal_act_span(full, e["start"], e["end"])
+            return [{**e, "text": full[span[0]:span[1]], "start": span[0], "end": span[1]}] if span else []
+        if label in ("archive_reference", "deed_number"):
+            s, t = (archive_span if label == "archive_reference" else deed_span)(full, e["start"], e["end"])
+            return [{**e, "text": full[s:t], "start": s, "end": t}] if t > s else []
+        if label == "organization_name":
+            label = org_relabel(label, e["text"])
+        if label in ORG_TYPES:
+            text, start = strip_article(label, e["text"], e["start"])
+            end = e["end"]
+            if NOT_AN_ORG.match(text.strip()) or (label == "legal_structure" and BARE_SOCIETE.match(text.strip())):
+                return []
+            if label == "legal_structure" and COURT.search(text):
+                label = "organization_name"
+            if label == "organization_name":
+                span = clean_org_name(full, start, end)
+                if span is None:
+                    return []
+                start, end = legal_prefix_start(full, span[0]), span[1]
+            elif label == "corporate_body":
+                end = body_end(full, end)
+            elif label == "office_type" and re.fullmatch(r"si[èe]ges?", text.strip(), re.IGNORECASE) \
+                    and not seat_with_place(full, end):
+                return []
+            return [{**e, "label": label, "text": full[start:end], "start": start, "end": end}] if end > start else []
+        if label in ARTICLE_TYPES:
+            text, start = strip_article(label, e["text"], e["start"])
+            end = qualifier_end(full, e["end"])
+            label = lexicon_type(text) or label
+            return [{**e, "label": label, "text": full[start:end], "start": start, "end": end}]
+        return [e]
 
 
 def cache_path(cfg: dict, split_name: str, schema: Path, post: Post, scope: set[str] | None) -> Path:
@@ -357,7 +529,7 @@ def run_config(cfg: dict, samples, split_name: str, schema: Path, post: Post, ex
             for old in runners.values():
                 old.close()
             runners.clear()
-            runners[cfg["model"]] = Runner(MODELS[cfg["model"]])
+            runners[cfg["model"]] = Runner(MODELS[cfg["model"]], ADAPTERS.get(cfg["model"]))
         specs = entity_specs(schema, cfg["desc"], cfg["names"], extra)
         raw = runners[cfg["model"]].extract([s["text"] for s in samples], specs, passes)
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -406,6 +578,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--cache-from", type=Path, default=None,
                         help="Directory whose cache/ holds the raw predictions (default: --out)")
     parser.add_argument("--cache-only", action="store_true", help="Never load a model, fail on a missing prediction")
+    parser.add_argument("--split-types", default="scope",
+                        help="Types the dev/test split is made on: scope (--types), all, or domain names (person)")
     parser.add_argument("--split-export", type=Path, default=None,
                         help="Make the dev/test split on this export (e.g. the original of a cleaned --export) and map "
                              "it by task id, so the split and the cached predictions stay the same")
@@ -424,13 +598,10 @@ def main(argv: list[str] | None = None) -> int:
     labels = [label for label in schema_labels if (not args.types or label in args.types) and label not in args.post.merge]
     # The split is made on the gold as exported, so it (and the cached predictions per split) stay the same whatever
     # cleanup or merge is scored.
-    plain, info = load_gold(args.split_export or args.export, set(schema_labels), scope)
+    plain, info = load_gold(args.split_export or args.export, set(schema_labels), split_scope(args.split_types, scope))
     samples, _ = load_gold(args.export, set(schema_labels), set(labels), args.clean_gold, args.post.merge)
     dev_plain, test_plain = split(plain, args.seed)
-    by_task = {s["task"]: s for s in samples}
-    if missing := [s["task"] for s in plain if s["task"] not in by_task]:
-        parser.error(f"tasks of the split export missing from --export: {missing[:10]}")
-    dev, test = ([by_task[s["task"]] for s in part] for part in (dev_plain, test_plain))
+    dev, test = (align(part, samples) for part in (dev_plain, test_plain))
     conventions = {"clean_gold": args.clean_gold, "strip_titles": args.strip_titles, "merge": args.post.merge}
     if any(conventions.values()):
         print(f"Conventions: {conventions}")

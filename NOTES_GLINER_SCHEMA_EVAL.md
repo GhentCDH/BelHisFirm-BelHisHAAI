@@ -139,13 +139,287 @@ fix_fr now leads the plain schema by ~0.02: it already put receveur/notaire unde
 positions, as the new convention does. Remaining corporate_position errors: misses `actionnaires` x38, `témoins` x33,
 `associés` x19, `liquidateurs` x17; false positives `receveur` x32, `comparants` x17 (now not a lexicon word).
 
+## LoRA fine-tuning, person types (prepared 2026-12-01, not run: the Spark's memory is taken by vLLM)
+- project-120 checked: already close to the conventions (cleanup changed ~39 spans, 3 to review); ~8 real names
+  missing from its gold (`F. De Grom`, `E. Janssens`). Cleaned to `experiments/project-120-…clean.json`.
+- Training data `datasets/gliner/person_v1/` (gitignored), `gliner_trainset.py`: dev halves only (project-45 person
+  split 307 tasks, project-120 all-types split 88 tasks, so the fix_fr examples' texts stay out of its test half), 10%
+  of the tasks held out as val.json; chunks of ≤300 words cut outside entities. train 443 chunks (person 1171,
+  corporate_position 757, occupation 412, honorific_title 298; 96 negatives), val 44 chunks.
+- `gliner_train.py`: `--desc/--desc-file/--names` train with the names and descriptions used at inference
+  (`entity_descriptions`, before: plain snake labels without descriptions), `--val-file` (task-level val, keeps
+  negatives), writes `train_config.json` next to the adapter.
+- `gliner_compare.py`: fixed configs side by side, zero-shot and adapters (`--adapter KEY=DIR`); zero-shot threshold
+  on dev, adapter threshold on the held-out val tasks; reported on the 31 held-out project-45 dev tasks; `--final`
+  scores once on project-45 test (306) and project-120 test (99) with bootstrap. Reproduces 0.829 / 0.686 from cache.
+
+### Runs when the GPU is free (check first: `uv run python -c "import torch; print(torch.cuda.is_available())"`,
+the remote `fix(uv): cuda` commit takes torch from PyPI on Linux)
+```
+P=src/processors/text_processor/schema_variants; E45=experiments/project-45-at-2026-11-30-14-42-11c79f2d
+E120=experiments/project-120-at-2026-11-30-13-35-72c5955f; T="person honorific_title occupation corporate_position"
+# a. zero-shot person_conv on dev, pick the desc per model (fix_fr vs person_conv for v2, full vs person_conv for v25)
+uv run python -m src.utils.gliner_utils.gliner_compare --export $E45.clean.json --split-export $E45.json --types $T \
+  --strip-titles --extra-schema $P/fix_fr.json $P/person_conv.json --out output/gliner_compare_person \
+  --config "v2=v2|fix_fr|snake|single" --config "v2_conv=v2|person_conv|snake|single" \
+  --config "v25=v25|full|french|domain" --config "v25_conv=v25|person_conv|french|domain"
+# b. train (DESC = the winner per model)
+uv run python -m src.utils.gliner_utils.gliner_train --model fastino/gliner2-multi-v1 --domains person \
+  --data-dir datasets/gliner/person_v1 --val-file datasets/gliner/person_v1/val.json --batch-size 2 \
+  --desc DESC --desc-file $P/fix_fr.json $P/person_conv.json --names snake --out model/gliner/adapters/v2_person
+uv run python -m src.utils.gliner_utils.gliner_train --domains person \
+  --data-dir datasets/gliner/person_v1 --val-file datasets/gliner/person_v1/val.json --batch-size 2 \
+  --desc DESC --desc-file $P/fix_fr.json $P/person_conv.json --names french --out model/gliner/adapters/v25_person
+# c. compare on held-out dev tasks, then once on the test halves (add --final), also with --merge-occupation
+uv run python -m src.utils.gliner_utils.gliner_compare --export $E45.clean.json --split-export $E45.json --types $T \
+  --strip-titles --extra-schema $P/fix_fr.json $P/person_conv.json --out output/gliner_compare_person \
+  --adapter v2_lora=model/gliner/adapters/v2_person/person --adapter v25_lora=model/gliner/adapters/v25_person/person \
+  --config "v2=v2|DESC|snake|single" --config "v2_lora=v2_lora|DESC|snake|domain" \
+  --config "v25=v25|DESC|french|domain" --config "v25_lora=v25_lora|DESC|french|domain" \
+  --check-export $E120.clean.json --check-split-export $E120.json
+```
+
+## LoRA results, person types (run 2026-12-01, gliner2 2.2.0; logs `output_compare_*.log`, `output_train_v*.log`)
+- a. Zero-shot on project-45 dev: `person_conv` beats the earlier best for both models (v2 0.829 → 0.841, v25
+  full 0.686 → 0.737; v25 honorific_title drops to 0.23 at its threshold). Optimistic: written from dev errors.
+- b. Adapters `model/gliner/adapters/{v2,v25}_person/person` (gitignored), person_conv descriptions, snake (v2) /
+  french (v25) names, r=8, batch 2 x 8; both best at epoch 4 of 7 (early stopping), ~5.5 min each.
+- c. Held-out project-45 dev tasks (31, 184 entities): v2 0.857, v2+LoRA 0.914, v25 0.753, v25+LoRA 0.878.
+- Final, once, test halves (thresholds from dev / held-out val; bootstrap 95% CI, paired difference vs v2 zero-shot):
+| | project-45 test (306, 2650 ents) | project-120 test (99, 190 ents) |
+|---|---|---|
+| v2 zero-shot, person_conv, t 0.6 | 0.833 [0.814, 0.850] | 0.780 [0.715, 0.831] |
+| **v2 + LoRA, t 0.8** | **0.901** [0.881, 0.918], +0.068 | **0.890** [0.850, 0.925], +0.109 |
+| v25 zero-shot, person_conv, french, t 0.6 | 0.723 [0.700, 0.745] | 0.663 [0.590, 0.729] |
+| v25 + LoRA, t 0.5 | 0.859 [0.833, 0.885], +0.026 (n.s.) | 0.894 [0.856, 0.931], +0.114 |
+  Per type, v2+LoRA on project-45 test: person 0.931, occupation 0.925, corporate_position 0.853, honorific 0.833.
+  With `--merge-occupation`: v2 0.866, v2+LoRA 0.908, v25 0.738, v25+LoRA 0.867 (project-45 test); the adapter
+  already removes most occupation/position confusions, so the merge adds only +0.007 on top of it.
+- Conclusion: GLiNER2 + LoRA is the best person-type extractor (clearly better than zero-shot on both test sets);
+  GLiNER2.5 + LoRA catches up on project-120 but stays behind on project-45. Keep the 4 types separate.
+
+## Improving the adapters (2026-12-01, prepared without GPU)
+Error analysis of GLiNER2 + LoRA on project-45 test (the test halves are therefore no longer clean for new choices;
+new choices are judged by cross-validation over the dev data): remaining errors were partly conventions (determiners,
+combined titles, bourgmestre, initials labelled as titles), partly real (given names alone, unseen role words like
+`possesseur`, cut-short roles like `administrateur délégué`).
+- Conventions added (user): determiners (`d'`, numbers, `chaque`) stripped like articles; combined titles split
+  (`M. le baron` → `M.` + `baron`); bourgmestre/échevin/conseiller → occupation; possesseur, commanditaire, fondateur,
+  sociétaire → corporate_position (not in `parts de fondateur`); roles keep a following qualifier (délégué, général,
+  spécial, communal, intérimaire, sortant, suppléant, adjoint, solidaire, gérant; not `soussigné`). Exports re-cleaned;
+  agreement project-45: honorific 0.89, corporate_position 0.90, occupation 0.94, person 0.95. Review list 111 spans.
+- Post-processing (`Post.rules`, `--post-rules`; `--lexicon-recall`), scored from cache, GLiNER2 + LoRA:
+  project-45 test 0.906 → 0.912 (rules) → 0.915 (+ recall; partly by construction, the gold has rule-added labels);
+  corporate_position 0.861 → 0.886 → 0.901. project-120 test 0.884 → 0.890.
+- Data: `datasets/gliner/person_v2/` (new conventions). Unannotated text `experiments/20261130_145300` (JPEGs removed):
+  617 Text/Section-header paragraphs, 16k words (~30% of the training text).
+- New scripts: `gliner_augment.py` (entity substitution within type, number and language; roles/titles seen ≥2x),
+  `gliner_silver.py` (two adapters must agree ≥0.9 with nothing in 0.3–0.9, else the paragraph is dropped),
+  `gliner_trainset.py --folds/--fold/--fraction/--add`, `gliner_compare.py` reports a CV fold and saves counts,
+  `gliner_cv.py` drives it all (resumable).
+
+### To run when the GPU is free (~3 h for 3 folds, ~1 h per fold)
+```
+uv run python -m src.utils.gliner_utils.gliner_cv --folds 3            # all folds; rerun to resume after a kill
+uv run python -m src.utils.gliner_utils.gliner_cv --folds 3 --summary  # output/cv_person/summary.md
+```
+Per fold: GLiNER2 on gold, 25/50/75% of gold (learning curve), gold+augmentation, gold+silver, gold+both; GLiNER2.5
+on gold. Read: does F1 still rise from 75% → 100% (more data helps)? Do aug / silver beat gold beyond the fold spread?
+
+## Location domain (country, city, street_address; building_name left out) — 2026-12-01, no GPU
+Gold audit (project-45, `output/gold_audit_location/`): 85% of location labels are unedited pre-annotation, but a
+check for systematic misses found none: of capitalised names after a place cue (`à X`, `demeurant à X`, `en X`),
+1407 are labelled as places, 6 not (none real). Before cleanup: agreement city 0.93, street 0.97, country 0.74.
+Conventions (user):
+- city = the name only; the bracket after it (`Bruxelles (Est)`, `Saint-Gratien (Seine-et-Oise)`) is not in the span
+  but kept by post-processing as the city's qualifier (`conventions.city_qualifier`: kind district or place).
+- country = country names only, never `belge` / `française` (nationality adjectives dropped).
+- a city inside a court, company or street name is labelled too (`tribunal de commerce de [Bruxelles]`): the gold
+  already did so in most cases (courts 69/82, companies 36/56, streets 8/15). An earlier count of mine said the
+  opposite; corrected before any cleanup was kept.
+- street_address = street + number, without a city before it, without trailing punctuation.
+Cleanup (`clean_export.py`, all annotations): 124 city brackets, 21 nationalities dropped, 68 cities + 5 countries
+added (mostly nested; names labelled ≥3x and ≥90% as that type, free-standing only after a place cue), 5 streets.
+After: agreement city 0.96, country 0.97, street 0.97. Review list adds streets without a number (46) and place
+names without a capital (10).
+One split for all domains: `--split-types person` (gliner_schema_eval, gliner_compare; gliner_trainset's third
+source field takes domain names), so the location dev/test texts are the person ones and the caches line up.
+Zero-shot, project-45 dev, cleaned gold, from cache (`output/location45_compare`):
+| | ALL | city | street_address | country |
+|---|---|---|---|---|
+| v2, full, spaced, single, t 0.3 | 0.947 | 0.961 | 0.920 | 0.857 |
+| v2, + `--post-rules` (city bracket, nationality, street), t 0.2 | **0.953** | 0.961 | 0.942 | 0.875 |
+| v25, full, spaced, single, + rules, t 0.6 | 0.885 | 0.897 | 0.862 | 0.824 |
+Descriptions for the conventions: `schema_variants/location_conv.json` (to test with the GPU).
+GPU steps left: zero-shot `location_conv`, LoRA for both models (`gliner_trainset --domains location` with
+`... scope` replaced by `person` as split types), CV (`gliner_cv.py` is still person-only: needs a `--domain` option).
+Given 0.95 zero-shot, a location adapter may add little; the CV learning curve decides whether it is worth it.
+
+## Organisation domain (organization_name, corporate_body, legal_structure, office_type) — 2026-12-01, no GPU
+business_activity dropped (93 labels, spans of 1–81 words, agreement 0.45). Gold audit `output/gold_audit_org/`.
+Inconsistencies found (project-45): bare `société` as legal_structure by annotators 15/17 only (schema says no);
+courts as legal_structure (62) vs organization_name (100); registration offices (`Bruxelles (Est)`, `A. S. S. P.`) and
+`Moniteur belge` as organisations; corporate_body short vs long (`assemblée générale` vs `… extraordinaire / des
+actionnaires`); bare `siège` labelled in 20 of 70 cases.
+Conventions (user): determiners stripped (organization_name only a lowercase article: `La Royale Belge` keeps it);
+corporate_body = full name with qualifier, bare `assemblée` / `conseil d'administration` labelled; legal_structure
+never bare `société` nor a court; courts are organization_name (`tribunal de commerce de Liège`, without `greffe
+du`, with the town); registration offices and the Moniteur are not organisations; names lose outer quotes and
+trailing punctuation; bare `siège` is an office_type only when a place follows (`son siège à Arlon`), so every
+office_type comes with the city it locates (a rule can then link company – seat – city).
+Agreement project-45 before → after: corporate_body 0.86 → 0.92, legal_structure 0.66 → 0.87, office_type
+0.90 → 0.98, organization_name 0.63 → 0.74.
+Zero-shot from cache, project-45 dev, cleaned gold, `--post-rules` (the same conventions on the output):
+| | ALL | organization_name | corporate_body | legal_structure | office_type |
+|---|---|---|---|---|---|
+| v2, full, snake, single | 0.680 | 0.521 | 0.764 | 0.645 | 0.849 |
+| **v2, fix_fr, snake, single, t 0.5** | **0.744** | 0.622 | 0.853 | 0.602 | 0.828 |
+| v25, full, french, single | 0.587 | 0.419 | 0.701 | 0.484 | 0.683 |
+Zero-shot is clearly weaker here than for person (0.84) or location (0.95): the domain where an adapter should help
+most. Training data (dev halves): organization_name 277, corporate_body 472, legal_structure 140, office_type 72.
+organization_name is always the full, longest name (user): a legal form right before it joins it (`société anonyme
+La Réassurance internationale`), a name another annotator of the task labelled longer takes that span, a name inside a
+longer one is dropped (and the same on the model output). organization_name agreement 0.74 → 0.87 (partly by
+construction); zero-shot v2 fix_fr + rules 0.747 (organization_name 0.631).
+Second organisation round (user): newspapers/gazettes are not organisations (like the Moniteur); firms built from
+persons (`… et Cie / en C° / et fils / frères`) are organization_name, never person; only companies and courts are
+names (no universities, ministries, cour d'appel); courts also in Dutch (`rechtbank van eersten aanleg`), added even
+with a town inside; a place name, an office code in brackets, a body (`assemblée`) or a bare legal form labelled as
+organization_name is dropped / relabelled. Post-processing: same rules, firm person → organisation and court recall
+(every court name is an organisation) only when organization_name is scored (person/location scores untouched).
+This round's cleanup is in `experiments/*.clean.next.json` (review lists `*_review.next.md`), NOT yet in `.clean.json`:
+the running person/location CV reads `.clean.json`; swap the files once that CV is done.
+Agreement project-45 organization_name 0.87 → 0.93 (person unchanged 0.95). Zero-shot, dev, `--post-rules`:
+v2 fix_fr 0.788 (organization_name 0.735, corporate_body 0.859, legal_structure 0.637, office_type 0.828);
+v2 full 0.761 (organization_name 0.757); v25 french 0.684. Of 285 dev names, the ones still entirely missed are long
+company names and firms (`Banque générale pour le Développement…`, `Maisons Selb et Huverstuhl et Phs Van Ommeren`).
+Descriptions for the conventions: `schema_variants/org_conv.json`. CV ready, NOT run yet (user: later): `gliner_cv --domain organisation`
+(batch 8, learning curve kept). Loaders now keep a task whose labels were all removed by the cleanup as an empty sample.
+
+## Legal / document domain (legal_act, deed_number, archive_reference) — 2026-12-01, no GPU
+Not organisation (user): these describe the deed and its registration (legal_act mostly next to persons, cities,
+roles, dates; archive_reference next to dates, `receveur`, fees); they keep the schema's own `legal` domain.
+Conventions: legal_act = nouns for acts only (user): no determiner or framing (`en liquidation`, `Extrait du
+procès-verbal`), no verbs/participles (`Enregistré`, `Déposé`, `approuve`, `nommés`, `réélu`), no generic words
+(`la loi`, `votes`, `bilan`, `article`, `actions`) or formulas (`bon pour pouvoir`); archive_reference = the whole
+stamp (`volume 208, folio 67, case 3`, `Recueil spécial 1903, numéro 2259`), completed and added by pattern;
+deed_number = the number with its marker (`numéro 5922`), never inside a stamp or an article reference.
+Missing legal acts are not added by rule (`acte` in `prendre acte`, `statuts` everywhere: too risky).
+Agreement project-45: legal_act 0.62 → 0.73 (1445 → 938 labels), deed_number 0.51 → 0.78, archive_reference 0.95 →
+0.97. The legal_act head words left are listed at the end of `output/gold_audit/*_review.next.md`.
+Zero-shot from cache, dev, `--post-rules` (stamp recall by pattern): v2 spaced 0.618 (legal_act 0.501,
+archive_reference 0.906, deed_number 0.727; only 25 deed numbers in dev), v2 fix_fr 0.613 (legal_act 0.526), v25 0.498.
+legal_act is the weakest type of all domains zero-shot: the adapter's job. Cleanup in `*.clean.next.json` (with the
+organisation round), descriptions `schema_variants/legal_conv.json`, CV domain `legal` ready, NOT run.
+
+## Date and securities domains — 2026-12-01, no GPU (cleanup in `*.clean.next.json`)
+**Date** (date, time_period). Conventions: time_period = durations only (user; clock times `onze heures du matin` 56x and
+frequencies `chaque année` dropped, dates labelled as time_period relabelled, missing durations `cinq ans` added
+outside dates and `tous les … mois`); mine, for veto: dates without leading article/preposition and trailing
+punctuation, keeping `courant`/`dernier`/`prochain`; relative dates (`ce jour`, `aujourd'hui`) not labelled.
+Agreement project-45: date 0.93 → 0.95, time_period 0.68 → 0.95. Zero-shot dev with rules: v2 full 0.799 (date 0.817,
+time_period 0.679), v2 fix_fr 0.764 (time_period 0.768), v25 0.705.
+**Securities** (schema domain `share` + new type `amount`). share_nominal_value held every sum of money (133 per
+share, 33 capitals, 167 fees, 98 other sums; project-45 has no capital_nominal_value label). Conventions (user):
+number_of_shares = number + noun (`deux actions`), no percentages; number_of_votes = every `N voix`/`N stemmen` (by
+rule); share_class = any kind of security, bare or specific (`actions`, `obligations`, `parts sociales`, `actions
+privilégiées`), also nested in a number of shares, bare `parts` only after a number, not `actions` = lawsuits;
+share_nominal_value = value per share; capital_nominal_value = share capital and its changes (by context, incl.
+Dutch `kapitaal`; a human capital label stands unless `per share`); **amount** = every other sum (fees, payments,
+prices, thresholds, accounts). Mine, for veto: capital_category = kinds of capital and reserves (`capital social`,
+`fonds de réserve`, `avoir social`), never a legal form (→ legal_structure) or `actions de capital` (→ share_class).
+Agreement project-45: share_class 0.56 → 0.86, share_nominal_value 0.54 → 0.90 (431 → 134), number_of_shares 0.59 →
+0.75, number_of_votes 0.10 → 0.87, capital_category 0.85 → 0.98, capital_nominal_value 1.00 (41), amount 0.62 (385).
+Zero-shot dev with rules (existing types; amount has no cached predictions): v2 full 0.618 (from 0.405 without rules;
+share_class 0.641, number_of_shares 0.615, capital_category 0.718, share_nominal_value 0.857, capital_nominal_value
+0.291), v25 0.364.
+Files: `schema_variants/date_conv.json`, `securities_conv.json`; CV domains `date`, `securities` ready, NOT run.
+`amount` is in `src/processors/text_processor/IEschema.next.json` only: swap it in with the `.clean.next.json` files
+after the running CV (a new type changes the single-pass prompt).
+
+**Securities simplified (user, after review): 4 learned tags + exact rules.** The 7-tag version asked the model for
+distinctions the span can't show: the money split (per share / capital / other) depends on context and the rule for
+it gets only 3 of 13 hand-made project-120 capital labels right; votes vs shares is decided by the noun; share_class
+nested in `deux actions` repeated the quantity. Now learned: `quantity` (number + noun with qualifiers: `deux actions`,
+`huit cents actions ordinaires`, `cent voix`), `security` (a kind of security not inside a quantity), `amount` (any
+sum of money, with the abbreviation's period, without `par action`), `capital_category`. Derived by rule
+(`conventions.derive_securities`): number_of_shares / number_of_votes from the quantity's noun (56/56 on project-120
+hand labels) and a `money_kind` attribute (share value / capital / other) where the context says so (kept in the
+gold's result `meta`). Agreement project-45: amount 0.95, quantity 0.86, security 0.82, capital_category 0.98
+(0.90 overall, was 0.59 for the 7 tags). Zero-shot from cache is not meaningful yet: the cached predictions were
+made with the old type names (old-type predictions mapped: v2 spaced + rules ≈ 0.56); the 4-tag prompt needs the GPU.
+Staged schema `IEschema.next.json`: domain `share` = quantity, security, amount, capital_category (old six types
+removed from the learned schema). Bare `capital` is a capital_category (user: it means the capital social), except in a security name (`actions de
+capital`); post-processing adds `normalized: capital social` to it. capital_category 183 → 230 labels, agreement 0.96.
+
+## Gold quality pass (2026-12-01, `clean_export.py`: `reanchor` + `quality_pass`, into `*.clean.next.json`)
+Automatic (user: deterministic fixes and additions automatic, model suggestions for review):
+- broken spans (offsets ≠ text): re-anchored within 60 chars (19) or dropped (10); now 0 mismatches in both exports;
+- a title right before a labelled name added (67: `M. Théophile Chesne`); names labelled as titles → person (13,
+  `Perpète`); initials labelled as titles merged into the person after them;
+- propagation: a string labelled X elsewhere in the same text, and strings labelled ≥5× and ≥95% as X in the export
+  (not persons export-wide, not legal acts export-wide), added where unlabelled; every propagated label must pass its
+  type's convention (`clean_export.acceptable`): rule-only types (amount, quantity, votes, stamps, deed numbers,
+  capital) never propagated, securities/seats/legal forms/names/acts checked, `comparants` never added, `bureau`
+  (meeting table) and `sociétés commerciales` (a law) rejected; `dite société` / `société` as legal form or body dropped.
+Agreement project-45 over all types: 0.81 (original) → 0.93; per type now 0.73 (legal_act) – 0.98.
+Model suggestions for review: `gold_suggest.py` (out-of-fold CV predictions ≥ 0.9, no gold overlap, conventions
+passed) → `output/gold_review/project-45-…_person_suggestions.json` (Label Studio tasks: gold as annotation,
+suggestions as prediction) + `.csv`: 97 person-domain suggestions in 59 dev texts (50 roles, 22 titles, 18 names,
+7 occupations). Other domains after their CVs; the test halves need an adapter trained on all dev data.
+Reviewed (by Claude, on the user's request; `souscripteur` decided by the user → corporate_position, now in the
+lexicon): 41 of 97 accepted (34 as is, 7 with a fixed type or span: `beheerraad` / `conseil de surveillance` →
+corporate_body, `donataire` → corporate_position, `Bervoets Kuhn et Cie` / `L. Van Hoofstadt & C°` → firm as
+organization_name, `Bouillet`, `de Saint-Moulin` → person), 56 rejected (`me` pronoun, roles inside a body name,
+`parts de fondateur`, `Francfort-s/M.`, persons inside firm names, `Arlon`, generic non-convention words). Kept in
+`experiments/gold_additions.json` (per export), applied by `clean_export --additions` after the quality pass; a
+reviewed decision relabels a same-span label, replaces labels inside it and drops overlapping labels that break
+their convention (`Le docteur` as security, `Bouillet` as city, `administrateurs` as body, `Liquidator` as act).
+Also by rule: a lexicon role word labelled as corporate_body → corporate_position (`administrateurs`).
+
+### Swap-in after the running person/location CV
+`experiments/*.clean.next.json` → `*.clean.json`, `output/gold_audit/*_review.next.md` → `*_review.md`,
+`IEschema.next.json` → `IEschema.json`. Then the pending CVs: organisation, legal, date, securities (and location
+re-check if wanted).
+
+## Structuring: deeds → company + party records (2026-12-01, `src/processors/text_processor/structure/`)
+Decisions (user): rules first for linking (GLiNER relations later, only for what rules get wrong); JSON per deed +
+persons.csv / companies.csv; input = OCR paragraph folders (page folders now, deed folders later).
+- `input.py`: `--unit page` concatenates pages and splits deeds at a section header with an act number
+  (`4673. — Name, legal form, à City. — Act.`; 20 sample pages → 27 deeds, 1 continued from an earlier page);
+  `--unit deed` takes a folder as a deed. Offsets map back to folder + paragraph file.
+- `ner.py` + `domains.json`: every domain with its adapter or zero-shot, conventions as post-processing,
+  derived securities types. Update `domains.json` from the CV results.
+- `linker.py` v1: parties = persons (+ firms); attributes reachable from the name through connector words only
+  (commas, `à`, `demeurant à`, `rue`, `propriétaire de`, …; any other word ends the chain), title and `le notaire`
+  before the name; residence city after `demeurant / domicilié à` with its bracket qualifier; quantities → shares or
+  votes; a plural role after a list of names (`A, B et C, administrateurs`) goes to all of them; company record from
+  the act header and deed-wide patterns (seat = office_type + city, capital, date, registration; courts never the
+  company).
+- `export.py`: deed JSON with evidence (folder, paragraph, offsets) per value, persons.csv, companies.csv, and Label
+  Studio tasks with the links as relations (`--labelstudio`) for the hand-checked evaluation set.
+- On project-45 gold entities (`cli gold`): 616 texts, 2842 parties; filled: title 37%, occupation 31%, city 24%, role
+  15%, street 8%, shares 5% (many parties are signatures or mentions without attributes). Not yet measured against
+  hand-checked links: next step is ~50 deeds corrected in Label Studio from `labelstudio_tasks.json`.
+- v2 (2026-12-01, after evaluating the large test deed `experiments/company_deeds/company_deed_large`):
+  `merge.py` merges mentions into one record per person per deed (deterministic name matching: surname exact or one
+  edit, compatible given names/initials, compound surnames; never across `père`/`fils` or different cities; a bare
+  surname joins only an unambiguous person; Splink reserved for cross-deed linking later); `represented_by` /
+  `represents` (phrase right before the representative, agreement picks the represented: `représentée` → nearest
+  woman or firm); `roles` (founder = listed party or joined to one, partner = listed under a firm `représentée par :`
+  with `associés`, subscriber, representative, notary of this or a cited act, witness, registration official,
+  else mentioned); `member_of` firm; company `share_count`, `share_value`, `duration`, seat qualifier, founded company
+  first (`sous la dénomination de`). Large deed: 155 mentions → 60 persons/firms; all 20 subscriptions (448 shares)
+  attached; representation correct for all 6 represented persons. Known limits: `veuve Choisy` = Mme Eyckholt (widow
+  alias) not merged; unmarked `Charles Delcourt` left apart when both `père` and `fils` exist.
+
 ## Next steps
-1. Fix the 125 review spans by hand in Label Studio (or accept them as noise), then re-import the cleaned export.
-2. Decide on `comparants` / `souscripteur` (model calls them positions, gold mostly does not).
-3. When the GPU is free: evaluate `schema_variants/person_conv.json` (descriptions written for the convention, incl.
-   témoins/associés/liquidateurs/actionnaires as positions, receveur/propriétaire as occupation, titles with period)
-   with `--extra-schema` for both models on dev (optimistic: written from dev errors), then `--final` on test.
-4. Same exercise for the other domains; `allow_nested`, relations, LoRA adapters not done.
+1. Run the CV above; keep the best data mix; train it once on all dev data; report the test halves once (caveat).
+2. Fix the review spans by hand (111 project-45, 3 project-120); pre-annotate the new paragraphs in Label Studio
+   with GLiNER2 + LoRA, starting with the ones the two adapters disagree on (the strongest data lever).
+3. Production: `entities.py` to use the adapter's train_config (descriptions, threshold) and `Post` rules, with
+   zero-shot passes for the other domains.
+4. Other domains: same gold cleanup, search and adapters.
 
 ## Environment notes
 - `uv` must be on PATH: `$env:Path += ";$env:USERPROFILE\.local\bin"` (Windows).

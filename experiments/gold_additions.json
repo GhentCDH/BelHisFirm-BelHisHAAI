@@ -1,0 +1,332 @@
+{
+ "project-45-at-2026-11-30-14-42-11c79f2d.json": [
+  {
+   "task": 11232,
+   "start": 1457,
+   "end": 1462,
+   "label": "person",
+   "text": "D. S.",
+   "source": "person suggestion 1, reviewed"
+  },
+  {
+   "task": 11232,
+   "start": 1368,
+   "end": 1378,
+   "label": "corporate_body",
+   "text": "beheerraad",
+   "source": "person suggestion 2, reviewed"
+  },
+  {
+   "task": 11251,
+   "start": 378,
+   "end": 384,
+   "label": "honorific_title",
+   "text": "heeren",
+   "source": "person suggestion 3, reviewed"
+  },
+  {
+   "task": 11317,
+   "start": 1670,
+   "end": 1690,
+   "label": "organization_name",
+   "text": "Bervoets Kuhn et Cie",
+   "source": "person suggestion 5, reviewed"
+  },
+  {
+   "task": 11362,
+   "start": 390,
+   "end": 411,
+   "label": "organization_name",
+   "text": "L. Van Hoofstadt & C°",
+   "source": "person suggestion 9, reviewed"
+  },
+  {
+   "task": 11468,
+   "start": 324,
+   "end": 326,
+   "label": "honorific_title",
+   "text": "M.",
+   "source": "person suggestion 12, reviewed"
+  },
+  {
+   "task": 11468,
+   "start": 453,
+   "end": 455,
+   "label": "honorific_title",
+   "text": "M.",
+   "source": "person suggestion 13, reviewed"
+  },
+  {
+   "task": 11468,
+   "start": 824,
+   "end": 831,
+   "label": "honorific_title",
+   "text": "docteur",
+   "source": "person suggestion 14, reviewed"
+  },
+  {
+   "task": 11522,
+   "start": 192,
+   "end": 205,
+   "label": "occupation",
+   "text": "propriétaires",
+   "source": "person suggestion 16, reviewed"
+  },
+  {
+   "task": 11605,
+   "start": 1568,
+   "end": 1578,
+   "label": "corporate_position",
+   "text": "associates",
+   "source": "person suggestion 21, reviewed"
+  },
+  {
+   "task": 11605,
+   "start": 1582,
+   "end": 1590,
+   "label": "corporate_position",
+   "text": "managers",
+   "source": "person suggestion 22, reviewed"
+  },
+  {
+   "task": 11654,
+   "start": 310,
+   "end": 319,
+   "label": "corporate_position",
+   "text": "donataire",
+   "source": "person suggestion 24, reviewed"
+  },
+  {
+   "task": 11750,
+   "start": 3423,
+   "end": 3429,
+   "label": "corporate_position",
+   "text": "member",
+   "source": "person suggestion 29, reviewed"
+  },
+  {
+   "task": 11790,
+   "start": 428,
+   "end": 435,
+   "label": "person",
+   "text": "Perpète",
+   "source": "person suggestion 33, reviewed"
+  },
+  {
+   "task": 11847,
+   "start": 1370,
+   "end": 1385,
+   "label": "corporate_position",
+   "text": "administrateurs",
+   "source": "person suggestion 36, reviewed"
+  },
+  {
+   "task": 11892,
+   "start": 402,
+   "end": 417,
+   "label": "corporate_position",
+   "text": "administrateurs",
+   "source": "person suggestion 38, reviewed"
+  },
+  {
+   "task": 11892,
+   "start": 788,
+   "end": 802,
+   "label": "corporate_position",
+   "text": "administrateur",
+   "source": "person suggestion 39, reviewed"
+  },
+  {
+   "task": 11892,
+   "start": 961,
+   "end": 976,
+   "label": "corporate_position",
+   "text": "administrateurs",
+   "source": "person suggestion 40, reviewed"
+  },
+  {
+   "task": 11219,
+   "start": 988,
+   "end": 996,
+   "label": "corporate_position",
+   "text": "auditors",
+   "source": "person suggestion 42, reviewed"
+  },
+  {
+   "task": 11344,
+   "start": 743,
+   "end": 751,
+   "label": "person",
+   "text": "Bouillet",
+   "source": "person suggestion 47, reviewed"
+  },
+  {
+   "task": 11356,
+   "start": 122,
+   "end": 145,
+   "label": "corporate_body",
+   "text": "conseil de surveillance",
+   "source": "person suggestion 48, reviewed"
+  },
+  {
+   "task": 11417,
+   "start": 3184,
+   "end": 3195,
+   "label": "corporate_position",
+   "text": "liquidators",
+   "source": "person suggestion 49, reviewed"
+  },
+  {
+   "task": 11743,
+   "start": 1725,
+   "end": 1730,
+   "label": "person",
+   "text": "GODAT",
+   "source": "person suggestion 57, reviewed"
+  },
+  {
+   "task": 11239,
+   "start": 9110,
+   "end": 9115,
+   "label": "person",
+   "text": "DE BO",
+   "source": "person suggestion 61, reviewed"
+  },
+  {
+   "task": 11240,
+   "start": 2127,
+   "end": 2142,
+   "label": "person",
+   "text": "de Saint-Moulin",
+   "source": "person suggestion 63, reviewed"
+  },
+  {
+   "task": 11505,
+   "start": 1707,
+   "end": 1717,
+   "label": "corporate_position",
+   "text": "Liquidator",
+   "source": "person suggestion 71, reviewed"
+  },
+  {
+   "task": 11633,
+   "start": 1514,
+   "end": 1527,
+   "label": "person",
+   "text": "W. Huverstuhl",
+   "source": "person suggestion 73, reviewed"
+  },
+  {
+   "task": 11646,
+   "start": 251,
+   "end": 257,
+   "label": "honorific_title",
+   "text": "sieurs",
+   "source": "person suggestion 74, reviewed"
+  },
+  {
+   "task": 11652,
+   "start": 3322,
+   "end": 3325,
+   "label": "person",
+   "text": "Vos",
+   "source": "person suggestion 76, reviewed"
+  },
+  {
+   "task": 11652,
+   "start": 3330,
+   "end": 3336,
+   "label": "person",
+   "text": "Borman",
+   "source": "person suggestion 77, reviewed"
+  },
+  {
+   "task": 11681,
+   "start": 85,
+   "end": 92,
+   "label": "corporate_position",
+   "text": "associé",
+   "source": "person suggestion 78, reviewed"
+  },
+  {
+   "task": 11693,
+   "start": 110,
+   "end": 122,
+   "label": "corporate_position",
+   "text": "souscripteur",
+   "source": "person suggestion 80, reviewed"
+  },
+  {
+   "task": 11693,
+   "start": 1427,
+   "end": 1439,
+   "label": "corporate_position",
+   "text": "souscripteur",
+   "source": "person suggestion 81, reviewed"
+  },
+  {
+   "task": 11757,
+   "start": 19,
+   "end": 32,
+   "label": "corporate_position",
+   "text": "souscripteurs",
+   "source": "person suggestion 82, reviewed"
+  },
+  {
+   "task": 11762,
+   "start": 2857,
+   "end": 2867,
+   "label": "person",
+   "text": "PHILIPPART",
+   "source": "person suggestion 85, reviewed"
+  },
+  {
+   "task": 11762,
+   "start": 530,
+   "end": 536,
+   "label": "honorific_title",
+   "text": "heeren",
+   "source": "person suggestion 86, reviewed"
+  },
+  {
+   "task": 11762,
+   "start": 766,
+   "end": 772,
+   "label": "honorific_title",
+   "text": "heeren",
+   "source": "person suggestion 87, reviewed"
+  },
+  {
+   "task": 11762,
+   "start": 1295,
+   "end": 1301,
+   "label": "honorific_title",
+   "text": "heeren",
+   "source": "person suggestion 88, reviewed"
+  },
+  {
+   "task": 11762,
+   "start": 1424,
+   "end": 1430,
+   "label": "honorific_title",
+   "text": "heeren",
+   "source": "person suggestion 89, reviewed"
+  },
+  {
+   "task": 11891,
+   "start": 263,
+   "end": 275,
+   "label": "corporate_position",
+   "text": "souscripteur",
+   "source": "person suggestion 96, reviewed"
+  },
+  {
+   "task": 11910,
+   "start": 2236,
+   "end": 2240,
+   "label": "occupation",
+   "text": "ing.",
+   "source": "person suggestion 97, reviewed"
+  }
+ ]
+}

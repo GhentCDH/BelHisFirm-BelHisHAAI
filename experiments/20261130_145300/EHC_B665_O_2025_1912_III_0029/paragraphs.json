@@ -1,0 +1,72 @@
+{
+  "page": {
+    "file": "page.jpg",
+    "original_size": [
+      3544,
+      5063
+    ],
+    "scale": 0.395034
+  },
+  "paragraphs": [
+    {
+      "file": "paragraph_001.txt",
+      "crop": "paragraph_001.jpg",
+      "label": "Page-header",
+      "bbox": [
+        795,
+        264,
+        2604,
+        338
+      ],
+      "column": "spanning"
+    },
+    {
+      "file": "paragraph_002.txt",
+      "crop": "paragraph_002.jpg",
+      "label": "Page-header",
+      "bbox": [
+        3093,
+        267,
+        3194,
+        337
+      ],
+      "column": "right"
+    },
+    {
+      "file": "paragraph_003.txt",
+      "crop": "paragraph_003.jpg",
+      "label": "Text",
+      "bbox": [
+        1739,
+        3981,
+        3274,
+        4396
+      ],
+      "column": "right"
+    },
+    {
+      "file": "paragraph_004.txt",
+      "crop": "paragraph_004.jpg",
+      "label": "Text",
+      "bbox": [
+        1748,
+        4396,
+        3277,
+        4557
+      ],
+      "column": "right"
+    },
+    {
+      "file": "paragraph_005.txt",
+      "crop": "paragraph_005.jpg",
+      "label": "Text",
+      "bbox": [
+        1756,
+        4575,
+        3283,
+        4741
+      ],
+      "column": "right"
+    }
+  ]
+}

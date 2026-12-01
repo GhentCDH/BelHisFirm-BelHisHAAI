@@ -88,33 +88,53 @@ def show_dropped(dropped: list[dict], context: int = 40) -> None:
                                                     for reason in sorted({i['reason'] for i in dropped})))
 
 
-def restrict(samples: list[dict], labels: list[str] | None) -> list[dict]:
-    """ The samples with only these entity types (all of them as keys), without those that have none of them. """
+def restrict(samples: list[dict], labels: list[str] | None, keep_empty: bool = False) -> list[dict]:
+    """ The samples with only these entity types (all of them as keys), without those that have none of them unless
+        keep_empty (then they are negatives: the text has none of the types). """
     if labels is None:
         return samples
     reduced = [{"text": s["text"], "entities": {label: s["entities"].get(label, []) for label in labels}} for s in samples]
-    return [s for s in reduced if any(s["entities"].values())]
+    return [s for s in reduced if keep_empty or any(s["entities"].values())]
+
+
+def to_example(sample: dict, specs: dict[str, dict] | None):
+    """ A gliner2 InputExample; with specs (gliner_schema_eval.entity_specs) the entity types get the names and
+        descriptions the model is given at inference. """
+    from gliner2.training.data import InputExample
+
+    if specs is None:
+        return InputExample(text=sample["text"], entities=sample["entities"])
+    entities = {specs[label]["name"]: values for label, values in sample["entities"].items()}
+    descriptions = {specs[label]["name"]: specs[label]["description"] for label in sample["entities"]
+                    if specs[label]["description"]}
+    return InputExample(text=sample["text"], entities=entities, entity_descriptions=descriptions or None)
 
 
 def train_adapter(model_name: str, data_file: Path, out_dir: Path, epochs: int, seed: int,
                   batch_size: int, effective_batch: int, val_split: float = 0.1, patience: int = 3,
-                  labels: list[str] | None = None) -> Path:
+                  labels: list[str] | None = None, specs: dict[str, dict] | None = None,
+                  val_file: Path | None = None) -> Path:
     """ Trains the LoRA adapter on a fresh copy of the base model. With a validation split the best epoch (lowest eval
         loss) is saved to out_dir/best and returned, else the last epoch, out_dir/final.
 
-        Args: labels: Only these entity types, of the samples that have one, None for all. """
+        Args: labels: Only these entity types, of the samples that have one, None for all.
+              specs: label -> {name, description} the model is given (as at inference), None for the plain labels.
+              val_file: Validation samples (e.g. whole held-out tasks of gliner_trainset) instead of val_split;
+                        with a val_file the samples without entities are kept as negatives. """
     import torch
     from gliner2 import AutoExtractor
     from gliner2.training.trainer import GLiNER2Trainer, TrainingConfig
 
-    from gliner2.training.data import InputExample
-
     model = AutoExtractor.from_pretrained(model_name)
     architecture = getattr(model, "architecture", None)
-    examples = [InputExample(text=item["text"], entities=item["entities"])
-                for item in restrict(load_samples(data_file, model.processor), labels)]
+    keep_empty = val_file is not None
+    examples = [to_example(item, specs)
+                for item in restrict(load_samples(data_file, model.processor), labels, keep_empty)]
     val_examples = []
-    if val_split > 0:
+    if val_file is not None:
+        val_examples = [to_example(item, specs)
+                        for item in restrict(load_samples(val_file, model.processor), labels, keep_empty)]
+    elif val_split > 0:
         random.Random(seed).shuffle(examples)
         n_val = max(1, round(len(examples) * val_split))
         examples, val_examples = examples[n_val:], examples[:n_val]
@@ -160,6 +180,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--show-dropped", action="store_true",
                         help="Only list the entities of train.json that are dropped before training, with the reason, and exit")
     parser.add_argument("--single", action="store_true", help="Train one adapter on all entity types instead")
+    parser.add_argument("--types", nargs="+", default=None,
+                        help="Train one adapter (in --out itself) on exactly these entity types")
     parser.add_argument("--data-dir", type=Path, default=DEFAULT_DATA_DIR, help="Folder with train.json")
     parser.add_argument("--epochs", type=int, default=10)
     parser.add_argument("--val-split", type=float, default=0.1,
@@ -170,6 +192,16 @@ def main(argv: list[str] | None = None) -> int:
                         help="Per step, the records are long so 4 does not fit in 24 GB, gradients are accumulated up to "
                              "--effective-batch")
     parser.add_argument("--effective-batch", type=int, default=16, help="Samples per optimizer step")
+    parser.add_argument("--val-file", type=Path, default=None,
+                        help="Validation samples (val.json of gliner_trainset) instead of --val-split; also keeps the "
+                             "samples without entities as negatives")
+    parser.add_argument("--desc", default=None,
+                        help="Train with the entity descriptions of gliner_schema_eval: full, noexamples, or a "
+                             "--desc-file stem; default none (plain labels, the old behaviour)")
+    parser.add_argument("--desc-file", type=Path, nargs="*", default=[],
+                        help="Schema variant files whose descriptions --desc may name (by file stem)")
+    parser.add_argument("--names", default="snake", choices=["snake", "spaced", "french", "bilingual"],
+                        help="Entity type names the model is given (as gliner_schema_eval), with --desc")
     args = parser.parse_args(argv)
 
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
@@ -183,12 +215,29 @@ def main(argv: list[str] | None = None) -> int:
         show_dropped(dropped)
         return 0
 
-    jobs = {None: None} if args.single else {domain: domains[domain] for domain in args.domains}
+    specs = None
+    if args.desc is not None:
+        from src.processors.text_processor.entity_extractor import SCHEMA_PATH
+        from src.utils.gliner_utils.blocks import load_labels
+        from src.utils.gliner_utils.gliner_schema_eval import entity_specs
+
+        extra = {path.stem: load_labels(path) for path in args.desc_file}
+        specs = entity_specs(SCHEMA_PATH, args.desc, args.names, extra)
+    jobs = {None: args.types} if args.single or args.types else {domain: domains[domain] for domain in args.domains}
     for domain, labels in jobs.items():
         logger.info("Adapter: %s", f"{domain} ({', '.join(labels)})" if domain else "all entity types")
-        final = train_adapter(args.model, args.data_dir / "train.json", args.out / domain if domain else args.out,
-                              args.epochs, args.seed, args.batch_size, args.effective_batch, args.val_split,
-                              args.patience, labels)
+        out = args.out / domain if domain else args.out
+        out.mkdir(parents=True, exist_ok=True)
+        manifest = args.data_dir / "manifest.json"
+        (out / "train_config.json").write_text(json.dumps({
+            "model": args.model, "desc": args.desc or "none", "names": args.names if specs else "snake",
+            "desc_files": [str(p) for p in args.desc_file], "labels": labels, "data_dir": str(args.data_dir),
+            "val_file": str(args.val_file) if args.val_file else None, "epochs": args.epochs, "seed": args.seed,
+            "batch_size": args.batch_size, "effective_batch": args.effective_batch,
+            "manifest": json.loads(manifest.read_text(encoding="utf-8")) if manifest.exists() else None,
+        }, ensure_ascii=False, indent=1), encoding="utf-8")
+        final = train_adapter(args.model, args.data_dir / "train.json", out, args.epochs, args.seed, args.batch_size,
+                              args.effective_batch, args.val_split, args.patience, labels, specs, args.val_file)
         logger.info("Saved %s", final)
     return 0
 

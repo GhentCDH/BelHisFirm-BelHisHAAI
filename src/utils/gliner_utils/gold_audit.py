@@ -203,7 +203,8 @@ def main(argv: list[str] | None = None) -> int:
     args.out.mkdir(parents=True, exist_ok=True)
     for export in args.exports:
         report = audit(export, set(args.types) if args.types else None)
-        suffix = "_" + "-".join(sorted(args.types)) if args.types else ""
+        suffix = ("_" + "-".join(sorted(args.types)) if len(args.types) <= 6 else f"_{len(args.types)}types") \
+            if args.types else ""
         path = args.out / f"{export.stem}{suffix}.md"
         path.write_text(report, encoding="utf-8")
         print(report)

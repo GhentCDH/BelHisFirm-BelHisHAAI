@@ -1,0 +1,16 @@
+{
+  "entities": {
+    "organization_name": {
+      "description": "Proper name of a company, firm, bank or court, the full name as written, with the legal form when it comes right before the name, without quotes around it (e.g., 'Société Générale', 'société anonyme La Réassurance internationale', 'Comptoir commercial anversois', 'Van Cutsem fils et Cie', 'Banque Nationale', 'tribunal de commerce de Liège', 'tribunal de première instance'). Never the bare word 'société', a newspaper ('Journal de Bruxelles', 'Moniteur belge'), a university or ministry, or a registration office such as 'Bruxelles (Est)'."
+    },
+    "corporate_body": {
+      "description": "Governing or deliberating body of a company, with its qualifier (e.g., 'assemblée générale extraordinaire', 'assemblée générale des actionnaires', 'assemblée', 'conseil d'administration', 'collège des commissaires', 'comité de direction', 'algemeene vergadering')"
+    },
+    "legal_structure": {
+      "description": "Legal form of a company (e.g., 'société anonyme', 'société coopérative', 'société en nom collectif', 'société en commandite simple', 'société en commandite par actions', 'naamlooze vennootschap'), also when it opens a company name. Never the bare word 'société' and never a court."
+    },
+    "office_type": {
+      "description": "Kind of seat or office of a company (e.g., 'siège social', 'siège administratif', 'siège d'exploitation'); the bare word 'siège' only when the place of the seat follows ('son siège à Arlon')"
+    }
+  }
+}
