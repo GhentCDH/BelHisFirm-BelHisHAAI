@@ -21,7 +21,7 @@ def load_config(path: Path = CONFIG) -> dict:
 
 def run(texts: list[str], config: dict, schema: Path = SCHEMA_PATH) -> list[list[dict]]:
     """ The entities of every text (label, text, start, end, confidence, and derived fields for securities). """
-    extra = {p.stem: load_labels(p) for p in VARIANTS.glob("*.json")}
+    extra = {p.stem: load_labels(p) for p in VARIANTS.rglob("*.json")}
     groups = defaultdict(list)
     for name, conf in config.items():
         groups[(conf["model"], conf.get("adapter"))].append(conf)

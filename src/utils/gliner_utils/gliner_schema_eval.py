@@ -31,6 +31,8 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from src.utils.gliner_utils.paths import GOLD_RAW
+
 from src.processors.text_processor.entity_extractor import DEFAULT_MODEL, SCHEMA_PATH
 from src.utils.gliner_utils.blocks import clean_value, load_domains, load_labels
 from src.utils.gliner_utils.conventions import (ARTICLE_TYPES, BARE_SOCIETE, COURT, LEXICON, LEXICON_WORD, MERGE,
@@ -49,7 +51,7 @@ from src.utils.gliner_utils.gliner_eval import bootstrap, norm, prf, score
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_EXPORT = Path.home() / "Downloads" / "project-120-at-2026-11-30-13-35-72c5955f.json"
+DEFAULT_EXPORT = GOLD_RAW["project120"]
 DEFAULT_OUT = Path("output/gliner_schema_eval")
 MODELS = {"v25": DEFAULT_MODEL, "v2": "fastino/gliner2-multi-v1"}
 ADAPTERS: dict[str, Path] = {}  # model key -> LoRA adapter folder, registered by gliner_compare --adapter

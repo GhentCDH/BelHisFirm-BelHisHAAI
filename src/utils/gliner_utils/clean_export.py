@@ -25,6 +25,8 @@ import uuid
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from src.utils.gliner_utils.paths import ADDITIONS
+
 from src.utils.gliner_utils.conventions import (BARE_SOCIETE, BODY_WORD, COURT, COURT_NAME, NOT_AN_ORG,
                                                 OFFICE_ABBREVIATION, OFFICE_WORD, clean_org_name, in_office_bracket,
                                                 legal_prefix_start, longest, DUTCH_COURT, is_firm, org_relabel,
@@ -731,7 +733,7 @@ def quality_pass(tasks: list[dict], stats: Counter, examples: dict) -> None:
 
 
 def apply_additions(tasks: list[dict], additions: list[dict], stats: Counter) -> None:
-    """ Reviewed additions (gold_suggest suggestions accepted by a human, experiments/gold_additions.json): added to
+    """ Reviewed additions (gold_suggest suggestions accepted by a human, data/ner/gold/reviewed_additions.json): added to
         every finished annotation of their task that has no span overlapping them. """
     by_task = {t["id"]: t for t in tasks}
     for item in additions:
@@ -810,7 +812,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("export", type=Path)
     parser.add_argument("--out", type=Path, default=None)
     parser.add_argument("--review", type=Path, default=None)
-    parser.add_argument("--additions", type=Path, default=Path("experiments/gold_additions.json"),
+    parser.add_argument("--additions", type=Path, default=ADDITIONS,
                         help="Reviewed additions per export file name (from gold_suggest, accepted by a human)")
     args = parser.parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):

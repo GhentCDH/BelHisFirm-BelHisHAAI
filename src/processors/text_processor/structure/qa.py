@@ -4,7 +4,7 @@
 
     uv run python -m src.processors.text_processor.structure.qa <OCR JSON files / folders> --out output/structured/company_deeds
 
-    Reads `<out>/<id>/<id>_NER.json` and `<id>.entities.json` and the deed text (from the OCR JSON). Writes
+    Reads `<out>/<id>/<id>.ner.json` and `<id>.entities.json` and the deed text (from the OCR JSON). Writes
     `<out>/qa.csv` (one row per deed: metrics and flag counts) and `<out>/qa_flags.md` (every flag with context).
 """
 
@@ -127,7 +127,7 @@ def main(argv: list[str] | None = None) -> int:
     rows, report = [], []
     for deed in deed_input.deeds(args.inputs):
         folder = args.out / deed.id
-        record = json.loads((folder / f"{deed.id}_NER.json").read_text(encoding="utf-8"))
+        record = json.loads((folder / f"{deed.id}.ner.json").read_text(encoding="utf-8"))
         evidence = json.loads((folder / f"{deed.id}.entities.json").read_text(encoding="utf-8"))
         metrics, flags = check(deed, record, evidence)
         rows.append(metrics)

@@ -1,10 +1,10 @@
 """ Silver training data: unannotated paragraphs labelled by two LoRA adapters, kept only where they agree with
     high confidence. Needs the GPU (two models are run).
 
-    uv run python -m src.utils.gliner_utils.gliner_silver experiments/20261130_145300 \\
-        --adapter v2_lora=model/gliner/adapters/v2_person/person \\
-        --adapter v25_lora=model/gliner/adapters/v25_person/person \\
-        --desc-file src/processors/text_processor/schema_variants/person_conv.json \\
+    uv run python -m src.utils.gliner_utils.gliner_silver data/ner/unlabelled/pages_2026-11-30 \\
+        --adapter v2_lora=model/gliner/adapters/gliner2-person-gold/person \\
+        --adapter v25_lora=model/gliner/adapters/gliner25-person-gold/person \\
+        --desc-file src/processors/text_processor/schema_variants/descriptions/person.json \\
         --out datasets/gliner/silver_v1/train.json
 
     The input folder holds one folder per page with paragraphs.json (the layout label of every paragraph) and the

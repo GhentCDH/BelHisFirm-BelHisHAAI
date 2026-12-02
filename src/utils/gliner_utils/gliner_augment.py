@@ -3,8 +3,8 @@
     file (titles and roles keep their number: `MM.` only by a plural title, `administrateurs` by a plural role). The
     context stays real text; only the entities change, which teaches the model the context rather than the names.
 
-    uv run python -m src.utils.gliner_utils.gliner_augment datasets/gliner/person_v2/train.json \\
-        --out datasets/gliner/person_v2_aug/train.json [--variants 1] [--upper 0.2]
+    uv run python -m src.utils.gliner_utils.gliner_augment datasets/gliner/cv_person/fold0/gold/train.json \\
+        --out datasets/gliner/cv_person/fold0/aug/train.json [--variants 1] [--upper 0.2]
 
     The pools come from the input file only, so in a cross-validation fold no held-out text leaks in. A chunk whose
     mention is labelled with two types is copied unchanged (not varied).

@@ -1,7 +1,9 @@
-""" Cross-validation of the person-type adapters over the dev data: learning curve, augmentation and silver labels.
+""" Cross-validation of the LoRA adapters of one domain (person, location, organisation, legal, date, securities):
+    learning curve, augmentation and silver labels.
     Needs the GPU; every step is skipped when its output exists, so a killed run is resumed by starting it again.
 
     uv run python -m src.utils.gliner_utils.gliner_cv --domain person --folds 3 [--folds-to-run 0 1 2] [--dry-run]
+    Detached block per fold (log in output/logs/): setsid nohup src/utils/gliner_utils/run_cv_block.sh <domain> <fold> &
 
     Per fold i (output/cv_<domain>/fold<i>/, data in datasets/gliner/cv_<domain>/fold<i>/); the dev/test split is the
     person one for every domain (--split-types person), so all domains share the same dev and test texts:
@@ -27,29 +29,28 @@ from pathlib import Path
 
 from src.utils.gliner_utils.gliner_eval import prf
 
-E45 = "experiments/project-45-at-2026-11-30-14-42-11c79f2d"
-E120 = "experiments/project-120-at-2026-11-30-13-35-72c5955f"
-VARIANTS = "src/processors/text_processor/schema_variants"
+from src.utils.gliner_utils.paths import DESCRIPTIONS, GOLD_CLEAN, GOLD_RAW, UNLABELLED
+
+DESC = lambda name: str(DESCRIPTIONS / f"{name}.json")
 # per domain: the types learned and scored, the descriptions, and the names per model (the best zero-shot choices)
 DOMAINS = {
     # batch: per step (effective batch 16 through gradient accumulation); fractions: the learning curve
-    "person": {"types": ["person", "honorific_title", "occupation", "corporate_position"], "desc": "person_conv",
+    "person": {"types": ["person", "honorific_title", "occupation", "corporate_position"], "desc": "person",
                "names": {"v2": "snake", "v25": "french"}, "batch": 2, "fractions": [0.25, 0.5, 0.75]},
-    "location": {"types": ["country", "city", "street_address"], "desc": "location_conv",
+    "location": {"types": ["country", "city", "street_address"], "desc": "location",
                  "names": {"v2": "spaced", "v25": "spaced"}, "batch": 8, "fractions": []},
     "organisation": {"types": ["organization_name", "corporate_body", "legal_structure", "office_type"],
-                     "desc": "org_conv", "names": {"v2": "snake", "v25": "french"}, "batch": 8,
+                     "desc": "organisation", "names": {"v2": "snake", "v25": "french"}, "batch": 8,
                      "fractions": [0.25, 0.5]},
-    "legal": {"types": ["legal_act", "deed_number", "archive_reference"], "desc": "legal_conv",
+    "legal": {"types": ["legal_act", "deed_number", "archive_reference"], "desc": "legal",
               "names": {"v2": "spaced", "v25": "french"}, "batch": 8, "fractions": [0.25, 0.5]},
-    "date": {"types": ["date", "time_period"], "desc": "date_conv", "names": {"v2": "snake", "v25": "french"},
+    "date": {"types": ["date", "time_period"], "desc": "date", "names": {"v2": "snake", "v25": "french"},
              "batch": 8, "fractions": [0.25, 0.5]},
     # securities is learned as 4 tags (finer types derived by rule, see conventions.derive_securities)
-    "securities": {"types": ["quantity", "security", "amount", "capital_category"], "desc": "securities_conv",
+    "securities": {"types": ["quantity", "security", "amount", "capital_category"], "desc": "securities",
                    "names": {"v2": "snake", "v25": "french"}, "batch": 8, "fractions": [0.25, 0.5]},
 }
 BASES = {"v2": "fastino/gliner2-multi-v1", "v25": "fastino/gliner2.5-multi-v1"}
-UNLABELLED = "experiments/20261130_145300"
 # model selection (from 2026-12-02, after the organisation CV): 20% of the training tasks for validation (12 instead
 # of 6 texts), the best epoch by validation F1 instead of loss (noisy on few mentions, and not following extraction
 # quality), and no early stop before epoch 3. The person and location CVs ran with loss, 10% and no minimum.
@@ -67,8 +68,8 @@ def fold_steps(domain: str, i: int, k: int, fractions: list[float], dry: bool) -
     types, desc = conf["types"], conf["desc"]
     data, out = Path(f"datasets/gliner/cv_{domain}/fold{i}"), Path(f"output/cv_{domain}/fold{i}")
     adapters = Path(f"model/gliner/adapters/cv_{domain}/fold{i}")
-    sources = ["--source", f"{E45}.clean.json", f"{E45}.json", "person", "--source", f"{E120}.clean.json",
-               f"{E120}.json", "all", "--types", *types, "--folds", str(k), "--fold", str(i),
+    sources = ["--source", str(GOLD_CLEAN["project45"]), str(GOLD_RAW["project45"]), "person",
+               "--source", str(GOLD_CLEAN["project120"]), str(GOLD_RAW["project120"]), "all", "--types", *types, "--folds", str(k), "--fold", str(i),
                "--val-fraction", SELECTION["val_fraction"]]
 
     def trainset(name: str, *extra: str) -> Path:
@@ -89,7 +90,7 @@ def fold_steps(domain: str, i: int, k: int, fractions: list[float], dry: bool) -
         if not (target / "final").exists():  # final is written only when training ended (best is saved early)
             sh(["src.utils.gliner_utils.gliner_train", "--model", BASES[model], "--types", *types, "--single",
                 "--data-dir", str(folder), "--val-file", str(folder / "val.json"), "--batch-size", str(conf["batch"]),
-                "--desc", desc, "--desc-file", f"{VARIANTS}/{desc}.json", "--names", conf["names"][model],
+                "--desc", desc, "--desc-file", DESC(desc), "--names", conf["names"][model],
                 "--select", SELECTION["select"], "--min-epochs", SELECTION["min_epochs"], "--out", str(target)], dry)
         return target
 
@@ -100,17 +101,17 @@ def fold_steps(domain: str, i: int, k: int, fractions: list[float], dry: bool) -
     runs["v2_aug"] = train("v2", "aug", augment(gold, "aug"))
     silver_file = data / "silver_labels.json"
     if not silver_file.exists():
-        sh(["src.utils.gliner_utils.gliner_silver", UNLABELLED, "--adapter", f"v2s{i}={runs['v2_gold']}",
-            "--adapter", f"v25s{i}={runs['v25_gold']}", "--desc-file", f"{VARIANTS}/{desc}.json",
+        sh(["src.utils.gliner_utils.gliner_silver", str(UNLABELLED), "--adapter", f"v2s{i}={runs['v2_gold']}",
+            "--adapter", f"v25s{i}={runs['v25_gold']}", "--desc-file", DESC(desc),
             "--types", *types, "--out", str(silver_file), "--cache", str(out / "silver_cache")], dry)
     silver = trainset("silver", "--add", str(silver_file))
     runs["v2_silver"] = train("v2", "silver", silver)
     runs["v2_both"] = train("v2", "both", augment(silver, "both"))
 
     if not (out / "heldout_counts.json").exists():
-        cmd = ["src.utils.gliner_utils.gliner_compare", "--export", f"{E45}.clean.json", "--split-export",
-               f"{E45}.json", "--split-types", "person", "--types", *types, "--strip-titles", "--post-rules",
-               "--extra-schema", f"{VARIANTS}/{desc}.json", "--out", str(out), "--cache-from", f"output/cv_{domain}",
+        cmd = ["src.utils.gliner_utils.gliner_compare", "--export", str(GOLD_CLEAN["project45"]), "--split-export",
+               str(GOLD_RAW["project45"]), "--split-types", "person", "--types", *types, "--strip-titles", "--post-rules",
+               "--extra-schema", DESC(desc), "--out", str(out), "--cache-from", f"output/cv_{domain}",
                *(x for m in BASES for x in ("--config", f"{m}_zeroshot={m}|{desc}|{conf['names'][m]}|single"))]
         for name, path in runs.items():  # adapter keys per fold: the folds share one prediction cache
             model = "v25" if name.startswith("v25") else "v2"

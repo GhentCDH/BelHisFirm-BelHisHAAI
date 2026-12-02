@@ -1,7 +1,7 @@
 """ Model suggestions for missing gold annotations, for a human to accept or reject in Label Studio.
 
     uv run python -m src.utils.gliner_utils.gold_suggest --domain person \\
-        --export experiments/project-45-…clean.json --split-export experiments/project-45-….json
+        --export data/ner/gold/clean/project45.json --split-export data/ner/gold/raw/project45_2026-11-30.json
 
     Uses the cross-validation of gliner_cv: every dev text was predicted by the adapter of the fold that held it out
     (`f<i>_<config>` in output/cv_<domain>/cache), so no suggestion comes from a model trained on that text. A
@@ -20,6 +20,7 @@ from pathlib import Path
 
 from src.utils.gliner_utils.clean_export import acceptable
 from src.utils.gliner_utils.gliner_cv import DOMAINS
+from src.utils.gliner_utils.paths import same_file
 from src.utils.gliner_utils.gliner_schema_eval import (SCHEMA_PATH, Post, align, load_gold, load_labels, split,
                                                        split_scope)
 
@@ -49,7 +50,7 @@ def main(argv: list[str] | None = None) -> int:
     for i in range(args.folds):
         meta = json.loads(Path(f"model/gliner/adapters/cv_{args.domain}/fold{i}/{args.config}/train_config.json")
                           .read_text(encoding="utf-8"))["manifest"]
-        source = next(s for s in meta["sources"] if Path(s["split_export"]).name == args.split_export.name)
+        source = next(s for s in meta["sources"] if same_file(s["split_export"], args.split_export))
         held = set(source["eval_tasks"])
         needed = sorted(k for k, s in enumerate(dev) if s["task"] in held | set(source["val_tasks"]))
         subset = [dev[k] for k in needed]

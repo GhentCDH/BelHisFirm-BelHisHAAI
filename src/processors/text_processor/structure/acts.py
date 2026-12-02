@@ -447,18 +447,13 @@ def header_acts(header: str | None) -> list[str]:
     return [act for _, act in sorted(found)]
 
 
-def header_act(header: str | None) -> str | None:
-    acts = header_acts(header)
-    return acts[0] if acts else None
-
-
-def deed_record(text: str, secs: list[dict], header: str | None, act_number: str | None, persons: list[dict],
+def deed_record(text: str, secs: list[dict], header: str | None, deed_number: str | None, persons: list[dict],
                 company: dict) -> dict:
     """ The deed's own record (see the module docstring); `notary` is the id of the notary's person record;
         `consumed`: the text spans the record was read from (their NER entities are not leftovers). """
     deed_spans = [(s["start"], s["end"]) for s in secs if s["label"] == "deed"]
     a, b = deed_spans[0] if deed_spans else (0, len(text))
-    record = {"act_number": act_number, "header": header, "act_type": None, "secondary_acts": [], "form": None,
+    record = {"deed_number": deed_number, "header": header, "act_type": None, "secondary_acts": [], "form": None,
               "date": None, "place": None, "notary": None, "registration": None, "deposit": None, "cited_acts": [],
               "annexes": []}
     consumed: list[tuple[int, int]] = []

@@ -1,9 +1,9 @@
 """ Builds GLiNER LoRA training data from the dev halves of Label Studio exports, never from their test halves.
 
     uv run python -m src.utils.gliner_utils.gliner_trainset \\
-        --source experiments/project-45-…clean.json experiments/project-45-….json scope \\
-        --source experiments/project-120-…clean.json experiments/project-120-….json all \\
-        --domains person --out datasets/gliner/person_v1
+        --source data/ner/gold/clean/project45.json data/ner/gold/raw/project45_2026-11-30.json scope \\
+        --source data/ner/gold/clean/project120.json data/ner/gold/raw/project120_2026-11-30.json all \\
+        --domains person --out datasets/gliner/person
 
     Every --source is (export, split export, split types): the gold comes from the (cleaned) export, the dev/test split
     from the split export (the original), made exactly as in gliner_schema_eval (same loader, same seed, by task id):

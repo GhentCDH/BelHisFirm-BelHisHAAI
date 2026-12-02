@@ -1,4 +1,46 @@
-# Handoff: GLiNER zero-shot schema / configuration evaluation
+# GLiNER NER and deed structuring: notes
+
+## Current state (2026-12-02) — read this first; the sections below are the history, in order
+
+**Data and names** (one paths module: `src/utils/gliner_utils/paths.py`; its `LEGACY` map links the older names
+used in the history below — `experiments/project-45-at-…`, `*_conv.json`, `v2_person`, `<id>_NER.json` — to these)
+```
+data/ner/gold/raw/project{45,120}_2026-11-30.json   Label Studio exports as delivered
+data/ner/gold/clean/project{45,120}.json            after clean_export (conventions + reviewed additions)
+data/ner/gold/reviewed_additions.json               accepted gold_suggest additions
+data/ner/unlabelled/pages_2026-11-30/               silver-label source
+data/ner/test_deeds/<record_id>-<slug>/OCR.json     7 company deeds (94 106 189 241 243 577 608)
+schema_variants/descriptions/<domain>.json          descriptions per domain (fix_fr / fix_bilingual: zero-shot variants)
+model/gliner/adapters/gliner2-person-gold/          production person adapter (gliner25-person-gold: GLiNER2.5)
+model/gliner/adapters/cv_<domain>/fold<i>/<config>/ CV adapters; scores in output/cv_<domain>/summary.md
+output/structured/<batch>/<id>/<id>.ner.json, <id>.entities.json, <id>.actors.csv;  qa.csv, qa_flags.md
+output/logs/ (all logs, cv_blocks.log), output/archive/ (finished experiment outputs)
+```
+
+**CV status** (3 folds, held-out project-45 dev tasks, micro F1 ALL; best epoch by validation F1 from organisation on)
+
+| domain | zero-shot v2 | best adapter | status |
+|---|---|---|---|
+| person | 0.875 | v2_gold 0.912 | done |
+| location | 0.949 | v2_both 0.961 | done |
+| organisation | 0.785 | v25_gold 0.837 (v2_both 0.836) | done |
+| legal | 0.621 | v2_gold 0.682 (folds 0–1) | fold 2 to run |
+| date, securities | — | — | to run (3 folds each) |
+
+GPU only in windows the user approves; one block per fold:
+`setsid nohup src/utils/gliner_utils/run_cv_block.sh <domain> <fold> >/dev/null 2>&1 &`.
+
+**Structuring pipeline**: `src/processors/text_processor/structure/README.md` (run a batch, output files, roles,
+QA, regression). Rules general only (production: 1M+ deeds); every rule change goes through `regression.py`.
+
+**Open items**: legal fold 2, date and securities CV; swap the CV winners into `structure/domains.json`; LoRA for
+the domains where an adapter beats zero-shot clearly; review spans of the gold (project-45).
+
+---
+
+# History
+
+## Handoff: GLiNER zero-shot schema / configuration evaluation
 
 Written 2026-11-30 so work can continue on another machine (the Claude Code chat does not travel).
 
@@ -429,7 +471,7 @@ persons.csv / companies.csv; input = OCR paragraph folders (page folders now, de
   attached; representation correct for all 6 represented persons. Known limits: `veuve Choisy` = Mme Eyckholt (widow
   alias) not merged; unmarked `Charles Delcourt` left apart when both `père` and `fils` exist.
 
-## Next steps
+## Next steps (2026-12-01, superseded by Current state)
 1. Run the CV above; keep the best data mix; train it once on all dev data; report the test halves once (caveat).
 2. Fix the review spans by hand (111 project-45, 3 project-120); pre-annotate the new paragraphs in Label Studio
    with GLiNER2 + LoRA, starting with the ones the two adapters disagree on (the strongest data lever).

@@ -17,8 +17,10 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-DEEDS = Path("experiments/company_deeds")
-GOLD = Path("experiments/project-45-at-2026-11-30-14-42-11c79f2d.clean.json")
+from src.utils.gliner_utils.paths import GOLD_CLEAN, TEST_DEEDS
+
+DEEDS = TEST_DEEDS
+GOLD = GOLD_CLEAN["project45"]
 OUT = Path("output/structured/company_deeds")
 GOLD_OUT = Path("output/structured/regression_gold")
 BASELINE = Path("output/structured/regression_baseline.json")
@@ -38,7 +40,7 @@ def metrics() -> dict:
     import csv
     for row in csv.DictReader(open(OUT / "qa.csv", encoding="utf-8")):
         qa[row["file_id"]] = {k[6:]: int(v) for k, v in row.items() if k.startswith("flag: ") and v}
-    for f in sorted(OUT.glob("*/*_NER.json")):
+    for f in sorted(OUT.glob("*/*.ner.json")):
         r = json.loads(f.read_text(encoding="utf-8"))
         d, c, actors = r.get("deed", {}), r.get("company", {}), r.get("actors", [])
         roles = Counter(x for a in actors for x in a.get("roles", []))
@@ -51,7 +53,7 @@ def metrics() -> dict:
             "securities": len(c.get("securities", [])), "actors": len(actors), "roles": dict(sorted(roles.items())),
             "qa": qa.get(r["file"]["file_id"], {})}
     roles, totals = Counter(), Counter()
-    for f in GOLD_OUT.glob("*/*_NER.json"):
+    for f in GOLD_OUT.glob("*/*.ner.json"):
         r = json.loads(f.read_text(encoding="utf-8"))
         totals["tasks"] += 1
         d = r.get("deed", {})

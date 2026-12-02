@@ -1,12 +1,12 @@
 """ Scores fixed GLiNER configurations side by side, zero-shot and with LoRA adapters (gliner_train), without a search.
 
     uv run python -m src.utils.gliner_utils.gliner_compare \\
-        --export experiments/project-45-…clean.json --split-export experiments/project-45-….json \\
+        --export data/ner/gold/clean/project45.json --split-export data/ner/gold/raw/project45_2026-11-30.json \\
         --types person honorific_title occupation corporate_position --strip-titles \\
         --extra-schema src/processors/text_processor/schema_variants/fix_fr.json \\
-        --adapter v2_person=model/gliner/adapters/v2_person/person \\
+        --adapter v2_person=model/gliner/adapters/gliner2-person-gold/person \\
         --config v2=v2|fix_fr|snake|single --config v2_lora=v2_person|fix_fr|snake|domain \\
-        --check-export experiments/project-120-…clean.json --check-split-export experiments/project-120-….json \\
+        --check-export data/ner/gold/clean/project120.json --check-split-export data/ner/gold/raw/project120_2026-11-30.json \\
         --out output/gliner_compare_person [--final]
 
     The dev/test split is the one of gliner_schema_eval (made on --split-export over --types, by task id). The global
@@ -27,6 +27,7 @@ from pathlib import Path
 from src.utils.gliner_utils.blocks import load_labels
 from src.utils.gliner_utils.conventions import MERGE
 from src.utils.gliner_utils.gliner_eval import bootstrap, score
+from src.utils.gliner_utils.paths import same_file
 from src.utils.gliner_utils.gliner_schema_eval import (ADAPTERS, MODELS, SCHEMA_PATH, Post, best_global,
                                                        align, global_thresholds, load_gold, per_type_table, predicted, split_scope,
                                                        run_config, split)
@@ -104,7 +105,7 @@ def main(argv: list[str] | None = None) -> int:
     val_ids, eval_ids = set(), set()
     for meta in trained.values():
         for source in (meta.get("manifest") or {}).get("sources", []):
-            if Path(source["split_export"]).name == args.split_export.name:
+            if same_file(source["split_export"], args.split_export):
                 val_ids |= set(source["val_tasks"])
                 eval_ids |= set(source.get("eval_tasks", []))
     val_idx = [i for i, s in enumerate(dev) if s["task"] in val_ids] or list(range(len(dev)))

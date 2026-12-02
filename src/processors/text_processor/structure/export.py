@@ -1,4 +1,4 @@
-""" Deed records out: per deed a folder `<out>/<file_id>/` with `<file_id>_NER.json` and `<file_id>.csv`, and Label Studio
+""" Deed records out: per deed a folder `<out>/<file_id>/` with `<file_id>.ner.json`, `<file_id>.entities.json` and `<file_id>.actors.csv`, and Label Studio
     tasks with the entities and the linker's links pre-filled as relations (the hand-checked evaluation set).
 
     JSON (empty fields left out), top-down:
@@ -107,7 +107,7 @@ def occurrences(deed, linked: dict) -> dict[int, list[dict]]:
 def raw_json(deed, linked: dict, entities_file: str | None = None) -> dict:
     """ The internal record (offsets and full evidence everywhere); deed_json makes the readable layout of it. """
     header = deed.text[deed.header[0]:deed.header[1]] if deed.header else None
-    record = acts.deed_record(deed.text, linked.get("sections", []), header, deed.act_number, linked["persons"],
+    record = acts.deed_record(deed.text, linked.get("sections", []), header, deed.deed_number, linked["persons"],
                               linked["company"])
     persons = {p["id"]: p for p in linked["persons"]}
 
@@ -174,7 +174,7 @@ def raw_json(deed, linked: dict, entities_file: str | None = None) -> dict:
     occ = occurrences(deed, linked)
     actors = [{**{k: evidence(deed, v) for k, v in r.items() if k != "mentions"}, "mentions": occ.get(r["id"], [])}
               for r in linked["persons"]]
-    return {"deed_id": deed.id, "deed": record, "company": company, "actors": actors,
+    return {"file_id": deed.id, "deed": record, "company": company, "actors": actors,
             "statutes": {label: sorted(items.values(), key=lambda x: -x["count"]) for label, items in statutes.items()},
             "inventory": {label: sorted(items.values(), key=lambda x: -x["count"]) for label, items in inventory.items()},
             "review": review, "consumed": consumed}
@@ -255,7 +255,7 @@ def layout(deed, linked: dict, entities_file: str | None = None) -> dict:
     pub = d.get("publication") or {}
     _, pub_text = parse_date(pub.get("text", ""))
     deed_part = {
-        "deed_number": d.get("act_number"), "title": d.get("title"),
+        "deed_number": d.get("deed_number"), "title": d.get("title"),
         "publication": {"date": date(pub.get("date"), pub_text), "moniteur_pages": pub.get("pages"),
                         "text": pub.get("text")},
         "act": {"type": d.get("act_type"), "secondary": d.get("secondary_acts")},
@@ -286,7 +286,7 @@ def layout(deed, linked: dict, entities_file: str | None = None) -> dict:
     own_roles = [r for a in raw["actors"] if a["id"] in itself for r in a.get("roles", []) if r != "mentioned"]
     company_part = {"role": COMPANY_ROLE.get(d.get("act_type"), "company"),
                     "roles": list(dict.fromkeys(own_roles)),  # the company acting in its own deed (party, …)
-                    **{k: ev(v) for k, v in company.items() if k != "header_city"},
+                    **{k: ev(v) for k, v in company.items()},
                     "securities": [{**x, "allocation": [{**al, "to": [ref(i) for i in al["to"]] if isinstance(al["to"], list)
                                                           else al["to"]} for al in x.get("allocation", [])]}
                                    for x in d.get("securities", [])]}
@@ -321,16 +321,13 @@ def layout(deed, linked: dict, entities_file: str | None = None) -> dict:
              "possible_persons": [ref(i) for i in o.get("possible_persons", [])]} for o in a.get("mentions", [])]
         actors.append(actor)
 
-    out = {"file": {"file_id": raw["deed_id"], "ocr_file": d.get("source"), "entities_file": d.get("entities_file"),
+    out = {"file": {"file_id": raw["file_id"], "ocr_file": d.get("source"), "entities_file": d.get("entities_file"),
                     "pages": d.get("pages"), "scans": d.get("scans")},
            "deed": deed_part, "company": company_part, "actors": actors, "cited_acts": cited, "annexes": annexes,
            "statutes": raw["statutes"], "inventory": raw["inventory"], "review": ev(raw["review"])}
     out["elements"] = dict(sorted(elements.items()))
     out["processing"] = {"sections": d.get("sections"), "warnings": d.get("warnings"), "consumed": raw["consumed"]}
     return prune(out)
-
-
-EVIDENCE_KEYS = {"start", "end", "confidence", "element", "label"}
 
 
 def to_record(full: dict) -> dict:
@@ -455,7 +452,7 @@ def to_evidence(full: dict, deed, entities: list[dict]) -> dict:
 
 
 def build(deed, linked: dict, entities: list[dict], entities_file: str | None = None) -> tuple[dict, dict]:
-    """ (database record for <id>_NER.json, evidence for <id>.entities.json). """
+    """ (database record for <id>.ner.json, evidence for <id>.entities.json). """
     full = layout(deed, linked, entities_file)
     return to_record(full), to_evidence(full, deed, entities)
 
@@ -463,31 +460,6 @@ def build(deed, linked: dict, entities: list[dict], entities_file: str | None = 
 def deed_json(deed, linked: dict, entities_file: str | None = None) -> dict:
     """ The database record only (gold mode: no entities file). """
     return to_record(layout(deed, linked, entities_file))
-
-
-def registration_text(reg: dict | None) -> str:
-    reg = reg or {}
-    receveur = (reg.get("receveur") or {}).get("name")
-    return ", ".join(x for x in (reg.get("place"), (reg.get("date") or {}).get("iso"), reg.get("reference"),
-                                 f"receveur {receveur}" if receveur else None) if x)
-
-
-def cited_text(c: dict) -> str:
-    """ `constitution 1878-12-20, private; registered Bruxelles (Centre), 1878-12-21, volume 192, …, receveur Gombert` """
-    head = ", ".join(x for x in (f"{c['act']} {(c.get('date') or {}).get('iso', '')}".strip(),
-                                 "private" if c.get("private") else None,
-                                 f"Me {c['notary']}" if c.get("notary") else None) if x)
-    reg = registration_text(c.get("registration"))
-    return head + (f"; registered {reg}" if reg else "")
-
-
-def annex_text(x: dict) -> str:
-    """ `procuration 1880-02-20 Gand, Me Van Oudenhove: Josse Hooreman -> Auguste Hooreman` """
-    head = " ".join(v for v in (x.get("type"), (x.get("date") or {}).get("iso"), x.get("place")) if v)
-    notary = (x.get("notary") or {}).get("name")
-    mand = " & ".join(m["name"] for m in x.get("mandataries", []))
-    who = " -> ".join(v for v in ((x.get("grantor") or {}).get("name"), mand) if v)
-    return head + (f", Me {notary}" if notary else "") + (f": {who}" if who else "")
 
 
 def deed_row(d: dict) -> dict:
@@ -522,14 +494,14 @@ def actor_rows(d: dict) -> list[dict]:
 
 
 def write(out: Path, deeds_json: list[dict]) -> None:
-    """ `<out>/<file_id>/<file_id>_NER.json` and `<file_id>.csv` per deed. """
+    """ `<out>/<file_id>/<file_id>.ner.json`, `.entities.json` and `.actors.csv` per deed. """
     for d in deeds_json:
         file_id = d["file"]["file_id"]
         folder = out / file_id
         folder.mkdir(parents=True, exist_ok=True)
-        (folder / f"{file_id}_NER.json").write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
+        (folder / f"{file_id}.ner.json").write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
         deed = deed_row(d)
-        with open(folder / f"{file_id}.csv", "w", newline="", encoding="utf-8") as f:
+        with open(folder / f"{file_id}.actors.csv", "w", newline="", encoding="utf-8") as f:
             w = csv.DictWriter(f, DEED_COLUMNS + ACTOR_COLUMNS)
             w.writeheader()
             for row in actor_rows(d):

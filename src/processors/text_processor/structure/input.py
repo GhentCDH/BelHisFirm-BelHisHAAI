@@ -27,7 +27,7 @@ class Deed:
     text: str = ""
     pieces: list = field(default_factory=list)  # {start, end, page, scan_index, element, layout, bbox}
     header: tuple[int, int] | None = None  # offsets of the act header (the record's title element)
-    act_number: str | None = None
+    deed_number: str | None = None
     title: str | None = None
     source_file: str | None = None
     publication: dict = field(default_factory=dict)  # {text, date, pages}
@@ -91,7 +91,7 @@ def load(path: Path) -> Deed:
     data = json.loads(Path(path).read_text(encoding="utf-8"))
     record = data.get("record", {})
     deed = Deed(id=str(record.get("record_id") or Path(path).stem.replace("_OCR", "")),
-                act_number=(str(record.get("internal_record_number") or "").strip(" .") or None),
+                deed_number=(str(record.get("internal_record_number") or "").strip(" .") or None),
                 title=record.get("record_title"),
                 source_file=f"{Path(path).parent.name}/{Path(path).name}" if Path(path).name == "OCR.json" else Path(path).name)
     headers, numbers = [], []
@@ -117,8 +117,8 @@ def load(path: Path) -> Deed:
                 continue
             deed.add(dehyphenate(text), page=page.get("page"), scan_index=page.get("scan_index"), element=e.get("id"),
                      layout=e.get("label"), bbox=e.get("bbox"))
-            if deed.header is None and len(deed.pieces) == 1 and deed.act_number and \
-                    re.match(rf"\s*{re.escape(deed.act_number)}\s*\.", text):
+            if deed.header is None and len(deed.pieces) == 1 and deed.deed_number and \
+                    re.match(rf"\s*{re.escape(deed.deed_number)}\s*\.", text):
                 deed.header = (deed.pieces[0]["start"], deed.pieces[0]["end"])
         for gap in layout_gaps(page):
             deed.warnings.append(f"possible missing text on page {gap['page']} ({gap['column']} column) between "

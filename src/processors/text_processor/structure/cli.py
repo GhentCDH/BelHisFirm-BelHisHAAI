@@ -1,12 +1,12 @@
 """ Structured records from deeds: OCR JSON per deed -> GLiNER (or gold entities) -> linker -> per deed
-    <out>/<record_id>/<record_id>_NER.json (the database record: values only) + <record_id>.csv (one row per actor) +
+    <out>/<record_id>/<record_id>.ner.json (the database record: values only) + <record_id>.actors.csv (one row per actor) +
     <record_id>.entities.json (all evidence: every entity with offsets, confidence, page element / bbox and where it
     went in the record, the passages of the fields read by pattern, the sections).
 
-    uv run python -m src.processors.text_processor.structure.cli ocr <*_OCR.json files or folders holding them> \\
+    uv run python -m src.processors.text_processor.structure.cli ocr <OCR JSON files or folders holding them> \\
         --out output/structured/company_deeds [--config domains.json] [--reuse-entities] [--labelstudio]
-    uv run python -m src.processors.text_processor.structure.cli gold experiments/project-45-…clean.json \\
-        --out output/structured/gold45 [--labelstudio] [--limit 50]
+    uv run python -m src.processors.text_processor.structure.cli gold data/ner/gold/clean/project45.json \\
+        --out output/structured/gold_project45 [--labelstudio] [--limit 50]
 
     `ocr` runs the domains' models (GPU); `gold` uses the latest annotation of a Label Studio export as the entities
     (no model: measures the linker alone). --labelstudio also writes labelstudio_tasks.json with the links as
@@ -66,7 +66,7 @@ def main(argv: list[str] | None = None) -> int:
             # <id>.entities.json: all evidence — every entity with offsets, confidence, element and where it went
             cache(deed).write_text(json.dumps(evidence, ensure_ascii=False, indent=1), encoding="utf-8")
             if args.labelstudio:
-                tasks.append(export.labelstudio_task(deed.text, ents, linked, {"deed_id": deed.id}))
+                tasks.append(export.labelstudio_task(deed.text, ents, linked, {"file_id": deed.id}))
     else:
         for task in json.loads(args.export.read_text(encoding="utf-8"))[:args.limit]:
             done = [a for a in task.get("annotations", []) if not a.get("was_cancelled") and a.get("result")]
@@ -93,7 +93,7 @@ def main(argv: list[str] | None = None) -> int:
         (args.out / "labelstudio_tasks.json").write_text(json.dumps(tasks, ensure_ascii=False, indent=1), encoding="utf-8")
     parties = sum(len(r.get("actors", [])) for r in records)
     mentions = sum(len(a.get("variants", [])) for r in records for a in r.get("actors", []))
-    print(f"{len(records)} deeds, {parties} persons/firms ({mentions} name variants) -> {args.out}/<id>/<id>_NER.json + .csv"
+    print(f"{len(records)} deeds, {parties} persons/firms ({mentions} name variants) -> {args.out}/<id>/<id>.ner.json + .actors.csv"
           + (" and labelstudio_tasks.json" if tasks else ""))
     return 0
 
