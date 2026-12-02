@@ -17,7 +17,8 @@ from logging import getLogger
 from openai import OpenAI
 from openai.types.shared_params import ResponseFormatJSONSchema
 
-from .prompt import CLASSIFY_PROMPT, GENERIC_PROMPT, GRID_PROMPT, SHAREHOLDER_PROMPT, USER_PROMPT_CLASSIFY, USER_PROMPT_FROM_TEXT
+from .prompt import (CLASSIFY_PROMPT, GENERIC_PROMPT, GRID_PROMPT, SHAREHOLDER_PROMPT, USER_PROMPT_CLASSIFY,
+                     USER_PROMPT_FROM_TEXT, USER_PROMPT_FROM_TEXT_AND_GRID)
 from .schema import GENERIC_TABLE_SCHEMA, SHAREHOLDER_REGISTER_SCHEMA, TABLE_KIND_SCHEMA
 
 # Output tokens for one table. The JSON is asked compactly (one line), still a full-page grid of ~80 rows needs
@@ -29,10 +30,19 @@ _MAX_TOKENS = 24000
 _MAX_CONTEXT = 32000
 _CHARS_PER_TOKEN = 3  # rough estimate of the prompt's length in tokens, on the safe side for French text
 # Output tokens per character of OCR text: the longest valid answers need ~3.2 (a land register's 1,594 characters
-# took 5,099 tokens). The limit is that times 4 plus 2,000, so a model stuck writing whitespace (the constrained
-# decoding allows it) stops after a few thousand tokens instead of minutes later at _MAX_TOKENS
+# took 5,099 tokens; on the 1880 run the 95th percentile was 2.4 for registers, 1.8 for other tables, none over the
+# limit). The limit is that times 4 plus 2,000, so a model stuck in a loop stops after a few thousand tokens instead of
+# minutes later at _MAX_TOKENS
 _TOKENS_PER_CHAR = 4
-_RETRIES = 1  # an invalid answer is asked once more: the same table usually goes through the second time
+# An invalid answer is asked once more, differently, as the same question at temperature 0 gets the same answer: without
+# the grid read when it had one (on the 1880 run a shareholder register only got stuck with the grid in the prompt,
+# at any temperature, and went through without it), else at _RETRY_TEMPERATURE
+_RETRIES = 1
+_RETRY_TEMPERATURE = 0.3
+# Whitespace characters in a row after which an answer counts as stuck. A compact answer has none between its tokens,
+# a pretty-printed one a few dozen at most per line. The vLLM server can forbid that whitespace altogether, the surer
+# fix (vLLM 0.28 takes it only at start-up, not per request): vllm serve ... --structured-outputs-config.disable_any_whitespace true
+_WHITESPACE_RUN = 200
 _CLASSIFY_CHARS = 3000  # the start of a table the classification call sees
 
 
@@ -60,27 +70,57 @@ def make_client(base_url: str) -> OpenAI:
 
 
 def _ask(client: OpenAI, model: str, system: str, user: str, schema: dict[str, Any], schema_name: str,
-         max_tokens: int, source_name: str) -> tuple[dict[str, Any], str]:
-    """ One schema-constrained call: the parsed JSON object and the timing suffix for the log. """
+         max_tokens: int, source_name: str, temperature: float = 0.0) -> tuple[dict[str, Any], str]:
+    """ One schema-constrained call: the parsed JSON object and the timing suffix for the log.
+
+        The answer is streamed so a model stuck writing whitespace is stopped at once: the constrained decoding lets
+        it put any amount of spaces and newlines between the JSON's tokens, and on the 1880 run it wrote nothing else
+        until max_tokens (minutes of server time for a failure). Stopping the stream ends the request on the server.
+        vLLM 0.28 only forbids that whitespace server-wide, see _WHITESPACE_RUN. """
 
     start = time.monotonic()
-    response = client.chat.completions.create(
+    stream = client.chat.completions.create(
         model=model,
-        temperature=0.0,
+        temperature=temperature,
         max_tokens=max_tokens,
         response_format=ResponseFormatJSONSchema(
             type="json_schema",
             json_schema={"name": schema_name, "schema": schema, "strict": True},
         ),
         messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
+        stream=True,
+        stream_options={"include_usage": True},
     )
+    parts: list[str] = []
+    finish_reason, usage, blank = None, None, 0
+    try:
+        for chunk in stream:
+            usage = chunk.usage or usage
+            if not chunk.choices:
+                continue
+            delta = chunk.choices[0].delta.content or ""
+            finish_reason = chunk.choices[0].finish_reason or finish_reason
+            if not delta:
+                continue
+            parts.append(delta)
+            blank = blank + len(delta) if delta.isspace() else len(delta) - len(delta.rstrip())
+            if blank >= _WHITESPACE_RUN:
+                raise TranscriptionError(
+                    f"The model got stuck writing whitespace for {source_name} ({blank} characters in a row), "
+                    f"stopped", raw_content="".join(parts))
+    finally:
+        stream.close()
     elapsed = time.monotonic() - start
 
-    content = response.choices[0].message.content
+    content = "".join(parts)
     if not content:
         raise TranscriptionError(f"Empty response from model for {source_name}")
+    if finish_reason == "length":
+        raise TranscriptionError(
+            f"The model's answer for {source_name} was cut off at the limit of {max_tokens} tokens: a valid answer "
+            f"takes far fewer, so it was most likely repeating itself (see the raw output)", raw_content=content)
     try:
-        return json.loads(content), _timing_suffix(elapsed, response.usage)
+        return json.loads(content), _timing_suffix(elapsed, usage)
     except json.JSONDecodeError as e:
         raise TranscriptionError(f"Invalid JSON from model for {source_name}: {e}", raw_content=content) from e
 
@@ -96,15 +136,18 @@ def classify_transcription(client: OpenAI, model: str, ocr_text: str, title: str
 
 
 def structure_transcription(client: OpenAI, model: str, ocr_text: str, source_name: str,
-                            kind: str = "financial_statement") -> dict[str, Any]:
+                            kind: str = "financial_statement", grid_text: str | None = None) -> dict[str, Any]:
     """Structure an already-OCR'd table transcription (plain text, from GLMOCREngine) into JSON via schema-
     constrained decoding, with the prompt and schema of its KIND (one of TABLE_KINDS, see routing.py): a shareholder
     register gets SHAREHOLDER_PROMPT and only the register schema, a financial statement GENERIC_PROMPT and any
     other table GRID_PROMPT, both with only the generic table schema. The model never sees the image, only the already-OCR'd text.
+    With GRID_TEXT (the table's grid read as text, one row per line, cells separated by " | ", see grid_read.py) it
+    gets those cells as well, to put every value of the plain text in its row and column.
 
     The answer is wrapped in the stored TABLE_SCHEMA shape ({"is_shareholder_register", "shareholder_register",
     "generic_table"}), so the later sub-stages read it as before. The result carries an extra "plain_text" key (the
-    raw ocr_text passed in) so the original OCR transcription is kept alongside the structured JSON.
+    raw ocr_text passed in) so the original OCR transcription is kept alongside the structured JSON, and "grid_used":
+    whether the answer came with GRID_TEXT in the prompt (the retry leaves it out, see _RETRIES).
 
     source_name is used only for logging/error messages.
     """
@@ -113,21 +156,26 @@ def structure_transcription(client: OpenAI, model: str, ocr_text: str, source_na
         system, schema = SHAREHOLDER_PROMPT, SHAREHOLDER_REGISTER_SCHEMA
     else:
         system, schema = (GENERIC_PROMPT if kind == "financial_statement" else GRID_PROMPT), GENERIC_TABLE_SCHEMA
-    user = USER_PROMPT_FROM_TEXT.format(text=ocr_text)
-    max_tokens = min(_MAX_TOKENS, _MAX_CONTEXT - (len(system) + len(user)) // _CHARS_PER_TOKEN - 500,
-                     _TOKENS_PER_CHAR * len(ocr_text) + 2000)
     for attempt in range(_RETRIES + 1):
+        with_grid = bool(grid_text) and not attempt  # the retry leaves the grid read out, see _RETRIES
+        temperature = _RETRY_TEMPERATURE if attempt and not grid_text else 0.0
+        user = (USER_PROMPT_FROM_TEXT_AND_GRID.format(text=ocr_text, grid=grid_text) if with_grid
+                else USER_PROMPT_FROM_TEXT.format(text=ocr_text))
+        max_tokens = min(_MAX_TOKENS, _MAX_CONTEXT - (len(system) + len(user)) // _CHARS_PER_TOKEN - 500,
+                         _TOKENS_PER_CHAR * len(ocr_text) + 2000)
         try:
-            part, timing = _ask(client, model, system, user, schema, "table", max_tokens, source_name)
+            part, timing = _ask(client, model, system, user, schema, "table", max_tokens, source_name, temperature)
             break
         except TranscriptionError as e:
             if attempt == _RETRIES:
                 raise
-            logger.warning(f"{source_name}: {e} - asking once more")
-    logger.info(f"{source_name}: model answered ({kind}, {timing})")
+            logger.warning(f"{source_name}: {e} - asking once more"
+                           + (", without the grid read" if grid_text else f", at temperature {_RETRY_TEMPERATURE}"))
+    logger.info(f"{source_name}: model answered ({kind}, {timing}" + (", grid read left out" if grid_text and not with_grid else "") + ")")
     return {
         "is_shareholder_register": register,
         "shareholder_register": part if register else None,
         "generic_table": None if register else part,
         "plain_text": ocr_text,
+        "grid_used": with_grid,
     }

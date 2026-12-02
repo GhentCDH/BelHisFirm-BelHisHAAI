@@ -36,3 +36,6 @@ class TableConfig:
     glm_checkpoint: str | None = None   # fine-tuned GLM-OCR checkpoint for headers, body OCR and tables, None = the base model
     structuring_concurrency: int = 8    # structuring calls in flight against the vLLM server at once
     focus_shareholders: bool = False    # only keep an image copy next to the JSON of shareholder registers
+    # Also read every table crop with GLM-OCR's "Table Recognition:" (HTML cells, see pipeline/tables/grid_read.py):
+    # the structuring then gets the cells next to the plain text, to put every value in its row and column
+    grid_read: bool = True

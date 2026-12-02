@@ -430,4 +430,19 @@ USER_PROMPT_FROM_TEXT = (
     "without indentation or line breaks.\n\n{text}"
 )
 
+# The same, with the table's grid read next to the plain transcription (see pipeline/tables/grid_read.py): the
+# fine-tuned GLM-OCR puts values in their rows and columns well, the plain read has the text more exactly
+USER_PROMPT_FROM_TEXT_AND_GRID = (
+    "Structure the following table into the JSON schema you were given, matching every field. You get two reads "
+    "of the same printed table:\n"
+    "1. OCR TEXT: the transcription as printed. Take every word and number from it exactly as written - do not "
+    "re-read or second-guess it.\n"
+    "2. CELLS: the same table read cell by cell, one printed row per line, cells separated by \" | \", empty cells "
+    "kept. Use it to tell which values belong to the same row and in which column each value stands (which amount "
+    "is a subtotal, which column a count or an amount is in). Where its words or numbers differ from the OCR text, "
+    "the OCR text is right.\n"
+    "Return only the JSON object, written compactly on a single line, without indentation or line breaks.\n\n"
+    "OCR TEXT:\n{text}\n\nCELLS:\n{grid}"
+)
+
 USER_PROMPT_CLASSIFY = "Title printed above the table: {title}\n\nOCR text of the table:\n\n{text}"

@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Table annotator</title>
+<style>
+  :root {
+    --bg: #1e1e1c; --panel: #262624; --line: #3a3a37; --text: #ecebe6; --muted: #9c9a92;
+    --accent: #6ea8fe; --ok: #6bc48a; --warn: #e0b050; --bad: #e46b6b; --cell: #2e2e2b; --focus: #34405a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  button { font: inherit; color: var(--text); background: var(--cell); border: 1px solid var(--line);
+    border-radius: 5px; padding: 3px 9px; cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  button.primary { background: #2f4f86; border-color: #3f66aa; }
+  button.small { padding: 0 5px; font-size: 12px; line-height: 18px; color: var(--muted); }
+  button.small:hover { color: var(--text); }
+  select, input[type=number] { font: inherit; color: var(--text); background: var(--cell); border: 1px solid var(--line); border-radius: 5px; padding: 3px 6px; }
+
+  header { display: flex; gap: 8px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--line);
+    background: var(--panel); flex-wrap: wrap; height: auto; }
+  header .file { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 40vw; }
+  header .spacer { flex: 1; }
+  #status { font-size: 12px; color: var(--muted); min-width: 90px; text-align: right; }
+  #status.dirty { color: var(--warn); } #status.saved { color: var(--ok); } #status.error { color: var(--bad); }
+
+  main { display: flex; height: calc(100vh - var(--header-h, 50px)); }
+  #left { position: relative; flex: 0 0 var(--split, 50%); display: flex; flex-direction: column; border-right: 1px solid var(--line); min-width: 200px; }
+  #imgbar { display: flex; gap: 6px; align-items: center; padding: 6px 10px; border-bottom: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+  #imgwrap { flex: 1; overflow: auto; position: relative; background: #111; }
+  #imgbox { position: relative; display: inline-block; }
+  #img { display: block; user-select: none; }
+  #band { position: absolute; left: 0; right: 0; background: rgba(110,168,254,.18); border-top: 2px solid rgba(110,168,254,.8);
+    border-bottom: 2px solid rgba(110,168,254,.8); pointer-events: none; display: none; }
+  #divider { width: 6px; cursor: col-resize; background: transparent; flex: 0 0 6px; }
+  #divider:hover { background: var(--line); }
+
+  #right { flex: 1; overflow: auto; padding: 10px 14px 40px; min-width: 300px; }
+  #notes { white-space: pre-wrap; font-size: 12px; background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--warn);
+    border-radius: 6px; padding: 6px 10px; margin-bottom: 10px; color: var(--muted); }
+  #notes.ok { border-left-color: var(--ok); }
+  #tools { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; font-size: 12px; color: var(--muted); }
+  #warning { color: var(--bad); font-size: 12px; margin: 4px 0 8px; }
+
+  table.grid { border-collapse: collapse; }
+  table.grid td { padding: 0; border: 1px solid var(--line); vertical-align: top; }
+  table.grid td.gutter { border: none; padding: 0 4px; white-space: nowrap; color: var(--muted); font-size: 11px; vertical-align: middle; }
+  table.grid tr.colbar td { border: none; text-align: center; padding: 2px 0; white-space: nowrap; }
+  table.grid input { width: 100%; min-width: 3ch; border: 0; outline: none; background: var(--cell); color: var(--text);
+    font: 13px/1.3 ui-monospace, "SF Mono", Menlo, Consolas, monospace; padding: 4px 6px; }
+  table.grid input:focus { background: var(--focus); }
+  table.grid tr.current input { background: #33332f; }
+  table.grid tr.current input:focus { background: var(--focus); }
+  table.grid tr.bad td.cellcol { border-color: var(--bad); }
+  table.grid tr.bad td.gutter .n { color: var(--bad); font-weight: 600; }
+  table.grid td.missing { background: repeating-linear-gradient(45deg, transparent 0 4px, rgba(228,107,107,.15) 4px 8px); border-style: dashed; }
+
+  details { margin-top: 14px; } summary { cursor: pointer; color: var(--muted); font-size: 12px; }
+  pre#html { white-space: pre-wrap; word-break: break-all; font-size: 12px; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 6px; padding: 8px; color: var(--muted); }
+  .keys { font-size: 11px; color: var(--muted); margin-top: 10px; line-height: 1.7; }
+  kbd { border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; font-size: 11px; }
+  @media (max-width: 800px) { main { flex-direction: column; height: auto; } #left { flex-basis: 50vh; } #divider { display: none; } }
+</style>
+</head>
+<body>
+<header id="header">
+  <button id="prev" title="Previous task (Alt+←)">◀</button>
+  <select id="tasklist"></select>
+  <button id="next" title="Next task (Alt+→)">▶</button>
+  <label style="font-size:12px;color:var(--muted)"><input type="checkbox" id="todoOnly"> only to do</label>
+  <span id="progress" style="font-size:12px;color:var(--muted)"></span>
+  <span class="file" id="file"></span>
+  <span class="spacer"></span>
+  <span id="status"></span>
+  <button id="save" class="primary" title="Ctrl+S">Save</button>
+  <button id="saveNext" title="Ctrl+Enter">Save &amp; next</button>
+</header>
+<main>
+  <section id="left">
+    <div id="imgbar">
+      <button id="zoomOut" class="small">−</button><span id="zoomLabel">fit</span><button id="zoomIn" class="small">+</button>
+      <button id="zoomFit" class="small">fit width</button>
+      <label><input type="checkbox" id="follow" checked> follow row</label>
+      <span style="flex:1"></span><span>Ctrl+wheel zooms</span>
+    </div>
+    <div id="imgwrap"><div id="imgbox"><img id="img" alt=""><div id="band"></div></div></div>
+  </section>
+  <div id="divider" title="Drag to resize"></div>
+  <section id="right">
+    <div id="notes"></div>
+    <div id="tools">
+      <button id="addRow">+ row at end</button>
+      <button id="addCol">+ column at end</button>
+      <button id="split" title="Alt+S">split cell at cursor</button>
+      <button id="merge" title="Alt+M">merge with next cell</button>
+      <button id="pad" title="Give every row as many cells as the widest">pad rows</button>
+      <button id="undo" title="Alt+Z">undo</button>
+      <button id="reset" title="Back to the last saved version">reset</button>
+    </div>
+    <div id="warning"></div>
+    <table class="grid" id="grid"></table>
+    <details><summary>HTML (what is saved)</summary><pre id="html"></pre></details>
+    <div class="keys">
+      <kbd>Tab</kbd> next cell · <kbd>Enter</kbd> / <kbd>↓</kbd> cell below · <kbd>↑</kbd> cell above ·
+      <kbd>Alt</kbd>+<kbd>S</kbd> split at cursor · <kbd>Alt</kbd>+<kbd>M</kbd> merge with next ·
+      <kbd>Alt</kbd>+<kbd>R</kbd> row below · <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd> row above ·
+      <kbd>Alt</kbd>+<kbd>D</kbd> delete row · <kbd>Alt</kbd>+<kbd>Z</kbd> undo ·
+      <kbd>Ctrl</kbd>+<kbd>S</kbd> save · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> save &amp; next · <kbd>Alt</kbd>+<kbd>←</kbd>/<kbd>→</kbd> task
+    </div>
+  </section>
+</main>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+let tasks = [], task = null, rows = [], saved = "", history = [], focus = { r: 0, c: 0 }, zoom = null;
+
+// ---------- data ----------
+function parseHtml(html) {
+  const doc = new DOMParser().parseFromString(html || "", "text/html");
+  const trs = [...doc.querySelectorAll("tr")];
+  if (!trs.length) return (html || "").split("\n").filter((l) => l.trim()).map((l) => [l.trim()]);
+  return trs.map((tr) => [...tr.querySelectorAll("td,th")].flatMap((td) => {
+    const span = Math.max(1, parseInt(td.getAttribute("colspan") || "1", 10));
+    return [td.textContent.trim(), ...Array(span - 1).fill("")];
+  }));
+}
+const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+function toHtml(rs) {
+  return '<table border="1">\n' + rs.map((r) => "<tr>" + r.map((c) => "<td>" + esc(c) + "</td>").join("") + "</tr>").join("\n") + "\n</table>";
+}
+const width = () => Math.max(1, ...rows.map((r) => r.length));
+function usualWidth() {
+  const n = {}; rows.forEach((r) => (n[r.length] = (n[r.length] || 0) + 1));
+  return +Object.entries(n).sort((a, b) => b[1] - a[1] || b[0] - a[0])[0]?.[0] || 1;
+}
+const snapshot = () => JSON.stringify(rows);
+function remember() { history.push(snapshot()); if (history.length > 200) history.shift(); }
+
+// ---------- rendering ----------
+function render() {
+  const grid = $("grid"), W = width(), usual = usualWidth();
+  grid.innerHTML = "";
+  const bar = grid.insertRow(); bar.className = "colbar"; bar.insertCell().className = "gutter";
+  for (let c = 0; c < W; c++) {
+    const td = bar.insertCell();
+    td.innerHTML = `<button class="small" data-act="colLeft" data-c="${c}" title="insert column left">+←</button>` +
+      `<button class="small" data-act="colDel" data-c="${c}" title="delete column">✕</button>` +
+      `<button class="small" data-act="colRight" data-c="${c}" title="insert column right">→+</button>`;
+  }
+  rows.forEach((row, r) => {
+    const tr = grid.insertRow(); tr.dataset.r = r;
+    if (row.length !== usual) tr.classList.add("bad");
+    if (r === focus.r) tr.classList.add("current");
+    const g = tr.insertCell(); g.className = "gutter";
+    g.innerHTML = `<span class="n" title="${row.length} cells">${r + 1}</span> ` +
+      `<button class="small" data-act="rowAbove" data-r="${r}" title="row above (Alt+Shift+R)">+↑</button>` +
+      `<button class="small" data-act="rowBelow" data-r="${r}" title="row below (Alt+R)">+↓</button>` +
+      `<button class="small" data-act="rowDel" data-r="${r}" title="delete row (Alt+D)">✕</button>`;
+    for (let c = 0; c < W; c++) {
+      const td = tr.insertCell(); td.className = "cellcol";
+      if (c >= row.length) { td.classList.add("missing"); td.title = "no cell here: this row is shorter"; continue; }
+      const input = document.createElement("input");
+      input.value = row[c]; input.dataset.r = r; input.dataset.c = c; input.spellcheck = false;
+      input.size = Math.max(3, Math.min(60, row[c].length + 1));
+      td.appendChild(input);
+    }
+  });
+  const bad = rows.filter((r) => r.length !== usual).length;
+  $("warning").textContent = bad ? `${bad} row(s) with another number of cells than most rows (${usual}): marked red, use "pad rows" or add/remove cells.` : "";
+  updateHtml();
+}
+function updateHtml() {
+  $("html").textContent = toHtml(rows);
+  const dirty = toHtml(rows) !== saved;
+  setStatus(dirty ? "unsaved" : (task?.annotation_id ? "saved" : "not saved yet"), dirty ? "dirty" : (task?.annotation_id ? "saved" : ""));
+}
+function setStatus(text, cls) { $("status").textContent = text; $("status").className = cls || ""; }
+function focusCell(r, c, caret) {
+  r = Math.max(0, Math.min(rows.length - 1, r));
+  if (!rows.length) return;
+  c = Math.max(0, Math.min(rows[r].length - 1, c));
+  focus = { r, c };
+  const input = $("grid").querySelector(`input[data-r="${r}"][data-c="${c}"]`);
+  if (input) { input.focus(); if (caret !== undefined) input.setSelectionRange(caret, caret); }
+  $("grid").querySelectorAll("tr.current").forEach((tr) => tr.classList.remove("current"));
+  $("grid").querySelector(`tr[data-r="${r}"]`)?.classList.add("current");
+  followRow();
+}
+
+// ---------- editing ----------
+function edit(fn, refocus) {
+  remember(); fn(); render();
+  if (refocus) focusCell(refocus.r, refocus.c, refocus.caret);
+}
+const blank = (n) => Array(n).fill("");
+const actions = {
+  rowAbove: (r) => edit(() => rows.splice(r, 0, blank(usualWidth())), { r, c: 0 }),
+  rowBelow: (r) => edit(() => rows.splice(r + 1, 0, blank(usualWidth())), { r: r + 1, c: 0 }),
+  rowDel: (r) => { if (rows.length > 1) edit(() => rows.splice(r, 1), { r: Math.min(r, rows.length - 2), c: focus.c }); },
+  colLeft: (c) => edit(() => rows.forEach((row) => row.splice(Math.min(c, row.length), 0, "")), { r: focus.r, c }),
+  colRight: (c) => edit(() => rows.forEach((row) => row.splice(Math.min(c + 1, row.length), 0, "")), { r: focus.r, c: c + 1 }),
+  colDel: (c) => edit(() => rows.forEach((row) => { if (c < row.length) row.splice(c, 1); if (!row.length) row.push(""); }), { r: focus.r, c: Math.max(0, c - 1) }),
+};
+function splitCell() {
+  const input = document.activeElement;
+  if (!input?.dataset?.c) return;
+  const r = +input.dataset.r, c = +input.dataset.c, pos = input.selectionStart;
+  edit(() => {
+    const row = rows[r], text = row[c];
+    row[c] = text.slice(0, pos).trim();
+    const rest = text.slice(pos).trim();
+    if (c + 1 < row.length && row[c + 1] === "") row[c + 1] = rest;       // into an empty neighbour
+    else {
+      row.splice(c + 1, 0, rest);                                          // or a new cell, and drop an empty one at the end
+      const lastEmpty = row.length - 1;
+      if (row.length > usualWidthOf(rows) && row[lastEmpty] === "" && lastEmpty > c + 1) row.pop();
+    }
+  }, { r, c: c + 1, caret: 0 });
+}
+function usualWidthOf() { return usualWidth(); }
+function mergeCell() {
+  const input = document.activeElement;
+  if (!input?.dataset?.c) return;
+  const r = +input.dataset.r, c = +input.dataset.c;
+  if (c + 1 >= rows[r].length) return;
+  const caret = rows[r][c].length;
+  edit(() => {
+    const row = rows[r];
+    row[c] = [row[c], row[c + 1]].filter((s) => s).join(" ");
+    row.splice(c + 1, 1); row.push("");
+  }, { r, c, caret });
+}
+function pad() { const W = width(); edit(() => rows.forEach((row) => { while (row.length < W) row.push(""); }), focus); }
+function undo() { if (!history.length) return; rows = JSON.parse(history.pop()); render(); focusCell(focus.r, focus.c); }
+
+$("grid").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-act]"); if (!b) return;
+  actions[b.dataset.act](+(b.dataset.r ?? b.dataset.c));
+});
+$("grid").addEventListener("focusin", (e) => {
+  if (e.target.tagName !== "INPUT") return;
+  const r = +e.target.dataset.r, c = +e.target.dataset.c;
+  if (r !== focus.r || c !== focus.c) {
+    focus = { r, c };
+    $("grid").querySelectorAll("tr.current").forEach((tr) => tr.classList.remove("current"));
+    e.target.closest("tr").classList.add("current");
+    followRow();
+  }
+});
+let typingSnapshot = null;
+$("grid").addEventListener("input", (e) => {
+  if (e.target.tagName !== "INPUT") return;
+  if (typingSnapshot === null) { typingSnapshot = snapshot(); }
+  rows[+e.target.dataset.r][+e.target.dataset.c] = e.target.value;
+  e.target.size = Math.max(3, Math.min(60, e.target.value.length + 1));
+  updateHtml();
+});
+$("grid").addEventListener("focusout", () => { if (typingSnapshot !== null) { history.push(typingSnapshot); typingSnapshot = null; } });
+$("grid").addEventListener("keydown", (e) => {
+  if (e.target.tagName !== "INPUT" || e.altKey || e.ctrlKey || e.metaKey) return;
+  const r = +e.target.dataset.r, c = +e.target.dataset.c;
+  if (e.key === "Enter" || e.key === "ArrowDown") { e.preventDefault(); focusCell(r + 1, c); }
+  else if (e.key === "ArrowUp") { e.preventDefault(); focusCell(r - 1, c); }
+});
+
+// ---------- image ----------
+const img = $("img"), wrap = $("imgwrap");
+function applyZoom() {
+  if (!img.naturalWidth) return;
+  const fit = (wrap.clientWidth - 2) / img.naturalWidth;
+  const z = zoom ?? fit;
+  img.style.width = Math.round(img.naturalWidth * z) + "px";
+  $("zoomLabel").textContent = zoom === null ? "fit" : Math.round(z * 100) + "%";
+  followRow();
+}
+function currentZoom() { return zoom ?? (wrap.clientWidth - 2) / img.naturalWidth; }
+$("zoomIn").onclick = () => { zoom = currentZoom() * 1.25; applyZoom(); };
+$("zoomOut").onclick = () => { zoom = currentZoom() / 1.25; applyZoom(); };
+$("zoomFit").onclick = () => { zoom = null; applyZoom(); };
+wrap.addEventListener("wheel", (e) => {
+  if (!e.ctrlKey) return;
+  e.preventDefault(); zoom = currentZoom() * (e.deltaY < 0 ? 1.1 : 1 / 1.1); applyZoom();
+}, { passive: false });
+img.addEventListener("load", applyZoom);
+new ResizeObserver(() => { if (zoom === null) applyZoom(); }).observe(wrap);
+function followRow() {
+  const band = $("band");
+  if (!$("follow").checked || !rows.length || !img.naturalWidth) { band.style.display = "none"; return; }
+  const h = img.clientHeight, n = rows.length, top = (focus.r / n) * h, bh = h / n;
+  band.style.display = "block"; band.style.top = top + "px"; band.style.height = bh + "px";
+  wrap.scrollTo({ top: Math.max(0, top + bh / 2 - wrap.clientHeight / 2), behavior: "smooth" });
+}
+$("follow").onchange = followRow;
+
+// split between image and table
+let dragging = false;
+$("divider").addEventListener("mousedown", () => { dragging = true; document.body.style.userSelect = "none"; });
+addEventListener("mouseup", () => { dragging = false; document.body.style.userSelect = ""; });
+addEventListener("mousemove", (e) => {
+  if (!dragging) return;
+  const pct = Math.min(80, Math.max(15, (e.clientX / innerWidth) * 100));
+  document.documentElement.style.setProperty("--split", pct + "%");
+  try { localStorage.setItem("split", pct); } catch {}
+  if (zoom === null) applyZoom();
+});
+try { const s = localStorage.getItem("split"); if (s) document.documentElement.style.setProperty("--split", s + "%"); } catch {}
+
+// ---------- tasks ----------
+async function api(path, options) {
+  const resp = await fetch(path, options);
+  const data = await resp.json();
+  if (!resp.ok || data.error) throw new Error(data.error || resp.statusText);
+  return data;
+}
+function fillTaskList() {
+  const only = $("todoOnly").checked, sel = $("tasklist");
+  sel.innerHTML = "";
+  tasks.forEach((t, i) => {
+    if (only && t.done && t.id !== task?.id) return;
+    const o = document.createElement("option");
+    o.value = t.id;
+    o.textContent = `${t.done ? "✓" : "·"} ${i + 1}. ${t.file.replace(/^[0-9a-f]{8}-/, "").replace(/\.png$/, "")}${t.notes ? `  (${t.notes} to check)` : ""}`;
+    sel.appendChild(o);
+  });
+  if (task) sel.value = task.id;
+  const done = tasks.filter((t) => t.done).length;
+  $("progress").textContent = `${done}/${tasks.length} done`;
+}
+function confirmLeave() { return toHtml(rows) === saved || confirm("This table has unsaved changes. Leave it anyway?"); }
+async function openTask(id) {
+  if (task && !confirmLeave()) { $("tasklist").value = task.id; return; }
+  setStatus("loading…");
+  task = await api(`/api/task/${id}`);
+  rows = parseHtml(task.html); if (!rows.length) rows = [[""]];
+  saved = toHtml(rows); history = []; focus = { r: 0, c: 0 };
+  $("file").textContent = task.file || ""; $("file").title = task.file || "";
+  const notes = (task.check || "").trim();
+  $("notes").textContent = notes || "No notes.";
+  $("notes").className = /agree on every row/.test(notes) && !/^HTML:/m.test(notes) ? "ok" : "";
+  img.src = `/image/${id}`;
+  fillTaskList(); render(); focusCell(0, 0);
+  try { localStorage.setItem("lastTask", id); } catch {}
+}
+function neighbour(step) {
+  const only = $("todoOnly").checked;
+  let i = tasks.findIndex((t) => t.id === task.id);
+  for (let k = 0; k < tasks.length; k++) {
+    i = (i + step + tasks.length) % tasks.length;
+    if (!only || !tasks[i].done) return tasks[i].id;
+  }
+  return null;
+}
+async function save(thenNext) {
+  setStatus("saving…");
+  try {
+    const html = toHtml(rows);
+    const res = await api(`/api/task/${task.id}`, { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ html, annotation_id: task.annotation_id }) });
+    task.annotation_id = res.annotation_id; saved = html;
+    const t = tasks.find((t) => t.id === task.id); if (t) t.done = true;
+    fillTaskList(); updateHtml();
+    if (thenNext) { const id = neighbour(1); if (id && id !== task.id) openTask(id); }
+  } catch (e) { setStatus("save failed: " + e.message, "error"); }
+}
+
+$("tasklist").onchange = (e) => openTask(+e.target.value);
+$("prev").onclick = () => { const id = neighbour(-1); if (id) openTask(id); };
+$("next").onclick = () => { const id = neighbour(1); if (id) openTask(id); };
+$("todoOnly").onchange = fillTaskList;
+$("save").onclick = () => save(false);
+$("saveNext").onclick = () => save(true);
+$("addRow").onclick = () => edit(() => rows.push(blank(usualWidth())), { r: rows.length, c: 0 });
+$("addCol").onclick = () => edit(() => rows.forEach((row) => row.push("")), { r: focus.r, c: width() });
+$("split").onmousedown = (e) => { e.preventDefault(); splitCell(); };
+$("merge").onmousedown = (e) => { e.preventDefault(); mergeCell(); };
+$("pad").onclick = pad;
+$("undo").onclick = undo;
+$("reset").onclick = () => { if (confirm("Back to the last saved version?")) { remember(); rows = parseHtml(saved); render(); } };
+
+addEventListener("keydown", (e) => {
+  const k = e.key.toLowerCase();
+  if ((e.ctrlKey || e.metaKey) && k === "s") { e.preventDefault(); save(false); }
+  else if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); save(true); }
+  else if (e.altKey && k === "s") { e.preventDefault(); splitCell(); }
+  else if (e.altKey && k === "m") { e.preventDefault(); mergeCell(); }
+  else if (e.altKey && k === "z") { e.preventDefault(); undo(); }
+  else if (e.altKey && k === "r") { e.preventDefault(); e.shiftKey ? actions.rowAbove(focus.r) : actions.rowBelow(focus.r); }
+  else if (e.altKey && k === "d") { e.preventDefault(); actions.rowDel(focus.r); }
+  else if (e.altKey && e.key === "ArrowRight") { e.preventDefault(); $("next").click(); }
+  else if (e.altKey && e.key === "ArrowLeft") { e.preventDefault(); $("prev").click(); }
+});
+addEventListener("beforeunload", (e) => { if (task && toHtml(rows) !== saved) { e.preventDefault(); e.returnValue = ""; } });
+new ResizeObserver(() => document.documentElement.style.setProperty("--header-h", $("header").offsetHeight + "px")).observe($("header"));
+
+(async () => {
+  try {
+    const data = await api("/api/tasks");
+    tasks = data.tasks;
+    document.title = `Table annotator · project ${data.project}`;
+    let start = tasks.find((t) => !t.done)?.id ?? tasks[0]?.id;
+    try { const last = +localStorage.getItem("lastTask"); if (tasks.some((t) => t.id === last)) start = last; } catch {}
+    if (start) await openTask(start);
+  } catch (e) { setStatus("could not load: " + e.message, "error"); }
+})();
+</script>
+</body>
+</html>

@@ -163,7 +163,7 @@ and captions every page has.
 Every table gets a title, in three steps: the Caption directly above it, else the nearest Section-header before it
 (same column, no other table in between); else the nearest Text boxes above it, the first that reads as a title
 (at most 8 words with a word like actif, passif, débit, crédit, doit, avoir, bilan, profits et pertes); else
-`NO TITLE FOUND`. The `transcribe` sub-stage reads it into `tables/_transcriptions/<stem>_title.json`, and the
+none (`null`). The `transcribe` sub-stage reads it into `tables/_transcriptions/<stem>_title.json`, and the
 `structure` sub-stage puts it in the table's JSON (`title`, with its source and bbox), its structured title (when
 the model found none) and so the Excel file. Before structuring, every table is routed to its kind: shareholder register, financial statement or other (a grid
 such as a land register). Rules on the title (Actif, Passif, Débit, Crédit, Bilan, actionnaires, ...) and the text
@@ -176,6 +176,15 @@ the Section-header above it with a year, e.g. "Bilan au 31 décembre 1911", with
 and takes the date of the heading with a year further up, or of the table before it (`date_from`). A part with
 nothing above it, like a Crédit that starts a new column or page, takes the heading of the table before it (`from`).
 Tables under another kind of header (an act's title, a "Procès-verbal") get none.
+
+The `transcribe` sub-stage reads every table twice with GLM-OCR: as plain text (`tables/_transcriptions/<stem>.txt`)
+and cell by cell with its "Table Recognition:" prompt (`<stem>.html`). The checkpoint in `model/glm-ocr` is fine-tuned
+on the table annotator's corrections for that second read (`src/utils/glm_training`): on held-out tables it puts 78%
+of the cells in the right row and column. The `structure` sub-stage gives the model both: the words and numbers come
+from the plain text, which value is in which row and column from the cells. A grid read without a table, with the
+whole table in one cell or caught in a repetition loop is left out (a `[ WARN ]` line), and that table is structured
+from the plain text alone. The cells used are kept in the table's JSON under `grid_text`. Records transcribed before
+get only the grid read added on the next run; JSON files that exist are not structured again (delete them to redo).
 
 A table whose transcription looks read column by column (one cell per line, a layout GLM-OCR hasn't seen, such as a
 concession table with merged cells) is still structured, but gets an `ocr_warning` in its JSON and in
@@ -301,6 +310,7 @@ uv run python -m src.processors.record_processor.cli --stage records --pages /pa
 | `--glm-checkpoint PATH` | `model/glm-ocr` if present, else the base model | Fine-tuned GLM-OCR checkpoint (in-process; the server serves the checkpoint it was started with) |
 | `--concurrency N` | `8` | Structuring calls in flight against vLLM at once |
 | `--focus-shareholders` | off | Only keep an image copy next to the JSON of shareholder registers |
+| `--no-grid-read` | grid read on | Don't read the tables with "Table Recognition:" as well; structure from the plain text only |
 | `--correct-bbox` / `--no-correct-bbox` | on | Extend layout boxes with the text that belongs to them |
 | `--missing-bbox` / `--no-missing-bbox` | on | Add a Text region for text outside every layout box |
 | `--output-layout` | off | Save the layout of every page drawn on it to a `layout/` folder in its record |

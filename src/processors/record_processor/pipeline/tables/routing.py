@@ -38,7 +38,7 @@ def _has_word(text: str, words: list[str]) -> str | None:
 
 
 def classify_by_rules(title: str | None, text: str) -> tuple[str | None, str]:
-    """ (kind, reason) for a table with this TITLE (None or "NO TITLE FOUND" when it has none) and OCR TEXT; kind is
+    """ (kind, reason) for a table with this TITLE (None when it has none; "NO TITLE FOUND" from older runs counts as none) and OCR TEXT; kind is
         None when the rules can't tell, then the model decides. In order:
         1. a statement word (Actif, Passif, Débit, Crédit, Bilan, ...) in the title or the table's first line (a
            caption inside the crop)                                                 -> financial_statement

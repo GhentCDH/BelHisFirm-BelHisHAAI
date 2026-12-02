@@ -14,6 +14,7 @@ from textual.timer import Timer
 from textual.widgets import Button, Checkbox, Footer, Input, Label, RichLog, Static
 
 from src.belhisapp.clipboard import ClipboardInput
+from src.belhisapp.last_paths import load_last_paths, save_last_paths
 from src.belhisapp.pipeline_runner import (
     DEFAULT_CONCURRENCY,
     DEFAULT_GLM_URL,
@@ -277,6 +278,7 @@ class BelhisApp(App):
     # -- layout --
 
     def compose(self) -> ComposeResult:
+        last = load_last_paths()  # the PAGES and OUTPUT of the last run (see last_paths.py)
         with Horizontal(id="body"):
             with Vertical(id="left-column"):
                 banner = LoopingEffectLabel(BANNER, effect="Highlight", config=HIGHLIGHT_CONFIG)
@@ -286,9 +288,9 @@ class BelhisApp(App):
                     with Vertical(classes="panel", id="paths-panel"):
                         yield Label("PATHS", classes="panel-title")
                         yield Label("PAGES (input dir)")
-                        yield ClipboardInput(placeholder="input/staatsblad_1923", id="pages-input")
+                        yield ClipboardInput(value=last.get("pages", ""), placeholder="input/staatsblad_1923", id="pages-input")
                         yield Label("OUTPUT (output dir)")
-                        yield ClipboardInput(value=str(DEFAULT_OUTPUT), placeholder="output/run_042", id="output-input")
+                        yield ClipboardInput(value=last.get("output", str(DEFAULT_OUTPUT)), placeholder="output/run_042", id="output-input")
                         yield Label("Skip pages (start after this many)")
                         yield ClipboardInput(value="0", id="skip-pages-input")
                         yield Label("Sample (this many pages, blank = all)")
@@ -445,6 +447,7 @@ class BelhisApp(App):
         for stage in self.stages + self.table_steps:
             stage.errors = 0
         self.screen.remove_class("has-errors")
+        save_last_paths(pages_value, output_value)
         self.query_one("#run-btn", Button).disabled = True
         self.query_one("#abort-btn", Button).disabled = False
         self._log("\n=== PIPELINE START ===", "header")

@@ -5,7 +5,9 @@ so any of them can be skipped or run again on its own (same split as BelHisFirm-
                 tables/_crops/<stem>_title*.png           table's title: its caption, else the section header before
                                                           it, else the Text boxes above it that could be one
     transcribe  tables/_transcriptions/<stem>.txt         GLM-OCR plain text per crop
-                tables/_transcriptions/<stem>_title.json  and its title (see transcribe_title), NO TITLE FOUND if none
+                tables/_transcriptions/<stem>.html        and its grid read ("Table Recognition:", HTML cells, see
+                                                          grid_read.py), unless TableConfig.grid_read is off
+                tables/_transcriptions/<stem>_title.json  and its title (see transcribe_title), text null if none
                 tables/_transcriptions/<stem>_heading.json   and its statement heading: the Section-header above it
                                                           with a year, e.g. "Bilan au 31 décembre 1911" (see
                                                           read_headings), with that date and year parsed
@@ -22,8 +24,14 @@ decision is kept in its JSON under "table_kind". A generic table's rows (a finan
 amount; the structure sub-stage checks and repairs that hierarchy (hierarchy.py) and keeps every repair in the
 table's JSON under "hierarchy_fixes".
 
+The structure sub-stage gets the plain text and, when the grid read is usable (a table with cells, no repetition
+loop), its cells as well: the words and numbers come from the plain text, which value is in which row and column from
+the cells. The cells are kept in the table's JSON under "grid_text" (null without a usable grid read).
+
 A table whose transcription looks read column by column instead of row by row (a layout GLM-OCR has not seen, see
-ocr_check.py) is still structured, but its JSON and tables_index.json carry an "ocr_warning", and the log warns.
+ocr_check.py) is still structured, but its JSON and tables_index.json carry an "ocr_warning", and the log warns. So
+does a transcription that ends in a repetition loop (the last row again and again until GLM-OCR's token limit): the
+loop is cut back to one copy before structuring (ocr_check.clean_plain_read), the _transcriptions file is kept as read.
 
 A table that could not be structured ends up under tables/FAILED. The transcribe and structure
 sub-stages skip tables they already have an output for.
@@ -45,8 +53,9 @@ from src.processors.record_processor.data import Record, TableConfig
 from .dates import has_year, parse_period
 from src.processors.record_processor.utils.log_stage import in_stage
 
+from .grid_read import GRID_MAX_NEW_TOKENS, GRID_OCR_PROMPT, rows_to_text, usable_grid
 from .hierarchy import fix_hierarchy
-from .ocr_check import column_wise_reading
+from .ocr_check import clean_plain_read, ocr_warning
 from .table_cropper import TableCropper, looks_like_title
 from .routing import STATEMENT_TITLE_WORDS, _has_word, classify_by_rules
 from .vllm_client import classify_transcription, make_client, structure_transcription
@@ -55,7 +64,7 @@ logger = getLogger(__name__)
 
 TABLE_OCR_PROMPT = "Transcribe all text in this table image, preserving line breaks between rows."
 TITLE_OCR_PROMPT = "Transcribe the text in this image exactly as printed, including any numbers and punctuation."
-NO_TITLE = "NO TITLE FOUND"
+OLD_NO_TITLE = "NO TITLE FOUND"  # what runs before 2026-12-01 wrote for a table without a title, now null
 
 
 class TablePipeline:
@@ -194,13 +203,38 @@ class TablePipeline:
             text_path = self.transcriptions_dir(record_folder) / f"{crop['stem']}.txt"
             text_path.parent.mkdir(parents=True, exist_ok=True)
             text_path.write_text(text + "\n", encoding="utf-8")
-            if warning := column_wise_reading(text):
+            if warning := ocr_warning(text):
                 logger.warning(f"{self._name(record_folder, crop)}: {warning}")
             progress["done"] += 1
             count = f"{progress['done']}/{progress['todo']}" if progress.get("todo") is not None else progress["done"]
             logger.info(f"[{count}] Transcribed {self._name(record_folder, crop)} ({len(text)} characters)")
         if todo:
             logger.info(f"{record_folder.name}: {len(todo)} table(s) transcribed in {time.monotonic() - start:.1f}s")
+        if self.table_config.grid_read:
+            self._grid_read_record(record_folder)
+
+    def _grid_read_record(self, record_folder: Path) -> None:
+        """ The grid read ("Table Recognition:", see grid_read.py) of every table of one record without one yet, kept
+            as GLM-OCR answered it in _transcriptions/<stem>.html, also when it is not usable (the structure sub-stage
+            checks it), so a table is read only once. """
+
+        todo = [crop for crop in self.load_crops(record_folder) if not self._grid_path(record_folder, crop).exists()]
+        if not todo:
+            return
+        start = time.monotonic()
+        images = [Image.open(self.crops_dir(record_folder) / f"{crop['stem']}.png").convert("RGB") for crop in todo]
+        reads = self.glm_ocr.ocr_many(images, prompt=GRID_OCR_PROMPT, max_new_tokens=GRID_MAX_NEW_TOKENS, raw=True)
+        for crop, image, read in zip(todo, images, reads):
+            grid_path = self._grid_path(record_folder, crop)
+            grid_path.parent.mkdir(parents=True, exist_ok=True)
+            grid_path.write_text(read + "\n", encoding="utf-8")
+            rows, problem = usable_grid(read, image.height)
+            if problem:
+                logger.warning(f"{self._name(record_folder, crop)}: {problem}, it is structured from the plain text only")
+            else:
+                logger.info(f"Grid read of {self._name(record_folder, crop)}: {len(rows)} row(s), "
+                            f"{max(len(row) for row in rows)} column(s)")
+        logger.info(f"{record_folder.name}: {len(todo)} grid read(s) in {time.monotonic() - start:.1f}s")
 
     def structure(self, record_folders: list[Path]) -> tuple[int, int]:
         """ Structures every transcription without a JSON yet via vLLM, several at once.
@@ -288,8 +322,11 @@ class TablePipeline:
         """ Routes and structures one table and writes its JSON (or marks it failed). Runs in the structuring pool;
             TALLY (shared by the pool, under its lock) counts what happened. """
 
+        read_text = plain_text
+        plain_text, _ = clean_plain_read(plain_text)  # the loop it cuts is logged with the ocr_warning below
         try:
-            structured, table_kind = self._route_and_structure(record_folder, crop, plain_text)
+            grid = self.load_grid(record_folder, crop)
+            structured, table_kind = self._route_and_structure(record_folder, crop, plain_text, grid)
         except Exception as e:
             with tally["lock"]:
                 tally["finished"] += 1
@@ -307,6 +344,8 @@ class TablePipeline:
 
         try:
             structured.pop("plain_text", None)  # stored next to it instead
+            if not structured.pop("grid_used", True):
+                grid = None  # the answer came without it (the retry of a failed answer)
             # The section/subsection hierarchy of a generic table, checked and repaired (see hierarchy.py)
             hierarchy_fixes = []
             if isinstance(structured.get("generic_table"), dict):
@@ -321,9 +360,9 @@ class TablePipeline:
                 for part in ("shareholder_register", "generic_table"):
                     if isinstance(structured.get(part), dict) and not structured[part].get("title"):
                         structured[part]["title"] = title["text"]
-            ocr_warning = column_wise_reading(plain_text)
-            if ocr_warning:
-                logger.warning(f"{self._name(record_folder, crop)}: structured anyway, but its transcription was {ocr_warning}")
+            warning = ocr_warning(read_text)
+            if warning:
+                logger.warning(f"{self._name(record_folder, crop)}: structured anyway, but its transcription has a problem: {warning}")
             json_path = self.tables_dir(record_folder) / f"{crop['stem']}.json"
             with open(json_path, "w", encoding="utf-8") as f:
                 json.dump({
@@ -332,9 +371,10 @@ class TablePipeline:
                     "record": self.load_record_header(record_folder),
                     "title": title,
                     "statement_heading": self.load_heading(record_folder, crop),
-                    "ocr_warning": ocr_warning,
+                    "ocr_warning": warning,
                     "table_kind": table_kind,
                     "plain_text": plain_text,
+                    "grid_text": rows_to_text(grid) if grid else None,
                     "structured": structured,
                     "hierarchy_fixes": hierarchy_fixes,
                 }, f, ensure_ascii=False, indent=2)
@@ -425,10 +465,12 @@ class TablePipeline:
 
     # -- helpers --
 
-    def _route_and_structure(self, record_folder: Path, crop: dict, plain_text: str) -> tuple[dict, dict]:
+    def _route_and_structure(self, record_folder: Path, crop: dict, plain_text: str,
+                             grid: list[list[str]] | None = None) -> tuple[dict, dict]:
         """ Decides the kind of a table (routing.classify_by_rules, else the model) and structures it with the
-            prompt and schema of that kind. Returns the structured table and {"kind", "by" (rules or model),
-            "reason"}. Runs in the structuring thread pool. """
+            prompt and schema of that kind, from PLAIN_TEXT and, when there is a usable one, the cells of its grid
+            read GRID. Returns the structured table and {"kind", "by" (rules or model), "reason"}. Runs in the
+            structuring thread pool. """
 
         title = self.load_title(record_folder, crop)
         kind, reason = classify_by_rules(title["text"] if title else None, plain_text)
@@ -439,14 +481,15 @@ class TablePipeline:
             table_kind = {"kind": kind, "by": "model", "reason": reason}
         else:
             table_kind = {"kind": kind, "by": "rules", "reason": reason}
-        return structure_transcription(self._client, model, plain_text, name, kind), table_kind
+        grid_text = rows_to_text(grid) if grid else None
+        return structure_transcription(self._client, model, plain_text, name, kind, grid_text), table_kind
 
     def transcribe_title(self, record_folder: Path, crop: dict) -> dict:
         """ The title of a table, in three steps:
             1. its Caption, else the Section-header before it (found by the crop sub-stage): read with GLM-OCR
             2. else the Text boxes above it (nearest first): the first one that reads as a title (looks_like_title,
                e.g. "ACTIF.") is it
-            3. else NO TITLE FOUND
+            3. else no title: text None (null in the JSON)
             Returns {"text", "label" (Caption, Section-header, Text or None), "bbox" (page pixels, or None)}. """
 
         def read(name: str) -> str:
@@ -460,7 +503,7 @@ class TablePipeline:
             text = read(f"title_candidate_{number}")
             if looks_like_title(text, config.title_words, config.title_text_max_words):
                 return {"text": text, "label": config.text_class_name, "bbox": bbox}
-        return {"text": NO_TITLE, "label": None, "bbox": None}
+        return {"text": None, "label": None, "bbox": None}
 
     def read_headings(self, record_folder: Path) -> None:
         """ The statement heading of every table of a record without one yet, from the Section-headers above it (found
@@ -565,7 +608,28 @@ class TablePipeline:
         """ The title of a table from the transcribe sub-stage (see transcribe_title), None when it is not read yet. """
 
         title_path = cls.transcriptions_dir(record_folder) / f"{crop['stem']}_title.json"
-        return json.loads(title_path.read_text(encoding="utf-8")) if title_path.exists() else None
+        if not title_path.exists():
+            return None
+        title = json.loads(title_path.read_text(encoding="utf-8"))
+        if title.get("text") == OLD_NO_TITLE:
+            title["text"] = None
+        return title
+
+    @classmethod
+    def _grid_path(cls, record_folder: Path, crop: dict) -> Path:
+        return cls.transcriptions_dir(record_folder) / f"{crop['stem']}.html"
+
+    @classmethod
+    def load_grid(cls, record_folder: Path, crop: dict) -> list[list[str]] | None:
+        """ The cells per row of a table's grid read (see _grid_read_record), None when there is none or it is not
+            usable (no table, one cell, a repetition loop: see grid_read.usable_grid). """
+
+        grid_path = cls._grid_path(record_folder, crop)
+        if not grid_path.exists():
+            return None
+        with Image.open(cls.crops_dir(record_folder) / f"{crop['stem']}.png") as image:
+            height = image.height
+        return usable_grid(grid_path.read_text(encoding="utf-8"), height)[0]
 
     @staticmethod
     def _name(record_folder: Path, crop: dict) -> str:
@@ -615,7 +679,7 @@ class TablePipeline:
 
             title = cls.load_title(record_folder, crop)
             text_path = cls.transcriptions_dir(record_folder) / f"{stem}.txt"
-            ocr_warning = column_wise_reading(text_path.read_text(encoding="utf-8")) if text_path.exists() else None
+            warning = ocr_warning(text_path.read_text(encoding="utf-8")) if text_path.exists() else None
             index.append({
                 "page": crop["page"],
                 "bbox": crop["bbox"],
@@ -624,7 +688,7 @@ class TablePipeline:
                 "statement_heading": (cls.load_heading(record_folder, crop) or {}).get("text"),
                 "year": (cls.load_heading(record_folder, crop) or {}).get("year"),
                 "date": (cls.load_heading(record_folder, crop) or {}).get("date"),
-                "ocr_warning": ocr_warning,
+                "ocr_warning": warning,
                 "crop_file": crop_file,
                 "json_file": f"tables/{stem}.json" if json_path.exists() else None,
                 "error": error,

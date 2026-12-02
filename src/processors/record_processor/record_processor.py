@@ -24,7 +24,7 @@ class RecordProcessor:
                  table_steps: list[str] | None = None, glm_checkpoint: str | None = None,
                  structuring_concurrency: int = 8, focus_shareholders: bool = False,
                  correct_bbox: bool = True, missing_bbox: bool = True, output_layout: bool = False,
-                 glm_url: str | None = "http://localhost:8100/v1"):
+                 glm_url: str | None = "http://localhost:8100/v1", grid_read: bool = True):
 
         # Labels to exclude from OCR output (add more labels here as needed)
         ocr_excluded_labels = {"Table", "Picture", "Formula", "Caption"}
@@ -39,7 +39,7 @@ class RecordProcessor:
             # Always in pipeline order, whatever order they were given in
             steps=[step for step in TABLE_STEPS if step in (DEFAULT_TABLE_STEPS if table_steps is None else table_steps)],
             glm_checkpoint=glm_checkpoint, glm_url=glm_url, structuring_concurrency=structuring_concurrency,
-            focus_shareholders=focus_shareholders,
+            focus_shareholders=focus_shareholders, grid_read=grid_read,
         )
 
         on_off = lambda flag: "on" if flag else "off"

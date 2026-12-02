@@ -93,6 +93,9 @@ def build_parser() -> argparse.ArgumentParser:
                         help="Save the layout of every page drawn on it (boxes, fixes, missed-text heatmap) to a layout/ folder in its record")
     parser.add_argument("--focus-shareholders", action="store_true",
                         help="Only keep an image copy next to the JSON of tables that are shareholder registers")
+    parser.add_argument("--no-grid-read", dest="grid_read", action="store_false",
+                        help="Don't read the tables with GLM-OCR's \"Table Recognition:\" as well: the structuring then "
+                             "gets the plain transcription only, as before (default: the cells are read and used)")
     return parser
 
 
@@ -158,6 +161,7 @@ def main(argv: list[str] | None = None) -> int:
             missing_bbox=args.missing_bbox,
             output_layout=args.output_layout,
             glm_url=None if args.glm_local else args.glm_url,
+            grid_read=args.grid_read,
         )
 
         args.output.mkdir(parents=True, exist_ok=True)

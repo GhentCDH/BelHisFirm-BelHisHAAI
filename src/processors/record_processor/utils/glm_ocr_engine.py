@@ -89,21 +89,24 @@ class GLMOCREngine:
 
     # -- reading --
 
-    def ocr(self, image: Image.Image, prompt: str, max_new_tokens: int = DEFAULT_MAX_NEW_TOKENS) -> str:
+    def ocr(self, image: Image.Image, prompt: str, max_new_tokens: int = DEFAULT_MAX_NEW_TOKENS, raw: bool = False) -> str:
         """Transcribe an image crop. GLM-OCR emits <table><tr><td> markup even for
-        plain prose, so strip_html is always applied here rather than left to callers."""
+        plain prose, so strip_html is always applied here rather than left to callers,
+        unless RAW: then the markup is kept (the "Table Recognition:" read, whose cells
+        are the point), only an empty <think></think> in front is dropped."""
         self._ready()
-        raw = self._ocr_server(image, prompt, max_new_tokens) if self.client is not None else self._ocr_local(image, prompt, max_new_tokens)
-        return self._strip_html(raw)
+        answer = self._ocr_server(image, prompt, max_new_tokens) if self.client is not None else self._ocr_local(image, prompt, max_new_tokens)
+        return re.sub(r"<think>.*?</think>", "", answer, flags=re.S).strip() if raw else self._strip_html(answer)
 
-    def ocr_many(self, images: list[Image.Image], prompt: str, max_new_tokens: int = DEFAULT_MAX_NEW_TOKENS) -> list[str]:
+    def ocr_many(self, images: list[Image.Image], prompt: str, max_new_tokens: int = DEFAULT_MAX_NEW_TOKENS,
+                 raw: bool = False) -> list[str]:
         """ ocr() of every image, in the same order: all at once against the server (up to SERVER_CONCURRENCY in
             flight), one after the other in-process. """
         self._ready()
         if self.client is None or len(images) < 2:
-            return [self.ocr(image, prompt, max_new_tokens) for image in images]
+            return [self.ocr(image, prompt, max_new_tokens, raw) for image in images]
         with ThreadPoolExecutor(min(SERVER_CONCURRENCY, len(images))) as pool:
-            return list(pool.map(lambda image: self.ocr(image, prompt, max_new_tokens), images))
+            return list(pool.map(lambda image: self.ocr(image, prompt, max_new_tokens, raw), images))
 
     def _ocr_server(self, image: Image.Image, prompt: str, max_new_tokens: int) -> str:
         buffer = io.BytesIO()
