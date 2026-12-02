@@ -1,0 +1,509 @@
+{
+  "record": {
+    "record_id": 608,
+    "record_title": "Société en nom collectif : J.-B. Devillez et Cie.",
+    "internal_record_number": "721.",
+    "start_header_bbox": [
+      1743,
+      2713,
+      3142,
+      2785
+    ],
+    "start_header_bbox_meta": {
+      "side": "RIGHT",
+      "halfline": 1637
+    },
+    "start_header_bbox_page": 528,
+    "end_header_bbox": [
+      292,
+      381,
+      1744,
+      518
+    ],
+    "end_header_bbox_meta": {
+      "side": "LEFT",
+      "halfline": 1790
+    },
+    "end_header_bbox_page": 529,
+    "folder": "608-Societe_en_nom_collectif_J.-B.",
+    "scan_indices": [
+      528,
+      529
+    ]
+  },
+  "source": {
+    "layout": {
+      "file": "layout.json",
+      "weights": {
+        "name": "best.pt",
+        "size": 40573612,
+        "mtime_ns": 1791277374104555493,
+        "correct_bbox": true,
+        "missing_bbox": true
+      }
+    },
+    "ocr": {
+      "engine": "GLM-OCR",
+      "served_model": "glm-ocr",
+      "server": "http://localhost:8100/v1",
+      "checkpoint": "/home/bas/Documents/Visual Code Repos/BelHisFirm---HisTableFinder/src/belhisfirm_histablefinder/transcribe_tables/GLM/runs/finetune-glm-ocr-100/merged",
+      "prompt": "Transcribe all text in this image exactly as printed, preserving line breaks.",
+      "padding_px": 5,
+      "max_new_tokens": 2048,
+      "not_read": [
+        "Formula",
+        "Picture",
+        "Table"
+      ]
+    },
+    "reading_order": "per page: page headers; the body per band (between elements spanning both columns): left column top to bottom, then right column; boxes on one line left to right; page footers",
+    "created": "2026-12-02T12:44:17+00:00",
+    "script": "output/scripts/ocr_json.py"
+  },
+  "pages": [
+    {
+      "page": 1,
+      "file": "page_001.jpg",
+      "scan_index": 528,
+      "width": 3502,
+      "height": 5027,
+      "layout": "single column",
+      "elements": [
+        {
+          "id": "p001_e001",
+          "reading_order": 1,
+          "label": "Section-header",
+          "bbox": [
+            1743,
+            2713,
+            3142,
+            2785
+          ],
+          "confidence": 0.831,
+          "column": "single",
+          "ocr": {
+            "text": "721. — Société en nom collectif : J.-B. Devillez et Cie.",
+            "lines": [
+              "721. — Société en nom collectif : J.-B. Devillez et Cie."
+            ]
+          }
+        },
+        {
+          "id": "p001_e002",
+          "reading_order": 2,
+          "label": "Text",
+          "bbox": [
+            1658,
+            2851,
+            3210,
+            2972
+          ],
+          "confidence": 0.8515,
+          "column": "single",
+          "ocr": {
+            "text": "Par contrat passé devant Mc Revelard, notaire à Gosselies, sous la date du 13 mai 1880,",
+            "lines": [
+              "Par contrat passé devant Mc Revelard, notaire à Gosselies, sous la date du 13 mai 1880,"
+            ]
+          }
+        },
+        {
+          "id": "p001_e003",
+          "reading_order": 3,
+          "label": "Section-header",
+          "bbox": [
+            1660,
+            2852,
+            3211,
+            2971
+          ],
+          "confidence": 0.5916,
+          "column": "single",
+          "ocr": null,
+          "ocr_skipped": "overlaps p001_e002 (read instead, more confident)"
+        },
+        {
+          "id": "p001_e004",
+          "reading_order": 4,
+          "label": "Text",
+          "bbox": [
+            1803,
+            2996,
+            2260,
+            3054
+          ],
+          "confidence": 0.8381,
+          "column": "single",
+          "ocr": {
+            "text": "Il a été formé entre :",
+            "lines": [
+              "Il a été formé entre :"
+            ]
+          }
+        },
+        {
+          "id": "p001_e005",
+          "reading_order": 5,
+          "label": "Text",
+          "bbox": [
+            1701,
+            3082,
+            2346,
+            3139
+          ],
+          "confidence": 0.613,
+          "column": "single",
+          "ocr": {
+            "text": "1 ^{ \\circ } M. Jean-Baptiste Devillez ;",
+            "lines": [
+              "1 ^{ \\circ } M. Jean-Baptiste Devillez ;"
+            ]
+          }
+        },
+        {
+          "id": "p001_e006",
+          "reading_order": 6,
+          "label": "Text",
+          "bbox": [
+            1664,
+            3140,
+            3199,
+            3381
+          ],
+          "confidence": 0.0,
+          "column": "single",
+          "layout_fix": {
+            "missed": true,
+            "ink": 0.00282,
+            "lines": 4
+          },
+          "ocr": {
+            "text": "2° M. Arthur Devillez,  \nPropriétaires, domiciliés à Lodelinsart;  \n3° M. Gabriel Monfils, agent commercial, et  \n4° M. Joseph Gervais, agent commercial,",
+            "lines": [
+              "2° M. Arthur Devillez,  ",
+              "Propriétaires, domiciliés à Lodelinsart;  ",
+              "3° M. Gabriel Monfils, agent commercial, et  ",
+              "4° M. Joseph Gervais, agent commercial,"
+            ]
+          }
+        },
+        {
+          "id": "p001_e007",
+          "reading_order": 7,
+          "label": "Text",
+          "bbox": [
+            1707,
+            3383,
+            2448,
+            3432
+          ],
+          "confidence": 0.6221,
+          "column": "single",
+          "ocr": {
+            "text": "Domiciliés à Monceau-sur-Sambre,",
+            "lines": [
+              "Domiciliés à Monceau-sur-Sambre,"
+            ]
+          }
+        },
+        {
+          "id": "p001_e008",
+          "reading_order": 8,
+          "label": "Text",
+          "bbox": [
+            1665,
+            3442,
+            3210,
+            3554
+          ],
+          "confidence": 0.8358,
+          "column": "single",
+          "ocr": {
+            "text": "Une société en nom collectif ayant pour objet spécial l'achat et la vente des bois de houillères ronds et sciés.",
+            "lines": [
+              "Une société en nom collectif ayant pour objet spécial l'achat et la vente des bois de houillères ronds et sciés."
+            ]
+          }
+        },
+        {
+          "id": "p001_e009",
+          "reading_order": 9,
+          "label": "Text",
+          "bbox": [
+            1701,
+            3557,
+            3019,
+            3613
+          ],
+          "confidence": 0.638,
+          "column": "single",
+          "ocr": {
+            "text": "La raison et la signature sociales sont : J.-B. Devillez et C ^{ie}.",
+            "lines": [
+              "La raison et la signature sociales sont : J.-B. Devillez et C ^{ie}."
+            ]
+          }
+        },
+        {
+          "id": "p001_e010",
+          "reading_order": 10,
+          "label": "Text",
+          "bbox": [
+            1656,
+            3621,
+            3207,
+            3794
+          ],
+          "confidence": 0.8176,
+          "column": "single",
+          "ocr": {
+            "text": "La société est constituée pour un terme de neuf années qui ont pris cours le 1er mai 1880, finissant à la même époque l'an 1889, avec faculté de dissolution à l'expiration de chaque époque triennale.",
+            "lines": [
+              "La société est constituée pour un terme de neuf années qui ont pris cours le 1er mai 1880, finissant à la même époque l'an 1889, avec faculté de dissolution à l'expiration de chaque époque triennale."
+            ]
+          }
+        },
+        {
+          "id": "p001_e011",
+          "reading_order": 11,
+          "label": "Text",
+          "bbox": [
+            1669,
+            3795,
+            3196,
+            3969
+          ],
+          "confidence": 0.0,
+          "column": "single",
+          "layout_fix": {
+            "missed": true,
+            "ink": 0.00383,
+            "lines": 3
+          },
+          "ocr": {
+            "text": "Le capital social est de 20,000 francs fourni, savoir : 6,000 francs par chacun des MM. Devillez et 4,000 francs par chacun des autres associés. La signature sociale est confiée à MM. Devillez père et fils.",
+            "lines": [
+              "Le capital social est de 20,000 francs fourni, savoir : 6,000 francs par chacun des MM. Devillez et 4,000 francs par chacun des autres associés. La signature sociale est confiée à MM. Devillez père et fils."
+            ]
+          }
+        },
+        {
+          "id": "p001_e012",
+          "reading_order": 12,
+          "label": "Text",
+          "bbox": [
+            1667,
+            3972,
+            3207,
+            4087
+          ],
+          "confidence": 0.72,
+          "column": "single",
+          "ocr": {
+            "text": "MM. Jean-Baptiste Deville et Gervais s’occuperont de l’achat et des exploitations.",
+            "lines": [
+              "MM. Jean-Baptiste Deville et Gervais s’occuperont de l’achat et des exploitations."
+            ]
+          }
+        },
+        {
+          "id": "p001_e013",
+          "reading_order": 13,
+          "label": "Text",
+          "bbox": [
+            1665,
+            4092,
+            3207,
+            4208
+          ],
+          "confidence": 0.8286,
+          "column": "single",
+          "ocr": {
+            "text": "MM. Arthur Devillez et Monfils s’occuperont de la comptabilité, de la vente et de la tenue des livres.",
+            "lines": [
+              "MM. Arthur Devillez et Monfils s’occuperont de la comptabilité, de la vente et de la tenue des livres."
+            ]
+          }
+        },
+        {
+          "id": "p001_e014",
+          "reading_order": 14,
+          "label": "Text",
+          "bbox": [
+            1664,
+            4210,
+            3209,
+            4330
+          ],
+          "confidence": 0.8762,
+          "column": "single",
+          "ocr": {
+            "text": "La caisse sera confiée à M. Arthur Deville, sous la surveillance de M. Monfils.",
+            "lines": [
+              "La caisse sera confiée à M. Arthur Deville, sous la surveillance de M. Monfils."
+            ]
+          }
+        },
+        {
+          "id": "p001_e015",
+          "reading_order": 15,
+          "label": "Text",
+          "bbox": [
+            1664,
+            4344,
+            3208,
+            4464
+          ],
+          "confidence": 0.8903,
+          "column": "single",
+          "ocr": {
+            "text": "Pour extrait conforme délivré par le notaire soussigné pour être publié conformément à la loi du 18 mai 1873.",
+            "lines": [
+              "Pour extrait conforme délivré par le notaire soussigné pour être publié conformément à la loi du 18 mai 1873."
+            ]
+          }
+        },
+        {
+          "id": "p001_e016",
+          "reading_order": 16,
+          "label": "Text",
+          "bbox": [
+            2569,
+            4464,
+            3112,
+            4520
+          ],
+          "confidence": 0.8102,
+          "column": "single",
+          "ocr": {
+            "text": "P.-J. REVELARD, no. aire.",
+            "lines": [
+              "P.-J. REVELARD, no. aire."
+            ]
+          }
+        },
+        {
+          "id": "p001_e017",
+          "reading_order": 17,
+          "label": "Text",
+          "bbox": [
+            1794,
+            4540,
+            3088,
+            4608
+          ],
+          "confidence": 0.8345,
+          "column": "single",
+          "ocr": {
+            "text": "(Déposé au greffe du tribunal de Charleroi le 15 mai 1880.)",
+            "lines": [
+              "(Déposé au greffe du tribunal de Charleroi le 15 mai 1880.)"
+            ]
+          }
+        },
+        {
+          "id": "p001_e018",
+          "reading_order": 18,
+          "label": "Text",
+          "bbox": [
+            2934,
+            4632,
+            3120,
+            4695
+          ],
+          "confidence": 0.8223,
+          "column": "single",
+          "ocr": {
+            "text": "[30 ng.]",
+            "lines": [
+              "[30 ng.]"
+            ]
+          }
+        },
+        {
+          "id": "p001_e019",
+          "reading_order": 19,
+          "label": "Page-footer",
+          "bbox": [
+            2775,
+            4680,
+            2856,
+            4736
+          ],
+          "confidence": 0.7485,
+          "column": "page-footer",
+          "ocr": {
+            "text": "69",
+            "lines": [
+              "69"
+            ]
+          }
+        }
+      ],
+      "text": "721. — Société en nom collectif : J.-B. Devillez et Cie.\n\nPar contrat passé devant Mc Revelard, notaire à Gosselies, sous la date du 13 mai 1880,\n\nIl a été formé entre :\n\n1 ^{ \\circ } M. Jean-Baptiste Devillez ;\n\n2° M. Arthur Devillez,  \nPropriétaires, domiciliés à Lodelinsart;  \n3° M. Gabriel Monfils, agent commercial, et  \n4° M. Joseph Gervais, agent commercial,\n\nDomiciliés à Monceau-sur-Sambre,\n\nUne société en nom collectif ayant pour objet spécial l'achat et la vente des bois de houillères ronds et sciés.\n\nLa raison et la signature sociales sont : J.-B. Devillez et C ^{ie}.\n\nLa société est constituée pour un terme de neuf années qui ont pris cours le 1er mai 1880, finissant à la même époque l'an 1889, avec faculté de dissolution à l'expiration de chaque époque triennale.\n\nLe capital social est de 20,000 francs fourni, savoir : 6,000 francs par chacun des MM. Devillez et 4,000 francs par chacun des autres associés. La signature sociale est confiée à MM. Devillez père et fils.\n\nMM. Jean-Baptiste Deville et Gervais s’occuperont de l’achat et des exploitations.\n\nMM. Arthur Devillez et Monfils s’occuperont de la comptabilité, de la vente et de la tenue des livres.\n\nLa caisse sera confiée à M. Arthur Deville, sous la surveillance de M. Monfils.\n\nPour extrait conforme délivré par le notaire soussigné pour être publié conformément à la loi du 18 mai 1873.\n\nP.-J. REVELARD, no. aire.\n\n(Déposé au greffe du tribunal de Charleroi le 15 mai 1880.)\n\n[30 ng.]\n\n69"
+    },
+    {
+      "page": 2,
+      "file": "page_002.jpg",
+      "scan_index": 529,
+      "width": 3506,
+      "height": 5026,
+      "layout": "single column",
+      "elements": [
+        {
+          "id": "p002_e001",
+          "reading_order": 1,
+          "label": "Page-header",
+          "bbox": [
+            266,
+            214,
+            397,
+            281
+          ],
+          "confidence": 0.8507,
+          "column": "page-header",
+          "ocr": {
+            "text": "530",
+            "lines": [
+              "530"
+            ]
+          }
+        },
+        {
+          "id": "p002_e002",
+          "reading_order": 2,
+          "label": "Page-header",
+          "bbox": [
+            851,
+            221,
+            1790,
+            293
+          ],
+          "confidence": 0.8589,
+          "column": "page-header",
+          "ocr": {
+            "text": "RECUEIL SPÉCIAL DES ACTES ET DOCU",
+            "lines": [
+              "RECUEIL SPÉCIAL DES ACTES ET DOCU"
+            ]
+          }
+        }
+      ],
+      "text": "530\n\nRECUEIL SPÉCIAL DES ACTES ET DOCU"
+    }
+  ],
+  "text": "721. — Société en nom collectif : J.-B. Devillez et Cie.\n\nPar contrat passé devant Mc Revelard, notaire à Gosselies, sous la date du 13 mai 1880,\n\nIl a été formé entre :\n\n1 ^{ \\circ } M. Jean-Baptiste Devillez ;\n\n2° M. Arthur Devillez,  \nPropriétaires, domiciliés à Lodelinsart;  \n3° M. Gabriel Monfils, agent commercial, et  \n4° M. Joseph Gervais, agent commercial,\n\nDomiciliés à Monceau-sur-Sambre,\n\nUne société en nom collectif ayant pour objet spécial l'achat et la vente des bois de houillères ronds et sciés.\n\nLa raison et la signature sociales sont : J.-B. Devillez et C ^{ie}.\n\nLa société est constituée pour un terme de neuf années qui ont pris cours le 1er mai 1880, finissant à la même époque l'an 1889, avec faculté de dissolution à l'expiration de chaque époque triennale.\n\nLe capital social est de 20,000 francs fourni, savoir : 6,000 francs par chacun des MM. Devillez et 4,000 francs par chacun des autres associés. La signature sociale est confiée à MM. Devillez père et fils.\n\nMM. Jean-Baptiste Deville et Gervais s’occuperont de l’achat et des exploitations.\n\nMM. Arthur Devillez et Monfils s’occuperont de la comptabilité, de la vente et de la tenue des livres.\n\nLa caisse sera confiée à M. Arthur Deville, sous la surveillance de M. Monfils.\n\nPour extrait conforme délivré par le notaire soussigné pour être publié conformément à la loi du 18 mai 1873.\n\nP.-J. REVELARD, no. aire.\n\n(Déposé au greffe du tribunal de Charleroi le 15 mai 1880.)\n\n[30 ng.]\n\n69\n\n530\n\nRECUEIL SPÉCIAL DES ACTES ET DOCU",
+  "stats": {
+    "pages": 2,
+    "elements": 21,
+    "per_label": {
+      "Section-header": 2,
+      "Text": 16,
+      "Page-footer": 1,
+      "Page-header": 2
+    },
+    "read": 20,
+    "skipped": 1,
+    "empty": 0
+  }
+}

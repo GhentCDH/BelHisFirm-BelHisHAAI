@@ -1,0 +1,726 @@
+{
+  "record": {
+    "record_id": 106,
+    "record_title": "Société en nom collectif pour la fabrication de la chicorée sous la raison sociale : Fery-Allard-Capon, établie à Ethe.",
+    "internal_record_number": "208.",
+    "start_header_bbox": [
+      1816,
+      3354,
+      3367,
+      3560
+    ],
+    "start_header_bbox_meta": {
+      "side": "RIGHT",
+      "halfline": 1790
+    },
+    "start_header_bbox_page": 107,
+    "end_header_bbox": [
+      120,
+      3506,
+      1681,
+      3651
+    ],
+    "end_header_bbox_meta": {
+      "side": "LEFT",
+      "halfline": 1689
+    },
+    "end_header_bbox_page": 108,
+    "folder": "106-Societe_en_nom_collectif_pour_",
+    "scan_indices": [
+      107,
+      108
+    ]
+  },
+  "source": {
+    "layout": {
+      "file": "layout.json",
+      "weights": {
+        "name": "best.pt",
+        "size": 40573612,
+        "mtime_ns": 1791277374104555493,
+        "correct_bbox": true,
+        "missing_bbox": true
+      }
+    },
+    "ocr": {
+      "engine": "GLM-OCR",
+      "served_model": "glm-ocr",
+      "server": "http://localhost:8100/v1",
+      "checkpoint": "/home/bas/Documents/Visual Code Repos/BelHisFirm---HisTableFinder/src/belhisfirm_histablefinder/transcribe_tables/GLM/runs/finetune-glm-ocr-100/merged",
+      "prompt": "Transcribe all text in this image exactly as printed, preserving line breaks.",
+      "padding_px": 5,
+      "max_new_tokens": 2048,
+      "not_read": [
+        "Formula",
+        "Picture",
+        "Table"
+      ]
+    },
+    "reading_order": "per page: page headers; the body per band (between elements spanning both columns): left column top to bottom, then right column; boxes on one line left to right; page footers",
+    "created": "2026-12-02T12:44:11+00:00",
+    "script": "output/scripts/ocr_json.py"
+  },
+  "pages": [
+    {
+      "page": 1,
+      "file": "page_001.jpg",
+      "scan_index": 107,
+      "width": 3508,
+      "height": 5046,
+      "layout": "single column",
+      "elements": [
+        {
+          "id": "p001_e001",
+          "reading_order": 1,
+          "label": "Section-header",
+          "bbox": [
+            1814,
+            3354,
+            3363,
+            3488
+          ],
+          "confidence": 0.2998,
+          "column": "single",
+          "ocr": null,
+          "ocr_skipped": "overlaps p001_e002 (read instead, more confident)"
+        },
+        {
+          "id": "p001_e002",
+          "reading_order": 2,
+          "label": "Section-header",
+          "bbox": [
+            1816,
+            3354,
+            3367,
+            3560
+          ],
+          "confidence": 0.8934,
+          "column": "single",
+          "ocr": {
+            "text": "208. — Société en nom collectif pour la fabrication de la chicorée sous la raison sociale : Fery-Allard-Capon, établie à Ethe.",
+            "lines": [
+              "208. — Société en nom collectif pour la fabrication de la chicorée sous la raison sociale : Fery-Allard-Capon, établie à Ethe."
+            ]
+          }
+        },
+        {
+          "id": "p001_e003",
+          "reading_order": 3,
+          "label": "Text",
+          "bbox": [
+            1807,
+            3608,
+            3364,
+            3729
+          ],
+          "confidence": 0.9023,
+          "column": "single",
+          "ocr": {
+            "text": "Devant nous, Jules-Robert-Gustave Nothomb, notaire résidant à Ethe, arrondissement judiciaire d'Arlon, province de Luxembourg.",
+            "lines": [
+              "Devant nous, Jules-Robert-Gustave Nothomb, notaire résidant à Ethe, arrondissement judiciaire d'Arlon, province de Luxembourg."
+            ]
+          }
+        },
+        {
+          "id": "p001_e004",
+          "reading_order": 4,
+          "label": "Text",
+          "bbox": [
+            1958,
+            3756,
+            2282,
+            3811
+          ],
+          "confidence": 0.8075,
+          "column": "single",
+          "ocr": {
+            "text": "Ont comparu :",
+            "lines": [
+              "Ont comparu :"
+            ]
+          }
+        },
+        {
+          "id": "p001_e005",
+          "reading_order": 5,
+          "label": "Text",
+          "bbox": [
+            1815,
+            3835,
+            3359,
+            4015
+          ],
+          "confidence": 0.721,
+          "column": "single",
+          "ocr": {
+            "text": "1° M. Thomas Fery-Capon, fabricant de chicorée, demeurant à Ethe ; 2° M. Louis Allard-Capron, également fabricant de chicorée, demeurant audit Ethe.",
+            "lines": [
+              "1° M. Thomas Fery-Capon, fabricant de chicorée, demeurant à Ethe ; 2° M. Louis Allard-Capron, également fabricant de chicorée, demeurant audit Ethe."
+            ]
+          }
+        },
+        {
+          "id": "p001_e006",
+          "reading_order": 6,
+          "label": "Text",
+          "bbox": [
+            1809,
+            4017,
+            3362,
+            4190
+          ],
+          "confidence": 0.9104,
+          "column": "single",
+          "ocr": {
+            "text": "Lesquels voulant former entre eux pour la fabrication et la vente en gros de la chicorée, une société en nom collectif, en ont réglé les conditions ainsi qu'il suit :",
+            "lines": [
+              "Lesquels voulant former entre eux pour la fabrication et la vente en gros de la chicorée, une société en nom collectif, en ont réglé les conditions ainsi qu'il suit :"
+            ]
+          }
+        },
+        {
+          "id": "p001_e007",
+          "reading_order": 7,
+          "label": "Text",
+          "bbox": [
+            1810,
+            4193,
+            3360,
+            4310
+          ],
+          "confidence": 0.8977,
+          "column": "single",
+          "ocr": {
+            "text": "Art. 1er. La société a pour objet la fabrication et la vente en gros de la chicorée.",
+            "lines": [
+              "Art. 1er. La société a pour objet la fabrication et la vente en gros de la chicorée."
+            ]
+          }
+        },
+        {
+          "id": "p001_e008",
+          "reading_order": 8,
+          "label": "Text",
+          "bbox": [
+            1812,
+            4312,
+            3359,
+            4426
+          ],
+          "confidence": 0.8775,
+          "column": "single",
+          "ocr": {
+            "text": "Art. 2. La société commencera le 1er février 1880 et finira le 1er juillet 1888.",
+            "lines": [
+              "Art. 2. La société commencera le 1er février 1880 et finira le 1er juillet 1888."
+            ]
+          }
+        },
+        {
+          "id": "p001_e009",
+          "reading_order": 9,
+          "label": "Text",
+          "bbox": [
+            1853,
+            4430,
+            2885,
+            4487
+          ],
+          "confidence": 0.7641,
+          "column": "single",
+          "ocr": {
+            "text": "La firme de la société sera : Fery-Alard-Capon.",
+            "lines": [
+              "La firme de la société sera : Fery-Alard-Capon."
+            ]
+          }
+        },
+        {
+          "id": "p001_e010",
+          "reading_order": 10,
+          "label": "Text",
+          "bbox": [
+            1812,
+            4492,
+            3350,
+            4605
+          ],
+          "confidence": 0.8341,
+          "column": "single",
+          "ocr": {
+            "text": "Art. 3. Le siège de la société est fixé à Ethe, au domicile de M. Thomas Fery-Capon.",
+            "lines": [
+              "Art. 3. Le siège de la société est fixé à Ethe, au domicile de M. Thomas Fery-Capon."
+            ]
+          }
+        },
+        {
+          "id": "p001_e011",
+          "reading_order": 11,
+          "label": "Text",
+          "bbox": [
+            1815,
+            4606,
+            3362,
+            4793
+          ],
+          "confidence": 0.0,
+          "column": "single",
+          "layout_fix": {
+            "missed": true,
+            "ink": 0.00277,
+            "lines": 3
+          },
+          "ocr": {
+            "text": "Art. 4. La mise de fonds de chaque associé est de 6,500 francs. Chacun des associés a déjà versé dans la société le montant de sa mise sociale.",
+            "lines": [
+              "Art. 4. La mise de fonds de chaque associé est de 6,500 francs. Chacun des associés a déjà versé dans la société le montant de sa mise sociale."
+            ]
+          }
+        }
+      ],
+      "text": "208. — Société en nom collectif pour la fabrication de la chicorée sous la raison sociale : Fery-Allard-Capon, établie à Ethe.\n\nDevant nous, Jules-Robert-Gustave Nothomb, notaire résidant à Ethe, arrondissement judiciaire d'Arlon, province de Luxembourg.\n\nOnt comparu :\n\n1° M. Thomas Fery-Capon, fabricant de chicorée, demeurant à Ethe ; 2° M. Louis Allard-Capron, également fabricant de chicorée, demeurant audit Ethe.\n\nLesquels voulant former entre eux pour la fabrication et la vente en gros de la chicorée, une société en nom collectif, en ont réglé les conditions ainsi qu'il suit :\n\nArt. 1er. La société a pour objet la fabrication et la vente en gros de la chicorée.\n\nArt. 2. La société commencera le 1er février 1880 et finira le 1er juillet 1888.\n\nLa firme de la société sera : Fery-Alard-Capon.\n\nArt. 3. Le siège de la société est fixé à Ethe, au domicile de M. Thomas Fery-Capon.\n\nArt. 4. La mise de fonds de chaque associé est de 6,500 francs. Chacun des associés a déjà versé dans la société le montant de sa mise sociale."
+    },
+    {
+      "page": 2,
+      "file": "page_002.jpg",
+      "scan_index": 108,
+      "width": 3508,
+      "height": 5046,
+      "layout": "single column",
+      "elements": [
+        {
+          "id": "p002_e001",
+          "reading_order": 1,
+          "label": "Page-header",
+          "bbox": [
+            967,
+            282,
+            1689,
+            359
+          ],
+          "confidence": 0.6076,
+          "column": "page-header",
+          "ocr": {
+            "text": "ANNEXE AU MONITEUR BELLO",
+            "lines": [
+              "ANNEXE AU MONITEUR BELLO"
+            ]
+          }
+        },
+        {
+          "id": "p002_e002",
+          "reading_order": 2,
+          "label": "Text",
+          "bbox": [
+            119,
+            412,
+            1656,
+            588
+          ],
+          "confidence": 0.9166,
+          "column": "single",
+          "ocr": {
+            "text": "Art. 5. Les sommes que l'un des associés pourra verser dans la société, au delà de sa mise sociale, le seront en compte courant productif d'intérêts au taux annuel de 5 p. c.",
+            "lines": [
+              "Art. 5. Les sommes que l'un des associés pourra verser dans la société, au delà de sa mise sociale, le seront en compte courant productif d'intérêts au taux annuel de 5 p. c."
+            ]
+          }
+        },
+        {
+          "id": "p002_e003",
+          "reading_order": 3,
+          "label": "Text",
+          "bbox": [
+            125,
+            604,
+            1656,
+            774
+          ],
+          "confidence": 0.6765,
+          "column": "single",
+          "layout_fix": {
+            "corrected": true,
+            "correction": [
+              "a line it cuts through"
+            ],
+            "original_bbox": [
+              125,
+              648,
+              1656,
+              774
+            ]
+          },
+          "ocr": {
+            "text": "Ces sommes ne pourront être retirées qu’après trois mois d’avis. Art. 6. Les bénéfices et pertes seront partagés par moitié entre les deux associés.",
+            "lines": [
+              "Ces sommes ne pourront être retirées qu’après trois mois d’avis. Art. 6. Les bénéfices et pertes seront partagés par moitié entre les deux associés."
+            ]
+          }
+        },
+        {
+          "id": "p002_e004",
+          "reading_order": 4,
+          "label": "Text",
+          "bbox": [
+            127,
+            774,
+            1657,
+            949
+          ],
+          "confidence": 0.8292,
+          "column": "single",
+          "ocr": {
+            "text": "Art. 7. Les deux associés, indistinctement, feront les ventes et achats. M. Fery-Capon sera spécialement chargé de tenir la caisse, qui pourra être vérifiée par M. Allard-Capon, quand bon lui semblera.",
+            "lines": [
+              "Art. 7. Les deux associés, indistinctement, feront les ventes et achats. M. Fery-Capon sera spécialement chargé de tenir la caisse, qui pourra être vérifiée par M. Allard-Capon, quand bon lui semblera."
+            ]
+          }
+        },
+        {
+          "id": "p002_e005",
+          "reading_order": 5,
+          "label": "Text",
+          "bbox": [
+            120,
+            949,
+            1656,
+            1182
+          ],
+          "confidence": 0.9,
+          "column": "single",
+          "ocr": {
+            "text": "Ils devront, l'un et l'autre, donner tous leurs soins et tout leur temps aux affaires de la société, sans pouvoir faire aucune opération commerciale pour leur compte particulier, ni s'intéresser directement ou indirectement dans aucun autre établissement de commerce.",
+            "lines": [
+              "Ils devront, l'un et l'autre, donner tous leurs soins et tout leur temps aux affaires de la société, sans pouvoir faire aucune opération commerciale pour leur compte particulier, ni s'intéresser directement ou indirectement dans aucun autre établissement de commerce."
+            ]
+          }
+        },
+        {
+          "id": "p002_e006",
+          "reading_order": 6,
+          "label": "Text",
+          "bbox": [
+            118,
+            1185,
+            1657,
+            1303
+          ],
+          "confidence": 0.8652,
+          "column": "single",
+          "ocr": {
+            "text": "Art. 8. La signature appartiendra, également, aux deux associés qui signeront sous la raison sociale « Fery-Allard-Capon ».",
+            "lines": [
+              "Art. 8. La signature appartiendra, également, aux deux associés qui signeront sous la raison sociale « Fery-Allard-Capon »."
+            ]
+          }
+        },
+        {
+          "id": "p002_e007",
+          "reading_order": 7,
+          "label": "Text",
+          "bbox": [
+            118,
+            1303,
+            1655,
+            1421
+          ],
+          "confidence": 0.8479,
+          "column": "single",
+          "ocr": {
+            "text": "Chacun des associés ne pourra engager la société, qu’autant que l’opération sera relative à la société et inscribe à ses livres.",
+            "lines": [
+              "Chacun des associés ne pourra engager la société, qu’autant que l’opération sera relative à la société et inscribe à ses livres."
+            ]
+          }
+        },
+        {
+          "id": "p002_e008",
+          "reading_order": 8,
+          "label": "Text",
+          "bbox": [
+            115,
+            1421,
+            1659,
+            1657
+          ],
+          "confidence": 0.9139,
+          "column": "single",
+          "ocr": {
+            "text": "Art. 9. Les opérations et affaires de la société seront constatées par des registres dont la tenue est prescrite par les articles 16 et suivants du Code de commerce, et par tous les livres auxiliaires qui seront jugés nécessaires.",
+            "lines": [
+              "Art. 9. Les opérations et affaires de la société seront constatées par des registres dont la tenue est prescrite par les articles 16 et suivants du Code de commerce, et par tous les livres auxiliaires qui seront jugés nécessaires."
+            ]
+          }
+        },
+        {
+          "id": "p002_e009",
+          "reading_order": 9,
+          "label": "Text",
+          "bbox": [
+            166,
+            1662,
+            1214,
+            1716
+          ],
+          "confidence": 0.7958,
+          "column": "single",
+          "ocr": {
+            "text": "Art.13. La société sera dissoute de plein droit :",
+            "lines": [
+              "Art.13. La société sera dissoute de plein droit :"
+            ]
+          }
+        },
+        {
+          "id": "p002_e010",
+          "reading_order": 10,
+          "label": "Text",
+          "bbox": [
+            126,
+            1717,
+            1668,
+            1776
+          ],
+          "confidence": 0.0,
+          "column": "single",
+          "layout_fix": {
+            "missed": true,
+            "ink": 0.00122,
+            "lines": 1
+          },
+          "ocr": {
+            "text": "A. A l'expiration du délai ci-dessus fixé pour la durée de la société ;",
+            "lines": [
+              "A. A l'expiration du délai ci-dessus fixé pour la durée de la société ;"
+            ]
+          }
+        },
+        {
+          "id": "p002_e011",
+          "reading_order": 11,
+          "label": "Text",
+          "bbox": [
+            117,
+            1777,
+            1667,
+            1892
+          ],
+          "confidence": 0.7561,
+          "column": "single",
+          "ocr": {
+            "text": "B. Dans le cas où la société se trouverait en perte de la moitié de son capital constaté par bilan régulièrement établi ;",
+            "lines": [
+              "B. Dans le cas où la société se trouverait en perte de la moitié de son capital constaté par bilan régulièrement établi ;"
+            ]
+          }
+        },
+        {
+          "id": "p002_e012",
+          "reading_order": 12,
+          "label": "Text",
+          "bbox": [
+            167,
+            1898,
+            1015,
+            1951
+          ],
+          "confidence": 0.6549,
+          "column": "single",
+          "ocr": {
+            "text": "C. Et en cas de mort d'un des associés.",
+            "lines": [
+              "C. Et en cas de mort d'un des associés."
+            ]
+          }
+        },
+        {
+          "id": "p002_e013",
+          "reading_order": 13,
+          "label": "Text",
+          "bbox": [
+            119,
+            1955,
+            1669,
+            2131
+          ],
+          "confidence": 0.9065,
+          "column": "single",
+          "ocr": {
+            "text": "Art. 16. L'un des associés ne pourra céder ni transporter ses droits dans la présente société, en tout ou partie, sans le consentement formel de ses coassociés.",
+            "lines": [
+              "Art. 16. L'un des associés ne pourra céder ni transporter ses droits dans la présente société, en tout ou partie, sans le consentement formel de ses coassociés."
+            ]
+          }
+        },
+        {
+          "id": "p002_e014",
+          "reading_order": 14,
+          "label": "Text",
+          "bbox": [
+            118,
+            2132,
+            1670,
+            2310
+          ],
+          "confidence": 0.9077,
+          "column": "single",
+          "ocr": {
+            "text": "Art. 17. Toutes les contestations qui pourraient s’élever entre les associés eux-mêmes, ou avec les héritiers et représentants de l’un d’eux au sujet de la présente société, seront jugées par arbitres.",
+            "lines": [
+              "Art. 17. Toutes les contestations qui pourraient s’élever entre les associés eux-mêmes, ou avec les héritiers et représentants de l’un d’eux au sujet de la présente société, seront jugées par arbitres."
+            ]
+          }
+        },
+        {
+          "id": "p002_e015",
+          "reading_order": 15,
+          "label": "Text",
+          "bbox": [
+            115,
+            2328,
+            1673,
+            2510
+          ],
+          "confidence": 0.8703,
+          "column": "single",
+          "ocr": {
+            "text": "Dont acte fait et passé en l'étude, à Ethe, l'an mil huit cent quatre-vingt, le trente janvier, en présence de MM. François Capon-Liegeois et Nicolas Liegeois, demeurant l'un et l'autre audit Ethe, témoins instrumentaires.",
+            "lines": [
+              "Dont acte fait et passé en l'étude, à Ethe, l'an mil huit cent quatre-vingt, le trente janvier, en présence de MM. François Capon-Liegeois et Nicolas Liegeois, demeurant l'un et l'autre audit Ethe, témoins instrumentaires."
+            ]
+          }
+        },
+        {
+          "id": "p002_e016",
+          "reading_order": 16,
+          "label": "Text",
+          "bbox": [
+            114,
+            2510,
+            1673,
+            2639
+          ],
+          "confidence": 0.8288,
+          "column": "single",
+          "ocr": {
+            "text": "Et après lecture, les comparants et les témoins ont signé avec nous, notaire.",
+            "lines": [
+              "Et après lecture, les comparants et les témoins ont signé avec nous, notaire."
+            ]
+          }
+        },
+        {
+          "id": "p002_e017",
+          "reading_order": 17,
+          "label": "Text",
+          "bbox": [
+            119,
+            2646,
+            1672,
+            2778
+          ],
+          "confidence": 0.8848,
+          "column": "single",
+          "ocr": {
+            "text": "(Signé) Fery-Capon, Allard-Capon, Nicolas Liegeois, J.-F. Capon-Liegeois et J.-R.-G. Nothomb.",
+            "lines": [
+              "(Signé) Fery-Capon, Allard-Capon, Nicolas Liegeois, J.-F. Capon-Liegeois et J.-R.-G. Nothomb."
+            ]
+          }
+        },
+        {
+          "id": "p002_e018",
+          "reading_order": 18,
+          "label": "Text",
+          "bbox": [
+            124,
+            2867,
+            1676,
+            2993
+          ],
+          "confidence": 0.8784,
+          "column": "single",
+          "ocr": {
+            "text": "Enregistré à Virton, le 31 janvier 1880, volume 192, folio 41 recto, case 3, sans renvoi. Reçu 7 francs. Le receveur, (signé) DUMOULIN.",
+            "lines": [
+              "Enregistré à Virton, le 31 janvier 1880, volume 192, folio 41 recto, case 3, sans renvoi. Reçu 7 francs. Le receveur, (signé) DUMOULIN."
+            ]
+          }
+        },
+        {
+          "id": "p002_e019",
+          "reading_order": 19,
+          "label": "Text",
+          "bbox": [
+            494,
+            3009,
+            1676,
+            3131
+          ],
+          "confidence": 0.8506,
+          "column": "single",
+          "ocr": {
+            "text": "Pour extrait littéral conforme, délivré à fin d’insertion, J.-R.-G. Nothomb.",
+            "lines": [
+              "Pour extrait littéral conforme, délivré à fin d’insertion, J.-R.-G. Nothomb."
+            ]
+          }
+        },
+        {
+          "id": "p002_e020",
+          "reading_order": 20,
+          "label": "Text",
+          "bbox": [
+            125,
+            3191,
+            1674,
+            3329
+          ],
+          "confidence": 0.8737,
+          "column": "single",
+          "ocr": {
+            "text": "(Déposé au greffe du tribunal de première instance d'Arlon le 10 février 1880.）",
+            "lines": [
+              "(Déposé au greffe du tribunal de première instance d'Arlon le 10 février 1880.）"
+            ]
+          }
+        },
+        {
+          "id": "p002_e021",
+          "reading_order": 21,
+          "label": "Text",
+          "bbox": [
+            1411,
+            3301,
+            1582,
+            3358
+          ],
+          "confidence": 0.8238,
+          "column": "single",
+          "ocr": {
+            "text": "[66 lig.]",
+            "lines": [
+              "[66 lig.]"
+            ]
+          }
+        }
+      ],
+      "text": "ANNEXE AU MONITEUR BELLO\n\nArt. 5. Les sommes que l'un des associés pourra verser dans la société, au delà de sa mise sociale, le seront en compte courant productif d'intérêts au taux annuel de 5 p. c.\n\nCes sommes ne pourront être retirées qu’après trois mois d’avis. Art. 6. Les bénéfices et pertes seront partagés par moitié entre les deux associés.\n\nArt. 7. Les deux associés, indistinctement, feront les ventes et achats. M. Fery-Capon sera spécialement chargé de tenir la caisse, qui pourra être vérifiée par M. Allard-Capon, quand bon lui semblera.\n\nIls devront, l'un et l'autre, donner tous leurs soins et tout leur temps aux affaires de la société, sans pouvoir faire aucune opération commerciale pour leur compte particulier, ni s'intéresser directement ou indirectement dans aucun autre établissement de commerce.\n\nArt. 8. La signature appartiendra, également, aux deux associés qui signeront sous la raison sociale « Fery-Allard-Capon ».\n\nChacun des associés ne pourra engager la société, qu’autant que l’opération sera relative à la société et inscribe à ses livres.\n\nArt. 9. Les opérations et affaires de la société seront constatées par des registres dont la tenue est prescrite par les articles 16 et suivants du Code de commerce, et par tous les livres auxiliaires qui seront jugés nécessaires.\n\nArt.13. La société sera dissoute de plein droit :\n\nA. A l'expiration du délai ci-dessus fixé pour la durée de la société ;\n\nB. Dans le cas où la société se trouverait en perte de la moitié de son capital constaté par bilan régulièrement établi ;\n\nC. Et en cas de mort d'un des associés.\n\nArt. 16. L'un des associés ne pourra céder ni transporter ses droits dans la présente société, en tout ou partie, sans le consentement formel de ses coassociés.\n\nArt. 17. Toutes les contestations qui pourraient s’élever entre les associés eux-mêmes, ou avec les héritiers et représentants de l’un d’eux au sujet de la présente société, seront jugées par arbitres.\n\nDont acte fait et passé en l'étude, à Ethe, l'an mil huit cent quatre-vingt, le trente janvier, en présence de MM. François Capon-Liegeois et Nicolas Liegeois, demeurant l'un et l'autre audit Ethe, témoins instrumentaires.\n\nEt après lecture, les comparants et les témoins ont signé avec nous, notaire.\n\n(Signé) Fery-Capon, Allard-Capon, Nicolas Liegeois, J.-F. Capon-Liegeois et J.-R.-G. Nothomb.\n\nEnregistré à Virton, le 31 janvier 1880, volume 192, folio 41 recto, case 3, sans renvoi. Reçu 7 francs. Le receveur, (signé) DUMOULIN.\n\nPour extrait littéral conforme, délivré à fin d’insertion, J.-R.-G. Nothomb.\n\n(Déposé au greffe du tribunal de première instance d'Arlon le 10 février 1880.）\n\n[66 lig.]"
+    }
+  ],
+  "text": "208. — Société en nom collectif pour la fabrication de la chicorée sous la raison sociale : Fery-Allard-Capon, établie à Ethe.\n\nDevant nous, Jules-Robert-Gustave Nothomb, notaire résidant à Ethe, arrondissement judiciaire d'Arlon, province de Luxembourg.\n\nOnt comparu :\n\n1° M. Thomas Fery-Capon, fabricant de chicorée, demeurant à Ethe ; 2° M. Louis Allard-Capron, également fabricant de chicorée, demeurant audit Ethe.\n\nLesquels voulant former entre eux pour la fabrication et la vente en gros de la chicorée, une société en nom collectif, en ont réglé les conditions ainsi qu'il suit :\n\nArt. 1er. La société a pour objet la fabrication et la vente en gros de la chicorée.\n\nArt. 2. La société commencera le 1er février 1880 et finira le 1er juillet 1888.\n\nLa firme de la société sera : Fery-Alard-Capon.\n\nArt. 3. Le siège de la société est fixé à Ethe, au domicile de M. Thomas Fery-Capon.\n\nArt. 4. La mise de fonds de chaque associé est de 6,500 francs. Chacun des associés a déjà versé dans la société le montant de sa mise sociale.\n\nANNEXE AU MONITEUR BELLO\n\nArt. 5. Les sommes que l'un des associés pourra verser dans la société, au delà de sa mise sociale, le seront en compte courant productif d'intérêts au taux annuel de 5 p. c.\n\nCes sommes ne pourront être retirées qu’après trois mois d’avis. Art. 6. Les bénéfices et pertes seront partagés par moitié entre les deux associés.\n\nArt. 7. Les deux associés, indistinctement, feront les ventes et achats. M. Fery-Capon sera spécialement chargé de tenir la caisse, qui pourra être vérifiée par M. Allard-Capon, quand bon lui semblera.\n\nIls devront, l'un et l'autre, donner tous leurs soins et tout leur temps aux affaires de la société, sans pouvoir faire aucune opération commerciale pour leur compte particulier, ni s'intéresser directement ou indirectement dans aucun autre établissement de commerce.\n\nArt. 8. La signature appartiendra, également, aux deux associés qui signeront sous la raison sociale « Fery-Allard-Capon ».\n\nChacun des associés ne pourra engager la société, qu’autant que l’opération sera relative à la société et inscribe à ses livres.\n\nArt. 9. Les opérations et affaires de la société seront constatées par des registres dont la tenue est prescrite par les articles 16 et suivants du Code de commerce, et par tous les livres auxiliaires qui seront jugés nécessaires.\n\nArt.13. La société sera dissoute de plein droit :\n\nA. A l'expiration du délai ci-dessus fixé pour la durée de la société ;\n\nB. Dans le cas où la société se trouverait en perte de la moitié de son capital constaté par bilan régulièrement établi ;\n\nC. Et en cas de mort d'un des associés.\n\nArt. 16. L'un des associés ne pourra céder ni transporter ses droits dans la présente société, en tout ou partie, sans le consentement formel de ses coassociés.\n\nArt. 17. Toutes les contestations qui pourraient s’élever entre les associés eux-mêmes, ou avec les héritiers et représentants de l’un d’eux au sujet de la présente société, seront jugées par arbitres.\n\nDont acte fait et passé en l'étude, à Ethe, l'an mil huit cent quatre-vingt, le trente janvier, en présence de MM. François Capon-Liegeois et Nicolas Liegeois, demeurant l'un et l'autre audit Ethe, témoins instrumentaires.\n\nEt après lecture, les comparants et les témoins ont signé avec nous, notaire.\n\n(Signé) Fery-Capon, Allard-Capon, Nicolas Liegeois, J.-F. Capon-Liegeois et J.-R.-G. Nothomb.\n\nEnregistré à Virton, le 31 janvier 1880, volume 192, folio 41 recto, case 3, sans renvoi. Reçu 7 francs. Le receveur, (signé) DUMOULIN.\n\nPour extrait littéral conforme, délivré à fin d’insertion, J.-R.-G. Nothomb.\n\n(Déposé au greffe du tribunal de première instance d'Arlon le 10 février 1880.）\n\n[66 lig.]",
+  "stats": {
+    "pages": 2,
+    "elements": 32,
+    "per_label": {
+      "Section-header": 2,
+      "Text": 29,
+      "Page-header": 1
+    },
+    "read": 31,
+    "skipped": 1,
+    "empty": 0
+  }
+}

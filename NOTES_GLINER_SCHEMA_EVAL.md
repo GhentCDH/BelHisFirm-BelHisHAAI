@@ -577,3 +577,69 @@ after half the gold, more annotation of the same kind helps little. organization
 (0.72–0.78); augmentation + silver help it most (0.784). Recommendation: GLiNER2.5 + gold (0.837, best
 corporate_body / office_type) or GLiNER2 + both (0.836, best organization_name) — equal within noise; GLiNER2 keeps
 one base model for all domains. The old loss-selected run is in `*_loss10`.
+- 241 review of persons/organisations (2026-12-02), fixes: an occupation / position before a name only across
+  punctuation, titles, nobility, `(signé)` and qualifiers (`spécial`, `délégué`, `intérimaire`, `comme`, `de`), and not
+  after `mandataire … de` (the principal) — Ligot no longer gets Niemants' `avocat, juge suppléant`; `ledit M. Choisy`
+  joins the most recent compatible full name (Horace-Charles Choisy); signature lists `(Signé) …` recall missed names
+  (`Veuve Choisy-Eyckholt`) and relabel non-firm organisations (`A, Kelecom`), also `Niemants avocat`; `relatives`
+  (son, brother-in-law, child / guardian with inverses: Auguste Hooreman son of Josse, brother-in-law of De le Croix;
+  the four Choisy minors children of Eyckholt and Horace-Charles Choisy, Eyckholt guardian); `distinctions`
+  (`chevalier de l'ordre de Léopold`); outside institution kept in the occupation (`directeur du collège royal`), but
+  `la dite / présente société` is the company itself (position); procuration roles `grantor` / `mandatary` on the
+  actors; officials' function / office (`président du tribunal de première instance à Gand`, `receveur à Bruxelles
+  (Centre)`); `positions_in` with the organisation (Armand Cabany: associé, gérant, directeur-gérant of A. Cabany et
+  Cie). Project-45 gold: officials 177 → 176 (Ledent was wrong), witnesses 77, occupations 882 → 876 and positions
+  476 → 471 (wrong attachments removed), 24 relatives.
+- Database record vs evidence (2026-12-02): `<id>_NER.json` holds values only (no offsets, confidence, elements,
+  occurrences, raw passages, statutes / inventory / review): file, deed (+ `meeting`: the body that met or decided in
+  the deed, kind, date, place, chair — operative sentences only, not statute rules), company (+ `securities` the deed
+  creates or changes: 241 2,500 actions of 500 francs, 2,052 to the contributor, 448 subscribed), actors (+ `holdings`:
+  Descamps' actions au porteur of A. Cabany et Cie), cited acts, annexes, warnings. `<id>.entities.json` holds all
+  evidence: every entity (incl. rule ones) with offsets, confidence, element and `used_for` (actor/field, company
+  field, deed, statutes, inventory, annex k, review, dropped; a list when shared), elements, sections, passages.
+  CSV: one row per actor, deed keys file_id / deed_number / deed_date / act_type / company + the record's actor fields.
+  241: 163 → 35 kB (record); occurrences and attribute evidence fully recoverable from the entities file.
+  Project-45 gold: 40 meetings (minutes of assemblies), securities in 15 tasks.
+
+## Scaling test: 5 new deeds (2026-12-02)
+Input: `experiments/company_deeds/<record_id>-<slug>/OCR.json` (094 modification + partner withdrawal of an SNC, 106
+founding of an SNC, 189 founding of an SA with two procurations, 577 minutes of an ordinary + extraordinary general
+meeting with a balance sheet, 608 extract of an SNC founding), next to 241 / 243. `input.deeds()` now finds `OCR.json`
+and `*_OCR.json` recursively; the id is the record id inside the JSON.
+Verification tools (scale to production batches): `structure/qa.py` (per deed: missing deed / company fields, parties
+vs list items, allocations, actors without role, parties without city / occupation, lowercase or place names,
+possible duplicates, unresolved identities → `qa.csv`, `qa_flags.md`), `structure/regression.py` (re-links the 7
+deeds and the 615 project-45 tasks, diffs key metrics against `output/structured/regression_baseline.json`). Every
+fix below is a general rule, kept only after the regression diff was reviewed (each change explained or reverted).
+
+Error classes found (examples) and the general fix:
+- **Deed record**: founding formulas `voulant former entre eux … une société`, `il a été formé entre` (106, 608);
+  closing `Fait en <any> à X le …` (94); extract `Par contrat passé devant Me X, notaire à Y, sous la date du …`
+  (608); the deed's own registration = the paragraph that opens with `Enregistré` (94, 577); deposit `du` (189);
+  form notarial / minutes / private by the opening; meetings from `procès-verbal de l'assemblée …`, several per deed,
+  deed date from the meeting; acts approval of accounts and partner withdrawal; appointment outranks resignation;
+  all acts of the title; abbreviation-aware sentences (`MM. Emile Delhaire et Ch. Bivort sont nommés …`).
+- **Company**: the Moniteur title parsed (act, legal form, `:` / `sous la raison sociale :`, name, `établie à` seats,
+  object): 189 was `Anzin`, now the full name; 577 `Fontaine-l'Evêque`.
+- **Linker**: parties after `Entre :` / `formé entre :` / `Est comparu :`; connector words (`également`, `audit`,
+  `ancien`, …); a paragraph opening with `Domiciliés / Demeurant` continues the previous one; plural residences
+  (`domiciliés`, `tous deux demeurant`) for the persons the list holds (list punctuation only, at most the number
+  said); numbered lists share only plural attributes; residence past a long occupation (clause, not chain); roles
+  announced before `(Signé)` belong to the next name; `Les administrateurs : (Signé) …` gives the signers their role;
+  `signatory`, `relative`, `retiring / incoming partner`, `former administrator / auditor` (`en remplacement de`),
+  inline appointments (`MM. A et B sont nommés administrateurs …`), `comme mandataire de M. X` (X represented, a
+  party), a listed comparant acting for someone stays a party, several mandataries per procuration, `Par-devant
+  nous, X, notaire`; a person name followed by `et Cie` is a firm; the company's own firm is the company (its roles
+  move to the company); `comparant`, `prénommé`, … are no occupation; `officier de la Légion d'honneur`.
+- **Merging**: compound surnames with a particle (`R. Peters-De Joncker`), an OCR space in a surname (`Fres sont`),
+  truncated signature names extended (`J.-R` → `J.-R.-G. Nothomb`), signature initials covering long / compound
+  surnames (`J.-F. Capon-Liegeois` = `François Capon-Liegeois`), ambiguous bare surnames (`MM. Devillez`) = one
+  unresolved actor with `possible_persons`.
+- **Not rules (to the gold / retraining list)**: NER misses `sans profession` (Michout), `commissionnaire` labelled
+  corporate_position (should be an occupation: convention / lexicon), cities tagged as organisations, `GOMBERT` as
+  city. **OCR / layout**: tables not read (577 balance sheet, 241 inventories) are warnings; hyphenation residues.
+Result: QA flags 79 → 9 (4 unresolved identities that the text leaves open, 608 has no registration / seat in its
+extract, Michout's missing occupation). Project-45 regression: acts 50 → 61, meetings 40 → 53 (minutes), parties
+97 → 113, administrators 15 → 31, auditors 7 → 24, signatories 521, relatives 21, mentioned 1655 → 1094, cities +32,
+no lost city / occupation / subscriber (each loss traced and fixed or explained).
+Legal CV fold 0 (best epoch by F1): v2_zeroshot 0.578, v2_gold 0.645, v2_aug / v2_both 0.673 (one fold).

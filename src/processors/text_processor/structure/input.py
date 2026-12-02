@@ -92,7 +92,8 @@ def load(path: Path) -> Deed:
     record = data.get("record", {})
     deed = Deed(id=str(record.get("record_id") or Path(path).stem.replace("_OCR", "")),
                 act_number=(str(record.get("internal_record_number") or "").strip(" .") or None),
-                title=record.get("record_title"), source_file=Path(path).name)
+                title=record.get("record_title"),
+                source_file=f"{Path(path).parent.name}/{Path(path).name}" if Path(path).name == "OCR.json" else Path(path).name)
     headers, numbers = [], []
     for page in data.get("pages", []):
         elements = sorted(page.get("elements", []), key=lambda e: e.get("reading_order", 0))
@@ -131,10 +132,28 @@ def load(path: Path) -> Deed:
     return deed
 
 
-def deeds(paths: list[Path]) -> list[Deed]:
-    """ The deeds of OCR JSON files, or of the `*_OCR.json` files in folders (natural order). """
-    files = []
+def natural_key(path: Path):
+    return [int(x) if x.isdigit() else x.lower() for x in re.split(r"(\d+)", str(path))]
+
+
+def ocr_files(paths: list[Path]) -> list[Path]:
+    """ The OCR JSON files of the inputs: files as given; folders searched recursively for `OCR.json` (one folder per
+        record, `<record_id>-<slug>/OCR.json`) or `<id>_OCR.json`; natural order, each file once. """
+    import logging
+
+    found = []
     for path in map(Path, paths):
-        files += sorted(path.glob("*_OCR.json"), key=lambda p: [int(x) if x.isdigit() else x for x in
-                                                                 re.split(r"(\d+)", p.name)]) if path.is_dir() else [path]
-    return [load(f) for f in files]
+        if path.is_file():
+            found.append(path)
+            continue
+        hits = [p for p in path.rglob("*.json") if p.name == "OCR.json" or p.name.endswith("_OCR.json")]
+        if not hits:
+            logging.getLogger(__name__).warning("no OCR JSON under %s", path)
+        found += hits
+    return sorted(dict.fromkeys(p.resolve() for p in found), key=natural_key)
+
+
+def deeds(paths: list[Path]) -> list[Deed]:
+    """ The deeds of OCR JSON files or of folders holding them (see ocr_files); the deed id is the record id inside
+        the JSON, never the file name. """
+    return [load(f) for f in ocr_files(paths)]

@@ -1,0 +1,800 @@
+{
+  "record": {
+    "record_id": 577,
+    "record_title": "Société anonyme des charbonnages de Fontaine- l'Evêque.",
+    "internal_record_number": "689.",
+    "start_header_bbox": [
+      1911,
+      404,
+      3396,
+      527
+    ],
+    "start_header_bbox_meta": {
+      "side": "RIGHT",
+      "halfline": 1873
+    },
+    "start_header_bbox_page": 499,
+    "end_header_bbox": [
+      281,
+      2557,
+      1633,
+      2696
+    ],
+    "end_header_bbox_meta": {
+      "side": "LEFT",
+      "halfline": 1733
+    },
+    "end_header_bbox_page": 500,
+    "folder": "577-Societe_anonyme_des_charbonnag",
+    "scan_indices": [
+      499,
+      500
+    ]
+  },
+  "source": {
+    "layout": {
+      "file": "layout.json",
+      "weights": {
+        "name": "best.pt",
+        "size": 40573612,
+        "mtime_ns": 1791277374104555493,
+        "correct_bbox": true,
+        "missing_bbox": true
+      }
+    },
+    "ocr": {
+      "engine": "GLM-OCR",
+      "served_model": "glm-ocr",
+      "server": "http://localhost:8100/v1",
+      "checkpoint": "/home/bas/Documents/Visual Code Repos/BelHisFirm---HisTableFinder/src/belhisfirm_histablefinder/transcribe_tables/GLM/runs/finetune-glm-ocr-100/merged",
+      "prompt": "Transcribe all text in this image exactly as printed, preserving line breaks.",
+      "padding_px": 5,
+      "max_new_tokens": 2048,
+      "not_read": [
+        "Formula",
+        "Picture",
+        "Table"
+      ]
+    },
+    "reading_order": "per page: page headers; the body per band (between elements spanning both columns): left column top to bottom, then right column; boxes on one line left to right; page footers",
+    "created": "2026-12-02T12:44:17+00:00",
+    "script": "output/scripts/ocr_json.py"
+  },
+  "pages": [
+    {
+      "page": 1,
+      "file": "page_001.jpg",
+      "scan_index": 499,
+      "width": 3518,
+      "height": 5035,
+      "layout": "single column",
+      "elements": [
+        {
+          "id": "p001_e001",
+          "reading_order": 1,
+          "label": "Section-header",
+          "bbox": [
+            1911,
+            404,
+            3396,
+            527
+          ],
+          "confidence": 0.9221,
+          "column": "single",
+          "ocr": {
+            "text": "689. — Société anonyme des charbonnages de Fontaine- l'Evêque.",
+            "lines": [
+              "689. — Société anonyme des charbonnages de Fontaine- l'Evêque."
+            ]
+          }
+        },
+        {
+          "id": "p001_e002",
+          "reading_order": 2,
+          "label": "Text",
+          "bbox": [
+            2003,
+            590,
+            3328,
+            713
+          ],
+          "confidence": 0.6404,
+          "column": "single",
+          "ocr": null,
+          "ocr_skipped": "overlaps p001_e003 (read instead, more confident)"
+        },
+        {
+          "id": "p001_e003",
+          "reading_order": 3,
+          "label": "Section-header",
+          "bbox": [
+            2006,
+            590,
+            3329,
+            711
+          ],
+          "confidence": 0.6413,
+          "column": "single",
+          "ocr": {
+            "text": "Extrait du procès-verbal de l'assemblée générale ordinaire du 28 avril 1880.",
+            "lines": [
+              "Extrait du procès-verbal de l'assemblée générale ordinaire du 28 avril 1880."
+            ]
+          }
+        },
+        {
+          "id": "p001_e004",
+          "reading_order": 4,
+          "label": "Text",
+          "bbox": [
+            1922,
+            777,
+            3272,
+            894
+          ],
+          "confidence": 0.6363,
+          "column": "single",
+          "ocr": {
+            "text": "Total des voix des actionnaires présents ou représentés, 4,902. L'assemblée adopte le bilan au 31 décembre 1879.",
+            "lines": [
+              "Total des voix des actionnaires présents ou représentés, 4,902. L'assemblée adopte le bilan au 31 décembre 1879."
+            ]
+          }
+        },
+        {
+          "id": "p001_e005",
+          "reading_order": 5,
+          "label": "Text",
+          "bbox": [
+            1885,
+            899,
+            3434,
+            1131
+          ],
+          "confidence": 0.8745,
+          "column": "single",
+          "layout_fix": {
+            "corrected": true,
+            "correction": [
+              "the single missed line below it"
+            ],
+            "original_bbox": [
+              1885,
+              899,
+              3434,
+              1074
+            ]
+          },
+          "ocr": {
+            "text": "MM. Emile Delhaire et Ch. Bivort sont nommés administrateurs en remplacement de MM. Nicolas Cornil, administrateur sortant, décédé, et Gustave Panaux, administrateur démissionnaire. M. Félicien Limelette, membre sortant, est réélu commissaire.",
+            "lines": [
+              "MM. Emile Delhaire et Ch. Bivort sont nommés administrateurs en remplacement de MM. Nicolas Cornil, administrateur sortant, décédé, et Gustave Panaux, administrateur démissionnaire. M. Félicien Limelette, membre sortant, est réélu commissaire."
+            ]
+          }
+        },
+        {
+          "id": "p001_e006",
+          "reading_order": 6,
+          "label": "Text",
+          "bbox": [
+            1884,
+            1133,
+            3425,
+            1371
+          ],
+          "confidence": 0.8721,
+          "column": "single",
+          "ocr": {
+            "text": "MM. Henri Bockstael, Léon Fontaine, Edouard Viel et Rustique Cornil sont nommés commissaires en remplacement de M. J.-B. Fromont, membre sortant, M. Bayot, membre démissionnaire, MM. Emile Delhaire et Charles Bivort nommés administrateurs.",
+            "lines": [
+              "MM. Henri Bockstael, Léon Fontaine, Edouard Viel et Rustique Cornil sont nommés commissaires en remplacement de M. J.-B. Fromont, membre sortant, M. Bayot, membre démissionnaire, MM. Emile Delhaire et Charles Bivort nommés administrateurs."
+            ]
+          }
+        },
+        {
+          "id": "p001_e007",
+          "reading_order": 7,
+          "label": "Text",
+          "bbox": [
+            2418,
+            1383,
+            2941,
+            1439
+          ],
+          "confidence": 0.8122,
+          "column": "single",
+          "ocr": {
+            "text": "Pour extrait conforme :",
+            "lines": [
+              "Pour extrait conforme :"
+            ]
+          }
+        },
+        {
+          "id": "p001_e008",
+          "reading_order": 8,
+          "label": "Text",
+          "bbox": [
+            1923,
+            1440,
+            3344,
+            1575
+          ],
+          "confidence": 0.0,
+          "column": "single",
+          "layout_fix": {
+            "missed": true,
+            "ink": 0.00159,
+            "lines": 2
+          },
+          "ocr": {
+            "text": "Le directeur-gérant, remplissant les fonctions de secrétaire, (Signé) E. QUENON.",
+            "lines": [
+              "Le directeur-gérant, remplissant les fonctions de secrétaire, (Signé) E. QUENON."
+            ]
+          }
+        },
+        {
+          "id": "p001_e009",
+          "reading_order": 9,
+          "label": "Text",
+          "bbox": [
+            1978,
+            1577,
+            3346,
+            1698
+          ],
+          "confidence": 0.7041,
+          "column": "single",
+          "ocr": {
+            "text": "Le président du conseil d'administration, président l'assemblée, (Signé) L. Haquin.",
+            "lines": [
+              "Le président du conseil d'administration, président l'assemblée, (Signé) L. Haquin."
+            ]
+          }
+        },
+        {
+          "id": "p001_e010",
+          "reading_order": 10,
+          "label": "Text",
+          "bbox": [
+            1894,
+            1769,
+            3427,
+            1892
+          ],
+          "confidence": 0.8986,
+          "column": "single",
+          "ocr": {
+            "text": "Enregistré à Fontaine-l'Evêque, le 11 mai 1880, volume 17, folio 91 recto, case 8, sans renvoi. Reçu 2 fr. 40 c. Le receveur, (signé) CHARON.",
+            "lines": [
+              "Enregistré à Fontaine-l'Evêque, le 11 mai 1880, volume 17, folio 91 recto, case 8, sans renvoi. Reçu 2 fr. 40 c. Le receveur, (signé) CHARON."
+            ]
+          }
+        },
+        {
+          "id": "p001_e011",
+          "reading_order": 11,
+          "label": "Section-header",
+          "bbox": [
+            1958,
+            1999,
+            3361,
+            2120
+          ],
+          "confidence": 0.9035,
+          "column": "single",
+          "ocr": {
+            "text": "Extrait du procès-verbal de l'assemblée générale extraordinaire du 28 avril 1880.",
+            "lines": [
+              "Extrait du procès-verbal de l'assemblée générale extraordinaire du 28 avril 1880."
+            ]
+          }
+        },
+        {
+          "id": "p001_e012",
+          "reading_order": 12,
+          "label": "Text",
+          "bbox": [
+            1899,
+            2186,
+            3432,
+            2367
+          ],
+          "confidence": 0.8842,
+          "column": "single",
+          "ocr": {
+            "text": "Total des voix des actionnaires présents ou représentés, 4,902. L'assemblée adopte à l'unanimité la construction d'au moins cinquante fours à coke, avec avoir et accessoires.",
+            "lines": [
+              "Total des voix des actionnaires présents ou représentés, 4,902. L'assemblée adopte à l'unanimité la construction d'au moins cinquante fours à coke, avec avoir et accessoires."
+            ]
+          }
+        },
+        {
+          "id": "p001_e013",
+          "reading_order": 13,
+          "label": "Text",
+          "bbox": [
+            2389,
+            2377,
+            2897,
+            2434
+          ],
+          "confidence": 0.8124,
+          "column": "single",
+          "ocr": {
+            "text": "Pour extrait conforme :",
+            "lines": [
+              "Pour extrait conforme :"
+            ]
+          }
+        },
+        {
+          "id": "p001_e014",
+          "reading_order": 14,
+          "label": "Text",
+          "bbox": [
+            1973,
+            2445,
+            3325,
+            2564
+          ],
+          "confidence": 0.8241,
+          "column": "single",
+          "ocr": {
+            "text": "Le directeur-gérant, remplissant les fonctions de secrétaire, (Signé) E. QUENON.",
+            "lines": [
+              "Le directeur-gérant, remplissant les fonctions de secrétaire, (Signé) E. QUENON."
+            ]
+          }
+        },
+        {
+          "id": "p001_e015",
+          "reading_order": 15,
+          "label": "Text",
+          "bbox": [
+            1970,
+            2573,
+            3335,
+            2693
+          ],
+          "confidence": 0.7869,
+          "column": "single",
+          "ocr": {
+            "text": "Le président du conseil d'administration, président l'assemblée, (Signe) L. Haquin.",
+            "lines": [
+              "Le président du conseil d'administration, président l'assemblée, (Signe) L. Haquin."
+            ]
+          }
+        },
+        {
+          "id": "p001_e016",
+          "reading_order": 16,
+          "label": "Text",
+          "bbox": [
+            1884,
+            2769,
+            3422,
+            2956
+          ],
+          "confidence": 0.9282,
+          "column": "single",
+          "ocr": {
+            "text": "Enregistré à Fontaine- l'Évêque, le 11 mai 1880, volume 17, folio 91 recto, case 7. Sans renvoi. Reçu 2 fr. 40 c. Le receveur intérimaire, (signé) Ed. CHARON.",
+            "lines": [
+              "Enregistré à Fontaine- l'Évêque, le 11 mai 1880, volume 17, folio 91 recto, case 7. Sans renvoi. Reçu 2 fr. 40 c. Le receveur intérimaire, (signé) Ed. CHARON."
+            ]
+          }
+        },
+        {
+          "id": "p001_e017",
+          "reading_order": 17,
+          "label": "Section-header",
+          "bbox": [
+            2331,
+            3035,
+            2972,
+            3100
+          ],
+          "confidence": 0.8416,
+          "column": "single",
+          "ocr": {
+            "text": "Bilan au 31 décembre 1879.",
+            "lines": [
+              "Bilan au 31 décembre 1879."
+            ]
+          }
+        },
+        {
+          "id": "p001_e018",
+          "reading_order": 18,
+          "label": "Caption",
+          "bbox": [
+            2568,
+            3161,
+            2712,
+            3213
+          ],
+          "confidence": 0.9003,
+          "column": "single",
+          "ocr": {
+            "text": "ACTIF.",
+            "lines": [
+              "ACTIF."
+            ]
+          }
+        },
+        {
+          "id": "p001_e019",
+          "reading_order": 19,
+          "label": "Table",
+          "bbox": [
+            1965,
+            3221,
+            3335,
+            3914
+          ],
+          "confidence": 0.9465,
+          "column": "single",
+          "ocr": null,
+          "ocr_skipped": "table: no OCR"
+        },
+        {
+          "id": "p001_e020",
+          "reading_order": 20,
+          "label": "Caption",
+          "bbox": [
+            2554,
+            3907,
+            2722,
+            3957
+          ],
+          "confidence": 0.8794,
+          "column": "single",
+          "ocr": {
+            "text": "PASSIF.",
+            "lines": [
+              "PASSIF."
+            ]
+          }
+        },
+        {
+          "id": "p001_e021",
+          "reading_order": 21,
+          "label": "Table",
+          "bbox": [
+            1877,
+            3965,
+            3333,
+            4749
+          ],
+          "confidence": 0.9434,
+          "column": "single",
+          "layout_fix": {
+            "corrected": true,
+            "correction": [
+              "the single missed line below it"
+            ],
+            "original_bbox": [
+              1928,
+              3965,
+              3333,
+              4687
+            ]
+          },
+          "ocr": null,
+          "ocr_skipped": "table: no OCR"
+        }
+      ],
+      "text": "689. — Société anonyme des charbonnages de Fontaine- l'Evêque.\n\nExtrait du procès-verbal de l'assemblée générale ordinaire du 28 avril 1880.\n\nTotal des voix des actionnaires présents ou représentés, 4,902. L'assemblée adopte le bilan au 31 décembre 1879.\n\nMM. Emile Delhaire et Ch. Bivort sont nommés administrateurs en remplacement de MM. Nicolas Cornil, administrateur sortant, décédé, et Gustave Panaux, administrateur démissionnaire. M. Félicien Limelette, membre sortant, est réélu commissaire.\n\nMM. Henri Bockstael, Léon Fontaine, Edouard Viel et Rustique Cornil sont nommés commissaires en remplacement de M. J.-B. Fromont, membre sortant, M. Bayot, membre démissionnaire, MM. Emile Delhaire et Charles Bivort nommés administrateurs.\n\nPour extrait conforme :\n\nLe directeur-gérant, remplissant les fonctions de secrétaire, (Signé) E. QUENON.\n\nLe président du conseil d'administration, président l'assemblée, (Signé) L. Haquin.\n\nEnregistré à Fontaine-l'Evêque, le 11 mai 1880, volume 17, folio 91 recto, case 8, sans renvoi. Reçu 2 fr. 40 c. Le receveur, (signé) CHARON.\n\nExtrait du procès-verbal de l'assemblée générale extraordinaire du 28 avril 1880.\n\nTotal des voix des actionnaires présents ou représentés, 4,902. L'assemblée adopte à l'unanimité la construction d'au moins cinquante fours à coke, avec avoir et accessoires.\n\nPour extrait conforme :\n\nLe directeur-gérant, remplissant les fonctions de secrétaire, (Signé) E. QUENON.\n\nLe président du conseil d'administration, président l'assemblée, (Signe) L. Haquin.\n\nEnregistré à Fontaine- l'Évêque, le 11 mai 1880, volume 17, folio 91 recto, case 7. Sans renvoi. Reçu 2 fr. 40 c. Le receveur intérimaire, (signé) Ed. CHARON.\n\nBilan au 31 décembre 1879.\n\nACTIF.\n\nPASSIF."
+    },
+    {
+      "page": 2,
+      "file": "page_002.jpg",
+      "scan_index": 500,
+      "width": 3516,
+      "height": 5035,
+      "layout": "single column",
+      "elements": [
+        {
+          "id": "p002_e001",
+          "reading_order": 1,
+          "label": "Page-header",
+          "bbox": [
+            1118,
+            226,
+            1733,
+            295
+          ],
+          "confidence": 0.8257,
+          "column": "page-header",
+          "ocr": {
+            "text": "ANNEXE AU MONITEUR",
+            "lines": [
+              "ANNEXE AU MONITEUR"
+            ]
+          }
+        },
+        {
+          "id": "p002_e002",
+          "reading_order": 2,
+          "label": "Section-header",
+          "bbox": [
+            742,
+            456,
+            1128,
+            520
+          ],
+          "confidence": 0.7814,
+          "column": "single",
+          "ocr": {
+            "text": "Profits et pertes.",
+            "lines": [
+              "Profits et pertes."
+            ]
+          }
+        },
+        {
+          "id": "p002_e003",
+          "reading_order": 3,
+          "label": "Caption",
+          "bbox": [
+            868,
+            639,
+            1015,
+            692
+          ],
+          "confidence": 0.8324,
+          "column": "single",
+          "ocr": {
+            "text": "ACTIF.",
+            "lines": [
+              "ACTIF."
+            ]
+          }
+        },
+        {
+          "id": "p002_e004",
+          "reading_order": 4,
+          "label": "Table",
+          "bbox": [
+            205,
+            676,
+            1669,
+            1186
+          ],
+          "confidence": 0.9333,
+          "column": "single",
+          "ocr": null,
+          "ocr_skipped": "table: no OCR"
+        },
+        {
+          "id": "p002_e005",
+          "reading_order": 5,
+          "label": "Caption",
+          "bbox": [
+            860,
+            1188,
+            1015,
+            1237
+          ],
+          "confidence": 0.8932,
+          "column": "single",
+          "ocr": {
+            "text": "PASSIF.",
+            "lines": [
+              "PASSIF."
+            ]
+          }
+        },
+        {
+          "id": "p002_e006",
+          "reading_order": 6,
+          "label": "Table",
+          "bbox": [
+            239,
+            1241,
+            1641,
+            1414
+          ],
+          "confidence": 0.8658,
+          "column": "single",
+          "ocr": null,
+          "ocr_skipped": "table: no OCR"
+        },
+        {
+          "id": "p002_e007",
+          "reading_order": 7,
+          "label": "Text",
+          "bbox": [
+            714,
+            1419,
+            1175,
+            1474
+          ],
+          "confidence": 0.7363,
+          "column": "single",
+          "ocr": {
+            "text": "Les administrateurs :",
+            "lines": [
+              "Les administrateurs :"
+            ]
+          }
+        },
+        {
+          "id": "p002_e008",
+          "reading_order": 8,
+          "label": "Text",
+          "bbox": [
+            233,
+            1479,
+            1654,
+            1539
+          ],
+          "confidence": 0.5978,
+          "column": "single",
+          "ocr": {
+            "text": "(Signé) FRÉDÉRIC LIMELETTE, L. RENARD, A. FRÈRE, A. CORNIL.",
+            "lines": [
+              "(Signé) FRÉDÉRIC LIMELETTE, L. RENARD, A. FRÈRE, A. CORNIL."
+            ]
+          }
+        },
+        {
+          "id": "p002_e009",
+          "reading_order": 9,
+          "label": "Text",
+          "bbox": [
+            731,
+            1549,
+            1158,
+            1602
+          ],
+          "confidence": 0.6757,
+          "column": "single",
+          "ocr": {
+            "text": "Les commissaires :",
+            "lines": [
+              "Les commissaires :"
+            ]
+          }
+        },
+        {
+          "id": "p002_e010",
+          "reading_order": 10,
+          "label": "Text",
+          "bbox": [
+            232,
+            1603,
+            1652,
+            1850
+          ],
+          "confidence": 0.0,
+          "column": "single",
+          "layout_fix": {
+            "missed": true,
+            "ink": 0.00275,
+            "lines": 4
+          },
+          "ocr": {
+            "text": "(Signé) E. DELHAIRE, FÉLICIEN LIMELETTE, CH. BIVORT, J.-B. FROMON Le président du conseil d'administration : (Signé) L. HAQUIN. Pour extrait conforme :",
+            "lines": [
+              "(Signé) E. DELHAIRE, FÉLICIEN LIMELETTE, CH. BIVORT, J.-B. FROMON Le président du conseil d'administration : (Signé) L. HAQUIN. Pour extrait conforme :"
+            ]
+          }
+        },
+        {
+          "id": "p002_e011",
+          "reading_order": 11,
+          "label": "Text",
+          "bbox": [
+            265,
+            1859,
+            687,
+            1979
+          ],
+          "confidence": 0.8965,
+          "column": "single",
+          "ocr": {
+            "text": "L'agent comptable, (Signé) A. DECAT.",
+            "lines": [
+              "L'agent comptable, (Signé) A. DECAT."
+            ]
+          }
+        },
+        {
+          "id": "p002_e012",
+          "reading_order": 12,
+          "label": "Text",
+          "bbox": [
+            1176,
+            1852,
+            1617,
+            1972
+          ],
+          "confidence": 0.8705,
+          "column": "single",
+          "ocr": {
+            "text": "Le directeur-gérant, (Signé) E. QUENON.",
+            "lines": [
+              "Le directeur-gérant, (Signé) E. QUENON."
+            ]
+          }
+        },
+        {
+          "id": "p002_e013",
+          "reading_order": 13,
+          "label": "Text",
+          "bbox": [
+            163,
+            2068,
+            1714,
+            2194
+          ],
+          "confidence": 0.857,
+          "column": "single",
+          "ocr": {
+            "text": "Enregistré à Fontaine-l'Evêque, le 11 mai 1880, volume 17, folio 91 recto, case 7, sans renvoi. Reçu 2 fr. 40 c. Le receveur, (signe) CHARON.",
+            "lines": [
+              "Enregistré à Fontaine-l'Evêque, le 11 mai 1880, volume 17, folio 91 recto, case 7, sans renvoi. Reçu 2 fr. 40 c. Le receveur, (signe) CHARON."
+            ]
+          }
+        },
+        {
+          "id": "p002_e014",
+          "reading_order": 14,
+          "label": "Text",
+          "bbox": [
+            280,
+            2248,
+            1580,
+            2315
+          ],
+          "confidence": 0.8414,
+          "column": "single",
+          "ocr": {
+            "text": "(Déposé au greffe du tribunal de Charleroi le 11 mai 1880.）",
+            "lines": [
+              "(Déposé au greffe du tribunal de Charleroi le 11 mai 1880.）"
+            ]
+          }
+        },
+        {
+          "id": "p002_e015",
+          "reading_order": 15,
+          "label": "Text",
+          "bbox": [
+            1453,
+            2363,
+            1623,
+            2423
+          ],
+          "confidence": 0.8324,
+          "column": "single",
+          "ocr": {
+            "text": "[98 lig.]",
+            "lines": [
+              "[98 lig.]"
+            ]
+          }
+        }
+      ],
+      "text": "ANNEXE AU MONITEUR\n\nProfits et pertes.\n\nACTIF.\n\nPASSIF.\n\nLes administrateurs :\n\n(Signé) FRÉDÉRIC LIMELETTE, L. RENARD, A. FRÈRE, A. CORNIL.\n\nLes commissaires :\n\n(Signé) E. DELHAIRE, FÉLICIEN LIMELETTE, CH. BIVORT, J.-B. FROMON Le président du conseil d'administration : (Signé) L. HAQUIN. Pour extrait conforme :\n\nL'agent comptable, (Signé) A. DECAT.\n\nLe directeur-gérant, (Signé) E. QUENON.\n\nEnregistré à Fontaine-l'Evêque, le 11 mai 1880, volume 17, folio 91 recto, case 7, sans renvoi. Reçu 2 fr. 40 c. Le receveur, (signe) CHARON.\n\n(Déposé au greffe du tribunal de Charleroi le 11 mai 1880.）\n\n[98 lig.]"
+    }
+  ],
+  "text": "689. — Société anonyme des charbonnages de Fontaine- l'Evêque.\n\nExtrait du procès-verbal de l'assemblée générale ordinaire du 28 avril 1880.\n\nTotal des voix des actionnaires présents ou représentés, 4,902. L'assemblée adopte le bilan au 31 décembre 1879.\n\nMM. Emile Delhaire et Ch. Bivort sont nommés administrateurs en remplacement de MM. Nicolas Cornil, administrateur sortant, décédé, et Gustave Panaux, administrateur démissionnaire. M. Félicien Limelette, membre sortant, est réélu commissaire.\n\nMM. Henri Bockstael, Léon Fontaine, Edouard Viel et Rustique Cornil sont nommés commissaires en remplacement de M. J.-B. Fromont, membre sortant, M. Bayot, membre démissionnaire, MM. Emile Delhaire et Charles Bivort nommés administrateurs.\n\nPour extrait conforme :\n\nLe directeur-gérant, remplissant les fonctions de secrétaire, (Signé) E. QUENON.\n\nLe président du conseil d'administration, président l'assemblée, (Signé) L. Haquin.\n\nEnregistré à Fontaine-l'Evêque, le 11 mai 1880, volume 17, folio 91 recto, case 8, sans renvoi. Reçu 2 fr. 40 c. Le receveur, (signé) CHARON.\n\nExtrait du procès-verbal de l'assemblée générale extraordinaire du 28 avril 1880.\n\nTotal des voix des actionnaires présents ou représentés, 4,902. L'assemblée adopte à l'unanimité la construction d'au moins cinquante fours à coke, avec avoir et accessoires.\n\nPour extrait conforme :\n\nLe directeur-gérant, remplissant les fonctions de secrétaire, (Signé) E. QUENON.\n\nLe président du conseil d'administration, président l'assemblée, (Signe) L. Haquin.\n\nEnregistré à Fontaine- l'Évêque, le 11 mai 1880, volume 17, folio 91 recto, case 7. Sans renvoi. Reçu 2 fr. 40 c. Le receveur intérimaire, (signé) Ed. CHARON.\n\nBilan au 31 décembre 1879.\n\nACTIF.\n\nPASSIF.\n\nANNEXE AU MONITEUR\n\nProfits et pertes.\n\nACTIF.\n\nPASSIF.\n\nLes administrateurs :\n\n(Signé) FRÉDÉRIC LIMELETTE, L. RENARD, A. FRÈRE, A. CORNIL.\n\nLes commissaires :\n\n(Signé) E. DELHAIRE, FÉLICIEN LIMELETTE, CH. BIVORT, J.-B. FROMON Le président du conseil d'administration : (Signé) L. HAQUIN. Pour extrait conforme :\n\nL'agent comptable, (Signé) A. DECAT.\n\nLe directeur-gérant, (Signé) E. QUENON.\n\nEnregistré à Fontaine-l'Evêque, le 11 mai 1880, volume 17, folio 91 recto, case 7, sans renvoi. Reçu 2 fr. 40 c. Le receveur, (signe) CHARON.\n\n(Déposé au greffe du tribunal de Charleroi le 11 mai 1880.）\n\n[98 lig.]",
+  "stats": {
+    "pages": 2,
+    "elements": 36,
+    "per_label": {
+      "Section-header": 5,
+      "Text": 22,
+      "Caption": 4,
+      "Table": 4,
+      "Page-header": 1
+    },
+    "read": 31,
+    "skipped": 5,
+    "empty": 0
+  }
+}

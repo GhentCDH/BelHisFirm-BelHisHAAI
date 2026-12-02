@@ -1,6 +1,7 @@
 """ Structured records from deeds: OCR JSON per deed -> GLiNER (or gold entities) -> linker -> per deed
-    <out>/<record_id>/<record_id>_NER.json (the structured record) + <record_id>.csv (one row per actor) +
-    <record_id>.entities.json (the complete NER output: every entity with page, element and bbox).
+    <out>/<record_id>/<record_id>_NER.json (the database record: values only) + <record_id>.csv (one row per actor) +
+    <record_id>.entities.json (all evidence: every entity with offsets, confidence, page element / bbox and where it
+    went in the record, the passages of the fields read by pattern, the sections).
 
     uv run python -m src.processors.text_processor.structure.cli ocr <*_OCR.json files or folders holding them> \\
         --out output/structured/company_deeds [--config domains.json] [--reuse-entities] [--labelstudio]
@@ -56,13 +57,14 @@ def main(argv: list[str] | None = None) -> int:
         for deed in deeds:
             stored = json.loads(cache(deed).read_text(encoding="utf-8"))
             ents = stored["entities"] if isinstance(stored, dict) else stored
+            ents = [e for e in ents if not e.get("rule")]  # the linker makes the rule entities again
             for e in ents:  # the text as in the deed text now (it may have been repaired since: `GomBERT` -> `Gombert`)
                 e["text"] = deed.text[e["start"]:e["end"]]
-            # <id>.entities.json: the complete NER output, every entity with its page, element and bbox
-            cache(deed).write_text(json.dumps({"deed_id": deed.id, "source": deed.source_file, "entities": [
-                {**e, **(deed.source(e["start"]) or {})} for e in ents]}, ensure_ascii=False, indent=1), encoding="utf-8")
             linked = linker.link(deed.text, ents, deed.header)
-            records.append(export.deed_json(deed, linked, cache(deed).name))
+            record, evidence = export.build(deed, linked, linked["entities"], cache(deed).name)
+            records.append(record)
+            # <id>.entities.json: all evidence — every entity with offsets, confidence, element and where it went
+            cache(deed).write_text(json.dumps(evidence, ensure_ascii=False, indent=1), encoding="utf-8")
             if args.labelstudio:
                 tasks.append(export.labelstudio_task(deed.text, ents, linked, {"deed_id": deed.id}))
     else:
@@ -90,8 +92,8 @@ def main(argv: list[str] | None = None) -> int:
     if tasks:
         (args.out / "labelstudio_tasks.json").write_text(json.dumps(tasks, ensure_ascii=False, indent=1), encoding="utf-8")
     parties = sum(len(r.get("actors", [])) for r in records)
-    mentions = sum(len(a.get("occurrences", [])) for r in records for a in r.get("actors", []))
-    print(f"{len(records)} deeds, {parties} persons/firms from {mentions} mentions -> {args.out}/<id>/<id>_NER.json + .csv"
+    mentions = sum(len(a.get("variants", [])) for r in records for a in r.get("actors", []))
+    print(f"{len(records)} deeds, {parties} persons/firms ({mentions} name variants) -> {args.out}/<id>/<id>_NER.json + .csv"
           + (" and labelstudio_tasks.json" if tasks else ""))
     return 0
 

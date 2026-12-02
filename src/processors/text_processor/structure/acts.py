@@ -21,39 +21,55 @@ NUMBER_WORDS = r"(?:[a-zéèû]+(?:[\s-]+(?:et[\s-]+)?[a-zéèû]+)*)"
 ACTS = [
     ("constitution", r"il\s+est\s+formé|est\s+formée\s+(?:par\s+les\s+présentes|entre)|forment\s+(?:entre\s+eux\s+)?une\s+"
                      r"société|constituent\s+(?:entre\s+eux\s+)?une\s+société|(?:déclarent|ont\s+déclaré)\s+(?:constituer|"
-                     r"former)|ont\s+arrêté\s+(?:ainsi\s+qu['’]il\s+suit\s+)?les\s+statuts"),
+                     r"former)|ont\s+arrêté\s+(?:ainsi\s+qu['’]il\s+suit\s+)?les\s+statuts|"
+                     # `Lesquels voulant former entre eux … une société en nom collectif`, `Il a été formé entre : …`
+                     r"(?:voulant|veulent|désirant|désirent|ont\s+résolu\s+de|décident\s+de)\s+(?:former|constituer)\b"
+                     r"[^.;]{0,160}?\bsociété|(?:il\s+a\s+été|il\s+est)\s+formée?\s+entre"),
     ("dissolution", r"est\s+dissoute|(?:prononcent|prononce|décident|décide|décidé)\s+(?:la\s+)?dissolution|"
                     r"déclarent\s+dissoudre"),
     ("merger", r"(?:décide|décident|approuve|approuvent)\s+(?:la\s+)?fusion|absorbe\b"),
     ("modification of statutes", r"(?:apporte|apportent|décide\s+d['’]apporter)\s+(?:aux\s+statuts|les\s+modifications)|"
                                  r"(?:sont|est)\s+modifiée?s?\s+comme\s+suit|modifi(?:e|ent)\s+(?:comme\s+suit\s+)?"
-                                 r"l['’]article"),
+                                 r"l['’]article|avec\s+les\s+modifications\s+suivantes"),
+    ("partner withdrawal", r"se\s+retire(?:nt)?\s+de\s+la\s+société|(?:cède|cèdent)\s+(?:sa|leur)s?\s+parts?\s+(?:sociales?\s+)?à"),
+    ("approval of accounts", r"(?:adopte|approuve|a\s+adopté|a\s+approuvé|ont\s+approuvé)\s+(?:à\s+l['’]unanimité\s+)?"
+                             r"(?:le\s+bilan|les\s+comptes)"),
     ("capital increase", r"(?:augmente|porte|décide\s+d['’]augmenter)\s+le\s+capital|capital\s+(?:social\s+)?est\s+"
                          r"(?:augmenté|porté)"),
     ("capital reduction", r"(?:réduit|décide\s+de\s+réduire)\s+le\s+capital|capital\s+(?:social\s+)?est\s+réduit"),
     ("prorogation", r"(?:proroge|prorogent|décide\s+de\s+proroger)\s+(?:la\s+durée|la\s+société)|durée\s+de\s+la\s+"
                     r"société\s+est\s+prorogée"),
     ("closure of liquidation", r"clôtur\w+\s+(?:de\s+)?la\s+liquidation|liquidation\s+est\s+(?:close|clôturée)"),
-    # an actual resignation, not the statutes' rule (`La démission d'un sociétaire est constatée …`)
-    ("resignation", r"(?-i:[A-ZÀ-Ý][\wà-ÿ'’-]+),\s+[^.;]{0,80}?\bdémissionnaires?\b|(?:accepte\w*|prend\s+acte\s+de)\s+(?:la\s+|les\s+)?démissions?|(?:donne|donné|"
-                    r"offre|offert|présente|présenté)e?s?\s+(?:sa|leur)\s+démission"),
     # someone is named (a title or a `:` list), not the statutes' rule (`Les directeurs sont nommés par le conseil`)
     ("appointment", r"(?:sont|est|ont\s+été|a\s+été)\s+nommée?s?\b[^.:;]{0,60}(?:administrat|commissaire|directeur|"
                     r"gérant|liquidat)\w*[^.;]{0,40}(?::|\b(?:MM?|Mme)\.?\s+[A-ZÀ-Ý])|(?:nomme|réélit|renomme)\s+"
                     r"(?:en\s+qualité\s+de\s+)?(?:administrat|commissaire)\w*[^.;]{0,40}\b(?:MM?|Mme)\.?\s+[A-ZÀ-Ý]|"
-                    r"\b(?:MM?|Mme)\.?\s+[A-ZÀ-Ý][^.;]{0,80}\b(?:est|sont)\s+nommée?s?\s+(?:administrat|commissaire)"),
+                    r"\b(?:MM?|Mme)\.?\s+[A-ZÀ-Ý][^.;]{0,80}\b(?:est|sont)\s+(?:nommée?s?|réélue?s?|élue?s?)\s+"
+                    r"(?:administrat|commissaire)"),
+    # an actual resignation, not the statutes' rule (`La démission d'un sociétaire est constatée …`)
+    ("resignation", r"(?-i:[A-ZÀ-Ý][\wà-ÿ'’-]+),\s+[^.;]{0,80}?\bdémissionnaires?\b|(?:accepte\w*|prend\s+acte\s+de)\s+(?:la\s+|les\s+)?démissions?|(?:donne|donné|"
+                    r"offre|offert|présente|présenté)e?s?\s+(?:sa|leur)\s+démission"),
 ]
 SECONDARY = [("apport", r"font\s+apport|fait\s+apport|apportent\s+à\s+la\s+société"),
              ("liquidator appointment", r"chargée?s?\s+de\s+(?:la\s+)?liquidation|nommée?s?\s+liquidat")]
 CONDITIONAL = re.compile(r"(?i)\ben\s+cas\s+de\b|\bpourr?a\b|\bpourront\b|\bpeut\b|\bpeuvent\b|\bsera\b|\bseront\b|"
+                         r"\bà\s+moins\s+que\b|\w+erait\b|\w+eraient\b|"
                          r"\bserait\b|\bdevra\b|\bdevront\b|\bs['’]il\b|\blorsque\b")
 HEADER_ACTS = [("constitution", r"constitution"), ("dissolution", r"dissolution"), ("merger", r"fusion"),
                ("modification of statutes", r"modification"), ("capital increase", r"augmentation\s+de\s+capital"),
                ("capital reduction", r"réduction\s+de\s+capital"), ("prorogation", r"prorogation"),
                ("closure of liquidation", r"clôture"), ("resignation", r"démission"),
-               ("appointment", r"nomination"), ("transformation", r"transformation"), ("liquidation", r"liquidation")]
-CLOSING_FORMULA = re.compile(r"(?i)dont\s+acte|fait\s+et\s+passé|ainsi\s+fait|fait\s+(?:en\s+(?:double|triple|"
-                             r"\w+\s+exemplaires?|autant\s+d['’]originaux[^,]*)\s*,?\s*)?à\s+[A-ZÀ-Ý]")
+               ("appointment", r"nomination"), ("transformation", r"transformation"), ("liquidation", r"liquidation"),
+               ("partner withdrawal", r"retraite\s+d['’]associés?"), ("partner admission", r"admission\s+d['’]associés?")]
+CLOSING_FORMULA = re.compile(r"(?i)dont\s+acte|fait\s+et\s+passé|ainsi\s+fait|fait\s+(?:en\s+[^,.;\n]{1,60}?\s*,?\s*)?"
+                             r"à\s+(?-i:[A-ZÀ-Ý])")
+# an extract: `Par contrat passé devant Me Revelard, notaire à Gosselies, sous la date du 13 mai 1880`
+EXTRACT = re.compile(r"(?i)par\s+(?:acte|contrat)\s+(?:authentique\s+)?(?:passé\s+|reçu\s+)?(?:par-?\s?)?devant\s+"
+                     r"(?:M\s*[ec]?\.?|Maître)\s*[^,]{2,60},\s*notaire\s+(?:à|de\s+résidence\s+à)\s+([^,]{2,40}),?\s*"
+                     r"(?:sous\s+la\s+date\s+du|en\s+date\s+du|le)\s+")
+# the deed's own registration opens a paragraph (`Enregistré à Louvain le …`, `N° 516. — Enregistré …`); a cited act's
+# registration is inline (`… sous seing privé, enregistré à Bruxelles …`)
+OWN_REGISTRATION = re.compile(r"(?:^|\n)[ \t]*(?:N[°º]\s*\d+\s*\.?\s*[—–-]\s*)?(?=Enregistr)")
 PLACE = re.compile(r"\bà\s+([A-ZÀ-Ý][\wà-ÿ'’-]+(?:[\s-][A-ZÀ-Ý][\wà-ÿ'’-]+)*)")
 REGISTERED = re.compile(r"(?i)\benregistré\b")
 REFERENCE = re.compile(r"(?i)vol(?:ume)?\.?\s*\d+[^.]*?(?:case|c\.)\s*\d+|vol(?:ume)?\.?\s*\d+,\s*fol(?:io)?\.?\s*\d+\w*")
@@ -63,7 +79,7 @@ AMOUNT_FR = r"\d[\d.,]*\s*(?:francs?|fr\.(?:\s*\d+\s*c\.)?)"
 FEE = re.compile(rf"(?i)(?:reçu|récu|aux\s+droits\s+de)\b,?\s*([^.]{{0,60}}?{AMOUNT_FR}(?:[^.]{{0,60}}?{AMOUNT_FR})?)")
 RECEVEUR = re.compile(r"(?i)(?:le\s+receveur,?\s*\(?\s*sign[ée]\s*\)?,?\s*|\bpar\s+(?:M\.|Mr\.?|monsieur)\s*)"
                       r"(?-i:((?:[A-ZÀ-Ý]\.\s*)*[A-ZÀ-Ý][\wà-ÿ'’-]+(?:\s+[A-ZÀ-Ý][\wà-ÿ'’-]+){0,2}))")
-DEPOSIT = re.compile(r"(?i)déposée?\s+au\s+greffe\s+du\s+(tribunal[^,()]*?\b(?:de|d['’])\s*(?-i:[A-ZÀ-Ý])[\wà-ÿ'’-]+)")
+DEPOSIT = re.compile(r"(?i)déposée?\s+au\s+greffe\s+du\s+(tribunal[^,()]*?\b(?:de|d['’]|du)\s*(?-i:[A-ZÀ-Ý])[\wà-ÿ'’-]+)")
 CITED = re.compile(r"(?i)\b(constituée?|modifiée?|prorogée?|dissoute|transformée?|passée?|reçue?)\b,?\s+(?:par\s+)?acte\b")
 
 
@@ -134,10 +150,18 @@ def parse_date(window: str) -> tuple[str | None, str | None]:
     return None, None
 
 
+ABBREVIATED = re.compile(r"(?:\b(?:[A-ZÀ-Ý]|[A-ZÀ-Ý][a-zà-ÿ]{1,2}|MM|Mme|Mlle|Me|Mc|Dr|St|Ste|Cie|C°|n°|no|art|Art|fr|c|vol|"
+                         r"fol|av|bd|ch|Vve|etc)|\d)$")
+
+
 def sentences(text: str, start: int, end: int):
-    """ (start, end) of the sentences of text[start:end] (at `.`, `;`, `:` or a blank line). """
+    """ (start, end) of the sentences of text[start:end] (at `.`, `;`, `:` or a blank line; not after an initial or an
+        abbreviation: `MM. Emile Delhaire et Ch. Bivort sont nommés …` is one sentence). """
     pos = start
     for m in re.finditer(r"[.;:](?=\s)|\n\n", text[start:end]):
+        cut = start + m.start()
+        if m.group(0) == "." and ABBREVIATED.search(text[max(start, cut - 5):cut]):
+            continue
         yield pos, start + m.end()
         pos = start + m.end()
     if pos < end:
@@ -177,9 +201,9 @@ def registration(window: str) -> dict:
 LEGALISATION = re.compile(r"(?i)vu\s+par\s+nous,?\s*([^,]{3,90}?),?\s+pour\s+(?:valoir\s+)?légalisation")
 # `suivant procuration passée devant le notaire Grosemans, …, le 24 février dernier`: the deed refers to an annex
 PROCURATION_REF = re.compile(r"(?i)(?:suivant|en\s+vertu\s+d[e'’]\s*(?:la\s+)?|par)\s+(?:la\s+)?procurations?\b[^;\n]{0,220}")
-APPEARED = re.compile(r"(?i)\b(?:a|ont)\s+comparu\s*[:：]?")
-MANDATARY = re.compile(r"(?i)(?:constitu\w*\s+(?:pour\s+)?(?:son|sa|leur)?\s*mandataire\b|donne\w*\s+(?:par\s+les\s+"
-                       r"présentes\s+)?(?:procuration|pouvoir)\s+à\b)[^.;]{0,40}?(?=\b(?:MM?|Mme)\.?\s|\b(?-i:[A-ZÀ-Ý]))")
+APPEARED = re.compile(r"(?i)\b(?:a|ont|est|sont)\s+compar(?:u|us|a)\s*[:：]?")
+MANDATARY = re.compile(r"(?i)(?:constitu\w*\s+(?:pour\s+)?(?:son|sa|ses|leur|leurs)?\s*mandataires?\b|donne\w*\s+(?:par\s+les\s+"
+                       r"présentes\s+)?(?:procuration|pouvoir)\s+à\b)[^.;]{0,120}?(?=\b(?:MM?|Mme)\.?\s|\b(?-i:[A-ZÀ-Ý]))")
 
 
 def actor_id(persons: list[dict], name: str | None):
@@ -216,9 +240,10 @@ def closing_date(text: str, a: int, b: int):
 
 def registration_after(text: str, start: int, end: int):
     """ (registration, span) of the first `Enregistré …` in text[start:end], with the receveur's line after it. """
-    m = REGISTERED.search(text, start, end)
+    m = next((m for m in OWN_REGISTRATION.finditer(text, start, end)), None)
     if not m:
         return None, None
+    m = REGISTERED.search(text, m.end())
     parts = text[m.start():m.start() + 400].split("\n\n")
     window = parts[0] + (" " + parts[1] if len(parts) > 1 and re.match(r"(?i)\s*le\s+receveur", parts[1]) else "")
     length = len(parts[0]) + (2 + len(parts[1]) if window != parts[0] else 0)
@@ -252,6 +277,19 @@ def notary_of(persons: list[dict], text: str, a: int, expedition: bool = True):
     return None
 
 
+def mandataries(text: str, start: int, end: int, persons: list[dict]) -> list:
+    """ The persons named after `constitue pour ses mandataires …` up to the next `:` / sentence end (`MM. Théodore
+        Fressont, entrepreneur, …, et Hector Denis, avocat, …`). """
+    stop_at = start + min(400, end - start)
+    for m in re.finditer(r":|\n\n|\.(?=\s+[A-ZÀ-Ý][a-zà-ÿ])", text[start:stop_at]):
+        if m.group(0) == "." and ABBREVIATED.search(text[max(0, start + m.start() - 5):start + m.start()]):
+            continue  # `M. Auguste Hooreman`
+        stop_at = start + m.start()
+        break
+    found = sorted({(m["start"], p["id"]) for p in persons for m in p.get("mentions", []) if start <= m["start"] < stop_at})
+    return list(dict.fromkeys(pid for _, pid in found))
+
+
 def annex_record(text: str, sec: dict, persons: list[dict]) -> tuple[dict, list[tuple[int, int]]]:
     """ A procuration (or other annex) before another notary: who gives power to whom, when, where, registered and
         legalised how. """
@@ -265,7 +303,7 @@ def annex_record(text: str, sec: dict, persons: list[dict]) -> tuple[dict, list[
               "label": sec["label"], "start": a, "end": b, "notary": notary_of(persons, text, a, expedition=False),
               "date": date, "place": place,
               "grantor": mention_after(persons, appeared.end()) if appeared else None,
-              "mandatary": mention_after(persons, mand.end(), 60) if mand else None,
+              "mandataries": mandataries(text, mand.end(), b, persons) if mand else [],
               "witnesses": [p["id"] for p in persons if "witness" in p.get("roles", []) and in_section(p)],
               "registration": reg, "legalisation": leg}
     if reg and reg.get("receveur"):
@@ -277,9 +315,141 @@ def annex_record(text: str, sec: dict, persons: list[dict]) -> tuple[dict, list[
     return record, spans
 
 
+BODY = (r"assemblée\s+générale(?:\s+(?:extraordinaire|ordinaire|spéciale|annuelle))?(?:\s+des\s+(?:actionnaires|associés|"
+        r"sociétaires|obligataires|porteurs\s+de\s+parts)(?:\s+et\s+des\s+\w+)?)?|conseil\s+d['’]administration|"
+        r"conseil\s+général|conseil\s+de\s+surveillance|collège\s+des\s+commissaires")
+# the body that met / decided in this deed (minutes of a meeting), not a rule of the statutes
+MEETING = re.compile(rf"(?i)(?:(?:la\s+présente|l['’]|cette)\s*({BODY})\b"
+                     rf"((?:(?!\bqui\b|\bnotamment\b|\bcompétence\b|\bdroit\b|à\s+l['’]effet|\bpour\b)[^.;]){{0,100}}?)"
+                     rf"\b(?:s['’]est\s+réunie|est\s+réunie|réunie|a\s+décidé|décide|a\s+nommé|nomme|a\s+résolu|résout|"
+                     rf"a\s+approuvé|approuve|s['’]est\s+tenue|tenue)\b"
+                     rf"|(?:s['’]est\s+réunie|se\s+sont\s+réunis|réunis)\s*,?\s+(?:en\s+)?(?:l['’])?({BODY})"
+                     # minutes: `Extrait du procès-verbal de l'assemblée générale ordinaire du 28 avril 1880`
+                     rf"|procès-verbal\s+de\s+(?:la\s+séance\s+de\s+)?l['’]({BODY}))")
+CHAIR = re.compile(r"(?i)sous\s+la\s+présidence\s+de\s+(?:M|Mme|MM)\.?\s*|(?:est\s+)?présidée?\s+par\s+(?:M|Mme)\.?\s*")
+SECURITY_WORD = r"(?:actions?|obligations?|parts?\s+(?:sociales|de\s+fondateur|bénéficiaires)|parts?)"
+QUANTITY = (rf"\d[\d.,  ]*\s+{SECURITY_WORD}(?:\s+(?!de\b|du\b|à\b|qu|ont\b|été\b|sont\b|seront\b|et\b|ayant\b|"
+            rf"qui\b|en\b|pour\b|par\b|souscrit)[a-zàéèêç]+){{0,3}}")
+ALLOCATION = [("apport", re.compile(rf"(?i)(?:recevront|reçoivent|sont\s+attribuées?|est\s+attribué|en\s+rémunération[^.;]{{0,80}}?)"
+                                   rf"\s*,?\s*({QUANTITY})")),
+              ("subscription", re.compile(rf"(?i)({QUANTITY})[^.;:]{{0,40}}?\b(?:ont\s+été\s+|sont\s+)?souscrit(?:e|es|s)?\b"))]
+ISSUE = re.compile(rf"(?i)(?:création|émission|crée|émet|émettre|porté\s+à[^.;]{{0,60}}?par\s+la\s+création\s+de)\s+(?:de\s+)?"
+                   rf"({QUANTITY})(?:\s+(?:nouvelles?\s+)?de\s+(\d[\d.,  ]*\s*francs?))?")
+
+
+def meetings(text: str, a: int, b: int, persons: list[dict], skip: tuple[int, int] | None = None):
+    """ ([meetings], spans) of the bodies that met or decided in text[a:b] (minutes may hold several: an ordinary and
+        an extraordinary general meeting), one per body and date — `L'assemblée générale … réunie le 22 mai 1909,
+        a nommé`, `la présente assemblée générale est réunie …`, `L'assemblée générale décide la fusion` — in a
+        non-conditional sentence; with its kind, date, place and chair (`sous la présidence de M. X`). """
+    out, spans = [], []
+    for x, y in sentences(text, a, b):
+        if skip and skip[0] <= x < skip[1]:
+            continue  # the statutes' rules (`… ratification par les actionnaires réunis en assemblée générale`)
+        sentence = text[x:y]
+        m = MEETING.search(sentence)
+        if not m or CONDITIONAL.search(sentence) or re.search(r"(?i)\bchaque\s+année\b|\bannuellement\b|\btous\s+les\s+ans\b", sentence):
+            continue  # a rule of the statutes (`L'assemblée générale … est tenue chaque année à Liège`)
+        body = (m.group(1) or m.group(3) or m.group(4)).strip()
+        kind = next((k for k in ("extraordinaire", "ordinaire", "spéciale", "annuelle") if k in body.lower()), None)
+        iso, date_text = parse_date(sentence[m.start():m.end() + 80])  # `réunie le 22 mai 1909`, `tenue cejourd'hui`
+        chair = CHAIR.search(text, x, min(b, y + 400))
+        chair_id = mention_after(persons, chair.end(), 20) if chair else None
+        place = re.search(r"\bà\s+([A-ZÀ-Ý][\wà-ÿ'’-]+)", sentence[m.end():])
+        item = {"body": body, "kind": kind, "date": {"iso": iso, "text": date_text} if iso else None,
+                "place": place.group(1) if place else None, "chair": chair_id}
+        same_body = lambda x, y: x.lower().startswith(y.lower()) or y.lower().startswith(x.lower())
+        known = next((o for o in out if same_body(o["body"], body)
+                      and (not item["date"] or not o["date"] or o["date"]["iso"] == iso)), None)
+        if known is None:
+            out.append(item)
+        else:  # the same meeting again: complete it (the longer name of the body)
+            known.update({k: v for k, v in item.items() if v and not known.get(k)})
+            if len(body) > len(known["body"]):
+                known["body"] = body
+        spans.append((x, y))
+    return out, spans
+
+
+def securities(text: str, a: int, b: int, company: dict, persons: list[dict]):
+    """ ([securities], spans): what the deed creates or changes — the capital structure of a founding (`2,500
+        actions de 500 francs`) with its allocation (`les comparants sub n°1 recevront 2,052 actions entièrement
+        libérées` -> the contributors; `448 actions restantes ont été souscrites comme suit` -> the subscribers), and
+        new securities of an issue or capital increase; operative sentences only. """
+    out, spans = [], []
+    count = (company.get("share_count") or {}).get("text") if isinstance(company.get("share_count"), dict) else None
+    if count and not (re.match(r"\d", count) or leading_number(count)[0]):
+        count = None  # not a number of securities (`le cinquième au moins`)
+    if count:
+        noun = re.search(SECURITY_WORD, count, re.I)
+        item = {"security": noun.group(0) if noun else count, "count": re.match(r"[\d.,  ]+", count).group(0).strip()
+                if re.match(r"\d", count) else count,
+                "nominal_value": (company.get("share_value") or {}).get("text") if isinstance(company.get("share_value"), dict) else None,
+                "allocation": []}
+        contributors = [p["id"] for p in persons if "contributor" in p.get("roles", [])]
+        for x, y in sentences(text, a, b):
+            sentence = text[x:y]
+            if CONDITIONAL.search(sentence):
+                continue
+            for kind, pattern in ALLOCATION:
+                m = pattern.search(sentence)
+                if m:
+                    to = contributors if kind == "apport" else "subscribers"
+                    item["allocation"].append({"for": kind, "count": m.group(1).strip(), "to": to})
+                    spans.append((x + m.start(1), x + m.end(1)))
+        out.append(item)
+    for x, y in sentences(text, a, b):
+        sentence = text[x:y]
+        m = ISSUE.search(sentence)
+        if m and not CONDITIONAL.search(sentence):
+            noun = re.search(SECURITY_WORD, m.group(1), re.I)
+            out.append({"security": noun.group(0) if noun else m.group(1), "count": m.group(1).strip(),
+                        "nominal_value": m.group(2), "issued": True})
+            spans.append((x + m.start(), x + m.end()))
+    return out, spans
+
+
+TITLE_ACT = re.compile(r"(?i)^(?:modifications?|dissolution|constitution|prorogation|fusion|transformation|liquidation|"
+                       r"nominations?|augmentation\s+de\s+capital|réduction\s+de\s+capital|statuts)\s+(?:aux\s+statuts\s+)?"
+                       r"(?:à|de|des|du)\s+(?:la\s+)?")
+LEGAL_FORM_TITLE = re.compile(r"(?i)^(société\s+(?:anonyme|en\s+nom\s+collectif|en\s+commandite(?:\s+(?:simple|par\s+actions))?|"
+                              r"coopérative)|association\s+(?:en\s+participation|momentanée))")
+
+
+def title_company(title: str | None) -> dict:
+    """ The company a Moniteur title names: {name, legal_form, seats, object}. The title's grammar: an optional act
+        (`Modifications à la`), the legal form, `:` or `sous la raison sociale :` before the firm name, `, établie à
+        <seat> [et à <seat>]`, further acts after ` — `. A société anonyme without `:` is named by the whole title
+        (`Société anonyme des ateliers de construction de Malines.`); a title that only names an act (`Dissolution de
+        Société.`) names no company. """
+    if not title:
+        return {}
+    main = re.sub(r"-\s+(?=[a-zà-ÿ]['’])", "-", title.split(" — ")[0]).strip(" .")  # `Fontaine- l'Evêque`
+    rest = TITLE_ACT.sub("", main)
+    form = LEGAL_FORM_TITLE.match(rest)
+    seat = re.search(r",\s*(?:établie?|ayant\s+son\s+siège)\s+à\s+(.+)$", rest)
+    head = rest[:seat.start()] if seat else rest
+    out = {"legal_form": form.group(1) if form else None,
+           "seats": [x.strip(" .") for x in re.split(r"\s+et\s+(?:à\s+)?|,\s*", seat.group(1))] if seat else []}
+    if ":" in head:
+        out["name"] = head.rsplit(":", 1)[1].strip(" .«»\"")
+        purpose = re.search(r"(?i)\bpour\s+(.+?)\s+(?:sous\s+la\s+(?:raison|dénomination)|:)", head)
+        out["object"] = purpose.group(1) if purpose else None
+    elif form and re.match(r"(?i)société\s+anonyme|société\s+coopérative", form.group(1)) and len(head) > len(form.group(1)) + 3:
+        out["name"] = head.strip()
+    return {k: v for k, v in out.items() if v}
+
+
+def header_acts(header: str | None) -> list[str]:
+    """ The acts a Moniteur header names, in their order (`Modifications à la Société … — Retraite d'associé.` ->
+        modification of statutes, partner withdrawal); [] for a header that only names the company. """
+    found = [(m.start(), act) for act, pattern in HEADER_ACTS for m in [re.search(rf"(?i){pattern}", header or "")] if m]
+    return [act for _, act in sorted(found)]
+
+
 def header_act(header: str | None) -> str | None:
-    """ The act a Moniteur header names (`347. — Dissolution de Société.` -> dissolution), None for a company name. """
-    return next((act for act, pattern in HEADER_ACTS if re.search(rf"(?i){pattern}", header or "")), None)
+    acts = header_acts(header)
+    return acts[0] if acts else None
 
 
 def deed_record(text: str, secs: list[dict], header: str | None, act_number: str | None, persons: list[dict],
@@ -294,21 +464,32 @@ def deed_record(text: str, secs: list[dict], header: str | None, act_number: str
     consumed: list[tuple[int, int]] = []
 
     found = operative(text, [(a, b)], ACTS)
-    if header:
-        record["act_type"] = header_act(header)
-    if record["act_type"] is None and found:
-        record["act_type"] = found[0][0]
+    titled = header_acts(header)
+    record["act_type"] = titled[0] if titled else (found[0][0] if found else None)
     more = operative(text, [(a, b)], SECONDARY)
-    record["secondary_acts"] = list(dict.fromkeys(act for act, *_ in found + more if act != record["act_type"]))
+    record["secondary_acts"] = list(dict.fromkeys(act for act in titled[1:] + [x for x, *_ in found + more]
+                                                  if act != record["act_type"]))
     consumed += [(x, y) for _, x, y in found + more]
 
     deed_text = text[a:b]
-    private = bool(re.search(r"(?i)entre\s+les\s+soussignés|sous\s+seing\s+privé\s*,?\s*(?:fait|entre)|fait\s+en\s+"
-                             r"(?:double|triple|\w+\s+exemplaires)", deed_text)) and \
-        not re.match(r"(?i)\s*(?:par-?\s?devant|pardevant|devant)\b", deed_text)
-    record["form"] = "private" if private else "notarial"
+    # notarial: the deed opens with the notary formula (`Par-devant Me X`), or is an extract of a notarial act (`Par
+    # contrat passé devant Me X, notaire à Y, sous la date du …`); minutes: an extract of a meeting's minutes;
+    # private otherwise (`Entre les soussignés`, `Fait en double à …`)
+    opening = deed_text[len(header or ""):][:400] if header and deed_text.startswith(header or "") else deed_text[:400]
+    extract = EXTRACT.search(deed_text[:1500])
+    if re.match(r"(?i)[\s.—–-]*(?:par-?\s?devant|pardevant|devant)\s+(?:nous|M\s*[ec]?\.?|Maître)", opening) or extract:
+        record["form"] = "notarial"
+    elif re.search(r"(?i)procès-verbal", opening):
+        record["form"] = "minutes"
+    else:
+        record["form"] = "private"
 
     record["date"], record["place"], span = closing_date(text, a, b)
+    if record["date"] is None and extract:  # an extract: the date of the act it reproduces
+        iso, date_text = parse_date(text[a + extract.end() - 25:a + extract.end() + 60])
+        if iso:
+            record["date"], record["place"] = {"text": date_text, "iso": iso}, None
+            consumed.append((a + extract.start(), a + extract.end() + 30))
     record["inventory_span"] = (span[1], b) if span else None  # after the closing formula: signatures, inventories
     if span:
         consumed.append(span)
@@ -318,7 +499,7 @@ def deed_record(text: str, secs: list[dict], header: str | None, act_number: str
         if iso:
             record["date"] = {"text": date_text, "iso": iso}
 
-    record["registration"], span = registration_after(text, span[0] if span else b, b)
+    record["registration"], span = registration_after(text, span[0] if span else a, b)
     if span:
         consumed.append(span)
         if record["registration"].get("receveur"):
@@ -332,6 +513,15 @@ def deed_record(text: str, secs: list[dict], header: str | None, act_number: str
         consumed.append((dep.start(), dep.start() + len(window)))
 
     record["notary"] = notary_of(persons, text, a)
+    art1 = re.search(r"(?i)\bart(?:icle)?\.?\s*1(?:er)?\b[.\s]", text[a:b])
+    art_end = CLOSING_FORMULA.search(text, a + art1.end(), b) if art1 else None
+    record["meetings"], spans = meetings(text, a, b, persons,
+                                         (a + art1.start(), art_end.start() if art_end else b) if art1 else None)
+    consumed += spans
+    if record["date"] is None and record["meetings"] and record["meetings"][0].get("date"):
+        record["date"] = record["meetings"][0]["date"]  # minutes: the meeting's date
+    record["securities"], spans = securities(text, a, b, company, persons)
+    consumed += spans
 
     last_notary = None
     for m in CITED.finditer(text, a, b):

@@ -1,0 +1,3317 @@
+{
+  "record": {
+    "record_id": 189,
+    "record_title": "Société anonyme des tramways et chemins de fer économiques de Valenciennes à Anzin et ses extensions.",
+    "internal_record_number": "293.",
+    "start_header_bbox": [
+      1908,
+      4200,
+      3448,
+      4330
+    ],
+    "start_header_bbox_meta": {
+      "side": "RIGHT",
+      "halfline": 1878
+    },
+    "start_header_bbox_page": 169,
+    "end_header_bbox": [
+      1840,
+      2774,
+      3398,
+      2909
+    ],
+    "end_header_bbox_meta": {
+      "side": "RIGHT",
+      "halfline": 1810
+    },
+    "end_header_bbox_page": 172,
+    "folder": "189-Societe_anonyme_des_tramways_e",
+    "scan_indices": [
+      169,
+      170,
+      171,
+      172
+    ]
+  },
+  "source": {
+    "layout": {
+      "file": "layout.json",
+      "weights": {
+        "name": "best.pt",
+        "size": 40573612,
+        "mtime_ns": 1791277374104555493,
+        "correct_bbox": true,
+        "missing_bbox": true
+      }
+    },
+    "ocr": {
+      "engine": "GLM-OCR",
+      "served_model": "glm-ocr",
+      "server": "http://localhost:8100/v1",
+      "checkpoint": "/home/bas/Documents/Visual Code Repos/BelHisFirm---HisTableFinder/src/belhisfirm_histablefinder/transcribe_tables/GLM/runs/finetune-glm-ocr-100/merged",
+      "prompt": "Transcribe all text in this image exactly as printed, preserving line breaks.",
+      "padding_px": 5,
+      "max_new_tokens": 2048,
+      "not_read": [
+        "Formula",
+        "Picture",
+        "Table"
+      ]
+    },
+    "reading_order": "per page: page headers; the body per band (between elements spanning both columns): left column top to bottom, then right column; boxes on one line left to right; page footers",
+    "created": "2026-12-02T12:44:16+00:00",
+    "script": "output/scripts/ocr_json.py"
+  },
+  "pages": [
+    {
+      "page": 1,
+      "file": "page_001.jpg",
+      "scan_index": 169,
+      "width": 3578,
+      "height": 5056,
+      "layout": "single column",
+      "elements": [
+        {
+          "id": "p001_e001",
+          "reading_order": 1,
+          "label": "Section-header",
+          "bbox": [
+            1908,
+            4200,
+            3448,
+            4330
+          ],
+          "confidence": 0.9045,
+          "column": "single",
+          "ocr": {
+            "text": "293. — Société anonyme des tramways et chemins de fer économiques de Valenciennes à Anzin et ses extensions.",
+            "lines": [
+              "293. — Société anonyme des tramways et chemins de fer économiques de Valenciennes à Anzin et ses extensions."
+            ]
+          }
+        },
+        {
+          "id": "p001_e002",
+          "reading_order": 2,
+          "label": "Text",
+          "bbox": [
+            1943,
+            4390,
+            3197,
+            4457
+          ],
+          "confidence": 0.6409,
+          "column": "single",
+          "layout_fix": {
+            "corrected": true,
+            "correction": [
+              "a line sticking out of it"
+            ],
+            "original_bbox": [
+              1943,
+              4390,
+              3115,
+              4455
+            ]
+          },
+          "ocr": {
+            "text": "Par-devant nous, Alphonse Deleforterie, notaire à Bruxelles,",
+            "lines": [
+              "Par-devant nous, Alphonse Deleforterie, notaire à Bruxelles,"
+            ]
+          }
+        },
+        {
+          "id": "p001_e003",
+          "reading_order": 3,
+          "label": "Text",
+          "bbox": [
+            2041,
+            4474,
+            2403,
+            4528
+          ],
+          "confidence": 0.7373,
+          "column": "single",
+          "ocr": {
+            "text": "Sont comparus :",
+            "lines": [
+              "Sont comparus :"
+            ]
+          }
+        },
+        {
+          "id": "p001_e004",
+          "reading_order": 4,
+          "label": "Text",
+          "bbox": [
+            1902,
+            4546,
+            3440,
+            4664
+          ],
+          "confidence": 0.8811,
+          "column": "single",
+          "ocr": {
+            "text": "1° M. Charles-Edmond Pasquier, propriétaire, demeurant à Paris, boulevard Richard-Lenoir, n° 132 ;",
+            "lines": [
+              "1° M. Charles-Edmond Pasquier, propriétaire, demeurant à Paris, boulevard Richard-Lenoir, n° 132 ;"
+            ]
+          }
+        },
+        {
+          "id": "p001_e005",
+          "reading_order": 5,
+          "label": "Text",
+          "bbox": [
+            1900,
+            4666,
+            3440,
+            4781
+          ],
+          "confidence": 0.8748,
+          "column": "single",
+          "ocr": {
+            "text": "2 ^{ \\circ } $ M. Amédée Courty, ancien notaire, demeurant à Paris, rue de Belleville, nº 251 ; $",
+            "lines": [
+              "2 ^{ \\circ } $ M. Amédée Courty, ancien notaire, demeurant à Paris, rue de Belleville, nº 251 ; $"
+            ]
+          }
+        }
+      ],
+      "text": "293. — Société anonyme des tramways et chemins de fer économiques de Valenciennes à Anzin et ses extensions.\n\nPar-devant nous, Alphonse Deleforterie, notaire à Bruxelles,\n\nSont comparus :\n\n1° M. Charles-Edmond Pasquier, propriétaire, demeurant à Paris, boulevard Richard-Lenoir, n° 132 ;\n\n2 ^{ \\circ } $ M. Amédée Courty, ancien notaire, demeurant à Paris, rue de Belleville, nº 251 ; $"
+    },
+    {
+      "page": 2,
+      "file": "page_002.jpg",
+      "scan_index": 170,
+      "width": 3576,
+      "height": 5056,
+      "layout": "two columns",
+      "elements": [
+        {
+          "id": "p002_e001",
+          "reading_order": 1,
+          "label": "Page-header",
+          "bbox": [
+            1175,
+            280,
+            2358,
+            350
+          ],
+          "confidence": 0.8014,
+          "column": "page-header",
+          "ocr": {
+            "text": "ANNEXE AU MONITEUR BELGE DU 9 MARS 1880.",
+            "lines": [
+              "ANNEXE AU MONITEUR BELGE DU 9 MARS 1880."
+            ]
+          }
+        },
+        {
+          "id": "p002_e002",
+          "reading_order": 2,
+          "label": "Page-header",
+          "bbox": [
+            3138,
+            282,
+            3262,
+            354
+          ],
+          "confidence": 0.8422,
+          "column": "page-header",
+          "ocr": {
+            "text": "171",
+            "lines": [
+              "171"
+            ]
+          }
+        },
+        {
+          "id": "p002_e003",
+          "reading_order": 3,
+          "label": "Text",
+          "bbox": [
+            217,
+            410,
+            664,
+            469
+          ],
+          "confidence": 0.7402,
+          "column": "left",
+          "ocr": {
+            "text": "Ce dernier agissant :",
+            "lines": [
+              "Ce dernier agissant :"
+            ]
+          }
+        },
+        {
+          "id": "p002_e004",
+          "reading_order": 4,
+          "label": "Text",
+          "bbox": [
+            219,
+            475,
+            696,
+            526
+          ],
+          "confidence": 0.6423,
+          "column": "left",
+          "ocr": {
+            "text": "A. En nom personnel ;",
+            "lines": [
+              "A. En nom personnel ;"
+            ]
+          }
+        },
+        {
+          "id": "p002_e005",
+          "reading_order": 5,
+          "label": "Text",
+          "bbox": [
+            171,
+            533,
+            1718,
+            766
+          ],
+          "confidence": 0.9254,
+          "column": "left",
+          "ocr": {
+            "text": "B. En vertu de procuration reçue par nous en date d'hier et dont le brevet original demeurera ci-annexé, au nom et comme mandataire de M. Gustave Robert, ingénieur au chemin de fer de l'Ouest français, demeurant à Paris, rue Saint-Lazare, n° 110 ;",
+            "lines": [
+              "B. En vertu de procuration reçue par nous en date d'hier et dont le brevet original demeurera ci-annexé, au nom et comme mandataire de M. Gustave Robert, ingénieur au chemin de fer de l'Ouest français, demeurant à Paris, rue Saint-Lazare, n° 110 ;"
+            ]
+          }
+        },
+        {
+          "id": "p002_e006",
+          "reading_order": 6,
+          "label": "Text",
+          "bbox": [
+            177,
+            768,
+            1711,
+            886
+          ],
+          "confidence": 0.8716,
+          "column": "left",
+          "ocr": {
+            "text": "3° M. Théodore Fressont, entrepreneur, demeurant à Paris, place Vendôme, n°16;",
+            "lines": [
+              "3° M. Théodore Fressont, entrepreneur, demeurant à Paris, place Vendôme, n°16;"
+            ]
+          }
+        },
+        {
+          "id": "p002_e007",
+          "reading_order": 7,
+          "label": "Text",
+          "bbox": [
+            221,
+            891,
+            666,
+            942
+          ],
+          "confidence": 0.8218,
+          "column": "left",
+          "ocr": {
+            "text": "Ce dernier agissant :",
+            "lines": [
+              "Ce dernier agissant :"
+            ]
+          }
+        },
+        {
+          "id": "p002_e008",
+          "reading_order": 8,
+          "label": "Text",
+          "bbox": [
+            228,
+            950,
+            702,
+            1002
+          ],
+          "confidence": 0.7878,
+          "column": "left",
+          "ocr": {
+            "text": "A. En nom personnel;",
+            "lines": [
+              "A. En nom personnel;"
+            ]
+          }
+        },
+        {
+          "id": "p002_e009",
+          "reading_order": 9,
+          "label": "Text",
+          "bbox": [
+            174,
+            1010,
+            1719,
+            1241
+          ],
+          "confidence": 0.9315,
+          "column": "left",
+          "ocr": {
+            "text": "B. En vertu de procuration reçue par nous, le 23 février courant et dont le brevet original demeurera ci-annexé, au nom et comme mandataire de M. Aimable Tournier, ingénieur civil, demeurant à Paris, rue Descombes, n° 1 bis ;",
+            "lines": [
+              "B. En vertu de procuration reçue par nous, le 23 février courant et dont le brevet original demeurera ci-annexé, au nom et comme mandataire de M. Aimable Tournier, ingénieur civil, demeurant à Paris, rue Descombes, n° 1 bis ;"
+            ]
+          }
+        },
+        {
+          "id": "p002_e010",
+          "reading_order": 10,
+          "label": "Text",
+          "bbox": [
+            178,
+            1242,
+            1717,
+            1361
+          ],
+          "confidence": 0.8753,
+          "column": "left",
+          "ocr": {
+            "text": "4° M. Léopold de Tombeur, négociant, demeurant à Bruxelles, boulevard du Hainaut, n° 11, et",
+            "lines": [
+              "4° M. Léopold de Tombeur, négociant, demeurant à Bruxelles, boulevard du Hainaut, n° 11, et"
+            ]
+          }
+        },
+        {
+          "id": "p002_e011",
+          "reading_order": 11,
+          "label": "Text",
+          "bbox": [
+            180,
+            1364,
+            1728,
+            1483
+          ],
+          "confidence": 0.8905,
+          "column": "left",
+          "ocr": {
+            "text": "5º M. Georges Buzon, agent de change, demeurant à Bruxelles, galerie de la Reine, nº 8 ;",
+            "lines": [
+              "5º M. Georges Buzon, agent de change, demeurant à Bruxelles, galerie de la Reine, nº 8 ;"
+            ]
+          }
+        },
+        {
+          "id": "p002_e012",
+          "reading_order": 12,
+          "label": "Text",
+          "bbox": [
+            178,
+            1482,
+            1724,
+            1601
+          ],
+          "confidence": 0.8978,
+          "column": "left",
+          "ocr": {
+            "text": "Lesquels comparants ont arrêté comme suit les statuts de la société anonyme dont l'objet va être déterminé :",
+            "lines": [
+              "Lesquels comparants ont arrêté comme suit les statuts de la société anonyme dont l'objet va être déterminé :"
+            ]
+          }
+        },
+        {
+          "id": "p002_e013",
+          "reading_order": 13,
+          "label": "Section-header",
+          "bbox": [
+            434,
+            1658,
+            1469,
+            1721
+          ],
+          "confidence": 0.7326,
+          "column": "left",
+          "ocr": {
+            "text": "TITRE Ier.  — Nature, siège et durée de la société.",
+            "lines": [
+              "TITRE Ier.  — Nature, siège et durée de la société."
+            ]
+          }
+        },
+        {
+          "id": "p002_e014",
+          "reading_order": 14,
+          "label": "Text",
+          "bbox": [
+            176,
+            1776,
+            1729,
+            1959
+          ],
+          "confidence": 0.9219,
+          "column": "left",
+          "ocr": {
+            "text": "Art. 1er. Il est formé par les présentes une société anonyme sous la dénomination de : Société anonyme des tramways et chemins de fer économiques de Valenciennes à Anzin et ses extensions.",
+            "lines": [
+              "Art. 1er. Il est formé par les présentes une société anonyme sous la dénomination de : Société anonyme des tramways et chemins de fer économiques de Valenciennes à Anzin et ses extensions."
+            ]
+          }
+        },
+        {
+          "id": "p002_e015",
+          "reading_order": 15,
+          "label": "Text",
+          "bbox": [
+            182,
+            1965,
+            1727,
+            2265
+          ],
+          "confidence": 0.9367,
+          "column": "left",
+          "ocr": {
+            "text": "Art. 2. La société a pour objet l'exploitation d'un railway devant des servir Valenciennes, Anzin, Raismes et Bruai, et que les comparants déclarent avair été régulièrement autorisé par un décret en date du 30 juin 1877. La société pourra construire et exploiter d'autres tramways et en acquérir.",
+            "lines": [
+              "Art. 2. La société a pour objet l'exploitation d'un railway devant des servir Valenciennes, Anzin, Raismes et Bruai, et que les comparants déclarent avair été régulièrement autorisé par un décret en date du 30 juin 1877. La société pourra construire et exploiter d'autres tramways et en acquérir."
+            ]
+          }
+        },
+        {
+          "id": "p002_e016",
+          "reading_order": 16,
+          "label": "Text",
+          "bbox": [
+            184,
+            2265,
+            1733,
+            2387
+          ],
+          "confidence": 0.8664,
+          "column": "left",
+          "ocr": {
+            "text": "Art. 3. La société a son siège à Bruxelles. Elle élira un domicile à Valenciennes.",
+            "lines": [
+              "Art. 3. La société a son siège à Bruxelles. Elle élira un domicile à Valenciennes."
+            ]
+          }
+        },
+        {
+          "id": "p002_e017",
+          "reading_order": 17,
+          "label": "Text",
+          "bbox": [
+            185,
+            2386,
+            1736,
+            2502
+          ],
+          "confidence": 0.8662,
+          "column": "left",
+          "ocr": {
+            "text": "Art. 4. La société prend cours aujourd'hui. Sa durée est de trente années ; elle pourra être prorogée conformément à la loi.",
+            "lines": [
+              "Art. 4. La société prend cours aujourd'hui. Sa durée est de trente années ; elle pourra être prorogée conformément à la loi."
+            ]
+          }
+        },
+        {
+          "id": "p002_e018",
+          "reading_order": 18,
+          "label": "Text",
+          "bbox": [
+            182,
+            2502,
+            1735,
+            2680
+          ],
+          "confidence": 0.9106,
+          "column": "left",
+          "ocr": {
+            "text": "La dissolution anticipée de la société pourra être votée par une assemblée délibérant dans les conditions déterminées par l'article 59 de la loi belge du 18 mai 1873 sur les sociétés.",
+            "lines": [
+              "La dissolution anticipée de la société pourra être votée par une assemblée délibérant dans les conditions déterminées par l'article 59 de la loi belge du 18 mai 1873 sur les sociétés."
+            ]
+          }
+        },
+        {
+          "id": "p002_e019",
+          "reading_order": 19,
+          "label": "Section-header",
+          "bbox": [
+            546,
+            2733,
+            1377,
+            2796
+          ],
+          "confidence": 0.804,
+          "column": "left",
+          "ocr": {
+            "text": "TITRE II.  Fonds social.  Capital.",
+            "lines": [
+              "TITRE II.  Fonds social.  Capital."
+            ]
+          }
+        },
+        {
+          "id": "p002_e020",
+          "reading_order": 20,
+          "label": "Text",
+          "bbox": [
+            191,
+            2856,
+            1747,
+            3034
+          ],
+          "confidence": 0.9191,
+          "column": "left",
+          "ocr": {
+            "text": "Art. 5. Le capital social est fixé à 1,100,000 francs, divisé en 11,000 actions de 100 francs chacune. Tout porteur d'action peut, à son choix, demander qu'elles soient au porteur ou nominatives.",
+            "lines": [
+              "Art. 5. Le capital social est fixé à 1,100,000 francs, divisé en 11,000 actions de 100 francs chacune. Tout porteur d'action peut, à son choix, demander qu'elles soient au porteur ou nominatives."
+            ]
+          }
+        },
+        {
+          "id": "p002_e021",
+          "reading_order": 21,
+          "label": "Text",
+          "bbox": [
+            192,
+            3037,
+            1745,
+            3157
+          ],
+          "confidence": 0.8822,
+          "column": "left",
+          "ocr": {
+            "text": "Il est, en outre, émis 1,550 parts de fondateurs, sans valeur nominale et dont les droits sont ci-après déterminés.",
+            "lines": [
+              "Il est, en outre, émis 1,550 parts de fondateurs, sans valeur nominale et dont les droits sont ci-après déterminés."
+            ]
+          }
+        },
+        {
+          "id": "p002_e022",
+          "reading_order": 22,
+          "label": "Text",
+          "bbox": [
+            194,
+            3160,
+            1744,
+            3284
+          ],
+          "confidence": 0.8601,
+          "column": "left",
+          "ocr": {
+            "text": "Le nombre de ces derniers titres ne pourra être augmenté qu'en cas de fusion.",
+            "lines": [
+              "Le nombre de ces derniers titres ne pourra être augmenté qu'en cas de fusion."
+            ]
+          }
+        },
+        {
+          "id": "p002_e023",
+          "reading_order": 23,
+          "label": "Text",
+          "bbox": [
+            197,
+            3281,
+            1747,
+            3398
+          ],
+          "confidence": 0.7863,
+          "column": "left",
+          "ocr": {
+            "text": "Le capital social pourra, de plus, être augmenté par décision de l'assemblée générale pour l'acquisition et l'exploitation de concessions nouvelles.",
+            "lines": [
+              "Le capital social pourra, de plus, être augmenté par décision de l'assemblée générale pour l'acquisition et l'exploitation de concessions nouvelles."
+            ]
+          }
+        },
+        {
+          "id": "p002_e024",
+          "reading_order": 24,
+          "label": "Text",
+          "bbox": [
+            196,
+            3402,
+            1747,
+            3634
+          ],
+          "confidence": 0.8265,
+          "column": "left",
+          "ocr": {
+            "text": "Art. 6. Dans tous les cas d'augmentation du capital social, le droit de préférence pour la souscription des actions nouvelles appartiendra pour moitié aux porteurs des 11,000 actions et pour moitié aux porteurs des 1,550 actions de fondateurs.",
+            "lines": [
+              "Art. 6. Dans tous les cas d'augmentation du capital social, le droit de préférence pour la souscription des actions nouvelles appartiendra pour moitié aux porteurs des 11,000 actions et pour moitié aux porteurs des 1,550 actions de fondateurs."
+            ]
+          }
+        },
+        {
+          "id": "p002_e025",
+          "reading_order": 25,
+          "label": "Text",
+          "bbox": [
+            195,
+            3635,
+            1746,
+            3814
+          ],
+          "confidence": 0.9175,
+          "column": "left",
+          "ocr": {
+            "text": "Les uns et les autres, pour faire usage de ce droit, devront faire connaître leur intention au conseil d'administration dans la quinzaine de l'annonce de l'émission.",
+            "lines": [
+              "Les uns et les autres, pour faire usage de ce droit, devront faire connaître leur intention au conseil d'administration dans la quinzaine de l'annonce de l'émission."
+            ]
+          }
+        },
+        {
+          "id": "p002_e026",
+          "reading_order": 26,
+          "label": "Section-header",
+          "bbox": [
+            713,
+            3818,
+            1228,
+            3877
+          ],
+          "confidence": 0.811,
+          "column": "left",
+          "ocr": {
+            "text": "TITRE III.  Apports.",
+            "lines": [
+              "TITRE III.  Apports."
+            ]
+          }
+        },
+        {
+          "id": "p002_e027",
+          "reading_order": 27,
+          "label": "Text",
+          "bbox": [
+            247,
+            3940,
+            1053,
+            3996
+          ],
+          "confidence": 0.7487,
+          "column": "left",
+          "ocr": {
+            "text": "Art. 7. Les comparants font apport :",
+            "lines": [
+              "Art. 7. Les comparants font apport :"
+            ]
+          }
+        },
+        {
+          "id": "p002_e028",
+          "reading_order": 28,
+          "label": "Text",
+          "bbox": [
+            198,
+            3998,
+            1751,
+            4179
+          ],
+          "confidence": 0.9157,
+          "column": "left",
+          "ocr": {
+            "text": "1° De la concession d'un railway, accordée par la municipalité de Valenciennes, devant desservir cette ville, Anzin, Raismes et Bruai, des études et plan des lignes ;",
+            "lines": [
+              "1° De la concession d'un railway, accordée par la municipalité de Valenciennes, devant desservir cette ville, Anzin, Raismes et Bruai, des études et plan des lignes ;"
+            ]
+          }
+        },
+        {
+          "id": "p002_e029",
+          "reading_order": 29,
+          "label": "Text",
+          "bbox": [
+            201,
+            4178,
+            1749,
+            4474
+          ],
+          "confidence": 0.9447,
+          "column": "left",
+          "ocr": {
+            "text": "2° Du forfait qui assure la construction de la ligne actuellement concédée et de ses embranchements et prolongement ultérieurs aux clauses et conditions arrêtées lors de la concession et conformément aux plans et devis que les comparants déclarent avoir été approuvés par la municipalité et par les ingénieurs du contrôle.",
+            "lines": [
+              "2° Du forfait qui assure la construction de la ligne actuellement concédée et de ses embranchements et prolongement ultérieurs aux clauses et conditions arrêtées lors de la concession et conformément aux plans et devis que les comparants déclarent avoir été approuvés par la municipalité et par les ingénieurs du contrôle."
+            ]
+          }
+        },
+        {
+          "id": "p002_e030",
+          "reading_order": 30,
+          "label": "Text",
+          "bbox": [
+            200,
+            4477,
+            1752,
+            4777
+          ],
+          "confidence": 0.9411,
+          "column": "left",
+          "ocr": {
+            "text": "Ce forfait comprend : les expropriations à faire à Valenciennes confor- ment au plan d’alignement indiqué par les ponds et chaussées ; les acquisitions de terrains pour l’établissement de remises à locomotives et à wagons aux points extrêmes ; la fourniture et la pose de la voie d’un mètre, posée sur longrines pour une longueur, savoir : ligne principale ;",
+            "lines": [
+              "Ce forfait comprend : les expropriations à faire à Valenciennes confor- ment au plan d’alignement indiqué par les ponds et chaussées ; les acquisitions de terrains pour l’établissement de remises à locomotives et à wagons aux points extrêmes ; la fourniture et la pose de la voie d’un mètre, posée sur longrines pour une longueur, savoir : ligne principale ;"
+            ]
+          }
+        },
+        {
+          "id": "p002_e031",
+          "reading_order": 31,
+          "label": "Text",
+          "bbox": [
+            1744,
+            410,
+            3300,
+            889
+          ],
+          "confidence": 0.9195,
+          "column": "right",
+          "ocr": {
+            "text": "9,660 mètres ; garages et évitements pour la voie principale et les raccordements aux dépôts et stations, 1,679 mètres, soit ensemble 11,359 mètres ; la fourniture et la pose d'une voie large en rails vignoles, posés sur traverses pour le raccordement avec le chemin de fer du Nord à Raismes, sur une longueur de 80 mètres ; les 33 changements et croisements pour la voie d'un mètre, tant pour la ligne principale, que pour les stations, dépôts et raccordements ; un changement pour voie large à Raismes ; la pose et la fourniture du pavage ; l'empierrement des voies.",
+            "lines": [
+              "9,660 mètres ; garages et évitements pour la voie principale et les raccordements aux dépôts et stations, 1,679 mètres, soit ensemble 11,359 mètres ; la fourniture et la pose d'une voie large en rails vignoles, posés sur traverses pour le raccordement avec le chemin de fer du Nord à Raismes, sur une longueur de 80 mètres ; les 33 changements et croisements pour la voie d'un mètre, tant pour la ligne principale, que pour les stations, dépôts et raccordements ; un changement pour voie large à Raismes ; la pose et la fourniture du pavage ; l'empierrement des voies."
+            ]
+          }
+        },
+        {
+          "id": "p002_e032",
+          "reading_order": 32,
+          "label": "Text",
+          "bbox": [
+            1748,
+            886,
+            3310,
+            1060
+          ],
+          "confidence": 0.8526,
+          "column": "right",
+          "ocr": {
+            "text": "Au dépôt de Valenciennes il y aura : remises pour locomotives et voitures, avec logement et bureau pour le chef du dépôt, et un atelier de réparations avec son outillage.",
+            "lines": [
+              "Au dépôt de Valenciennes il y aura : remises pour locomotives et voitures, avec logement et bureau pour le chef du dépôt, et un atelier de réparations avec son outillage."
+            ]
+          }
+        },
+        {
+          "id": "p002_e033",
+          "reading_order": 33,
+          "label": "Text",
+          "bbox": [
+            1752,
+            1063,
+            3307,
+            1181
+          ],
+          "confidence": 0.9059,
+          "column": "right",
+          "ocr": {
+            "text": "A Raismes et à Bruai, il sera établi des remises pour une locomotive et une voiture, avec logement et bureau.",
+            "lines": [
+              "A Raismes et à Bruai, il sera établi des remises pour une locomotive et une voiture, avec logement et bureau."
+            ]
+          }
+        },
+        {
+          "id": "p002_e034",
+          "reading_order": 34,
+          "label": "Text",
+          "bbox": [
+            1753,
+            1183,
+            3311,
+            1476
+          ],
+          "confidence": 0.9501,
+          "column": "right",
+          "ocr": {
+            "text": "Il y aura un matériel roulant comprenant : six locomotives avec les pièces de rechange nécessaires, douze voitures à voyageurs, trois fourgons à bagages, quinze wagons de divers types, une alimentation d'eau, grues et appareils de changement, un pont à bascule de dix tonnes, mobilier et outillage des bureaux et stations ;",
+            "lines": [
+              "Il y aura un matériel roulant comprenant : six locomotives avec les pièces de rechange nécessaires, douze voitures à voyageurs, trois fourgons à bagages, quinze wagons de divers types, une alimentation d'eau, grues et appareils de changement, un pont à bascule de dix tonnes, mobilier et outillage des bureaux et stations ;"
+            ]
+          }
+        },
+        {
+          "id": "p002_e035",
+          "reading_order": 35,
+          "label": "Text",
+          "bbox": [
+            1752,
+            1478,
+            3315,
+            1713
+          ],
+          "confidence": 0.9331,
+          "column": "right",
+          "ocr": {
+            "text": "3° D'une somme de 50,000 francs, versée ici, en présence de nous, notaire et témoins, et qui sera, à la diligence de M. Buzon, déposée à la Banche Nationale, à Bruxelles, endéans les vingt-quatre heures des présentes;",
+            "lines": [
+              "3° D'une somme de 50,000 francs, versée ici, en présence de nous, notaire et témoins, et qui sera, à la diligence de M. Buzon, déposée à la Banche Nationale, à Bruxelles, endéans les vingt-quatre heures des présentes;"
+            ]
+          }
+        },
+        {
+          "id": "p002_e036",
+          "reading_order": 36,
+          "label": "Text",
+          "bbox": [
+            1759,
+            1714,
+            3319,
+            1892
+          ],
+          "confidence": 0.9114,
+          "column": "right",
+          "ocr": {
+            "text": "4° D'une somme de 50,000 francs, que les comparants déclarent avoir été versée entre les mains de M. le receveur des finances à Valenciennes, le 23 octobre dernier, sous le n° 4876 ;",
+            "lines": [
+              "4° D'une somme de 50,000 francs, que les comparants déclarent avoir été versée entre les mains de M. le receveur des finances à Valenciennes, le 23 octobre dernier, sous le n° 4876 ;"
+            ]
+          }
+        },
+        {
+          "id": "p002_e037",
+          "reading_order": 37,
+          "label": "Text",
+          "bbox": [
+            1759,
+            1893,
+            3319,
+            2071
+          ],
+          "confidence": 0.9144,
+          "column": "right",
+          "ocr": {
+            "text": "5° D'une promesse de subvention donnée par la Compagnie charbonnière d'Anzin d'une somme de 100,000 francs, payable en dix annuités de 10,000 francs chacune ;",
+            "lines": [
+              "5° D'une promesse de subvention donnée par la Compagnie charbonnière d'Anzin d'une somme de 100,000 francs, payable en dix annuités de 10,000 francs chacune ;"
+            ]
+          }
+        },
+        {
+          "id": "p002_e038",
+          "reading_order": 38,
+          "label": "Text",
+          "bbox": [
+            1763,
+            2071,
+            3323,
+            2309
+          ],
+          "confidence": 0.9317,
+          "column": "right",
+          "ocr": {
+            "text": "6° De la promesse de concession de nouveaux embranchements ou prolongements s’ajoutant à la voie principale et de l’appui de la municipalité de Valenciennes, qui a promis son concours lors de la concession de la ligne principale.",
+            "lines": [
+              "6° De la promesse de concession de nouveaux embranchements ou prolongements s’ajoutant à la voie principale et de l’appui de la municipalité de Valenciennes, qui a promis son concours lors de la concession de la ligne principale."
+            ]
+          }
+        },
+        {
+          "id": "p002_e039",
+          "reading_order": 39,
+          "label": "Text",
+          "bbox": [
+            1764,
+            2312,
+            3324,
+            2483
+          ],
+          "confidence": 0.9178,
+          "column": "right",
+          "ocr": {
+            "text": "Art. 8. En échange de leurs apports, les comparants recevront les 11,000 actions et les 1,550 parts de fondateurs, qu'ils se partageront suivant leurs droits respectifs.",
+            "lines": [
+              "Art. 8. En échange de leurs apports, les comparants recevront les 11,000 actions et les 1,550 parts de fondateurs, qu'ils se partageront suivant leurs droits respectifs."
+            ]
+          }
+        },
+        {
+          "id": "p002_e040",
+          "reading_order": 40,
+          "label": "Text",
+          "bbox": [
+            1769,
+            2487,
+            3324,
+            2720
+          ],
+          "confidence": 0.9348,
+          "column": "right",
+          "ocr": {
+            "text": "Toutefois 9,200 actions de capital resteront à la souche et ne seront délivrées qu'à mesure de l'avancement des travaux ou du matériel à pied-d'œuvre, sur bordereaux et sur mandats émanant d'une délibération du conseil d'administration et visés par un commissaire.",
+            "lines": [
+              "Toutefois 9,200 actions de capital resteront à la souche et ne seront délivrées qu'à mesure de l'avancement des travaux ou du matériel à pied-d'œuvre, sur bordereaux et sur mandats émanant d'une délibération du conseil d'administration et visés par un commissaire."
+            ]
+          }
+        },
+        {
+          "id": "p002_e041",
+          "reading_order": 41,
+          "label": "Text",
+          "bbox": [
+            1770,
+            2721,
+            3325,
+            2955
+          ],
+          "confidence": 0.9304,
+          "column": "right",
+          "ocr": {
+            "text": "Cependant, les entrepreneurs pourront faire l'émission de tout ou partie de ces actions; mais elles devront alors être remplacées par une somme équivalente au montant de ces actions, calculées au pair, soit 100 francs par titre.",
+            "lines": [
+              "Cependant, les entrepreneurs pourront faire l'émission de tout ou partie de ces actions; mais elles devront alors être remplacées par une somme équivalente au montant de ces actions, calculées au pair, soit 100 francs par titre."
+            ]
+          }
+        },
+        {
+          "id": "p002_e042",
+          "reading_order": 42,
+          "label": "Section-header",
+          "bbox": [
+            2237,
+            2958,
+            2882,
+            3019
+          ],
+          "confidence": 0.66,
+          "column": "right",
+          "ocr": {
+            "text": "TITRE IV.  Administration.",
+            "lines": [
+              "TITRE IV.  Administration."
+            ]
+          }
+        },
+        {
+          "id": "p002_e043",
+          "reading_order": 43,
+          "label": "Text",
+          "bbox": [
+            1777,
+            3074,
+            3330,
+            3191
+          ],
+          "confidence": 0.8699,
+          "column": "right",
+          "ocr": {
+            "text": "Art. 9. La société est administrée par un conseil de cinq administra- teurs.",
+            "lines": [
+              "Art. 9. La société est administrée par un conseil de cinq administra- teurs."
+            ]
+          }
+        },
+        {
+          "id": "p002_e044",
+          "reading_order": 44,
+          "label": "Text",
+          "bbox": [
+            1831,
+            3195,
+            2985,
+            3255
+          ],
+          "confidence": 0.794,
+          "column": "right",
+          "ocr": {
+            "text": "Les opérations sont surveillées par deux commissaires.",
+            "lines": [
+              "Les opérations sont surveillées par deux commissaires."
+            ]
+          }
+        },
+        {
+          "id": "p002_e045",
+          "reading_order": 45,
+          "label": "Text",
+          "bbox": [
+            1780,
+            3258,
+            3331,
+            3372
+          ],
+          "confidence": 0.8265,
+          "column": "right",
+          "ocr": {
+            "text": "Art.10. Les administrateurs et les commissaires sont nommés pour six ans.",
+            "lines": [
+              "Art.10. Les administrateurs et les commissaires sont nommés pour six ans."
+            ]
+          }
+        },
+        {
+          "id": "p002_e046",
+          "reading_order": 46,
+          "label": "Text",
+          "bbox": [
+            1834,
+            3373,
+            3321,
+            3432
+          ],
+          "confidence": 0.7559,
+          "column": "right",
+          "ocr": {
+            "text": "Ils sont nommés et révoqués par l'assemblée générale des actionnaires.",
+            "lines": [
+              "Ils sont nommés et révoqués par l'assemblée générale des actionnaires."
+            ]
+          }
+        },
+        {
+          "id": "p002_e047",
+          "reading_order": 47,
+          "label": "Text",
+          "bbox": [
+            1780,
+            3441,
+            3331,
+            3560
+          ],
+          "confidence": 0.8357,
+          "column": "right",
+          "ocr": {
+            "text": "Art. 11. Par dérogation à l'article précédent, sont nommés commissaires pour la première fois par les présents statuts :",
+            "lines": [
+              "Art. 11. Par dérogation à l'article précédent, sont nommés commissaires pour la première fois par les présents statuts :"
+            ]
+          }
+        },
+        {
+          "id": "p002_e048",
+          "reading_order": 48,
+          "label": "Text",
+          "bbox": [
+            1834,
+            3566,
+            2689,
+            3618
+          ],
+          "confidence": 0.747,
+          "column": "right",
+          "ocr": {
+            "text": "M. Léopold de Tombeur, comparant, et",
+            "lines": [
+              "M. Léopold de Tombeur, comparant, et"
+            ]
+          }
+        },
+        {
+          "id": "p002_e049",
+          "reading_order": 49,
+          "label": "Text",
+          "bbox": [
+            1779,
+            3624,
+            3332,
+            3739
+          ],
+          "confidence": 0.8515,
+          "column": "right",
+          "ocr": {
+            "text": "M. François Fournier, ancien sous-préfet et officier de la Légion d'honneur, demeurant à Paris, rue Neuve-Saint-Augustin, n° 29.",
+            "lines": [
+              "M. François Fournier, ancien sous-préfet et officier de la Légion d'honneur, demeurant à Paris, rue Neuve-Saint-Augustin, n° 29."
+            ]
+          }
+        },
+        {
+          "id": "p002_e050",
+          "reading_order": 50,
+          "label": "Text",
+          "bbox": [
+            1776,
+            3745,
+            3330,
+            4041
+          ],
+          "confidence": 0.9214,
+          "column": "right",
+          "layout_fix": {
+            "corrected": true,
+            "correction": [
+              "the single missed line below it"
+            ],
+            "original_bbox": [
+              1776,
+              3745,
+              3330,
+              3982
+            ]
+          },
+          "ocr": {
+            "text": "Art. 12. Le conseil d'administration sera renouvelé, savoir : à concurrence de deux de ses membres, à l'expiration de la quatrième année ; de deux autres membres, à l'expiration de la cinquième année, et du cinquième et dernier membre, à l'expiration de la sixième année. L'ordre de sortie est déterminé par la voie du sort.",
+            "lines": [
+              "Art. 12. Le conseil d'administration sera renouvelé, savoir : à concurrence de deux de ses membres, à l'expiration de la quatrième année ; de deux autres membres, à l'expiration de la cinquième année, et du cinquième et dernier membre, à l'expiration de la sixième année. L'ordre de sortie est déterminé par la voie du sort."
+            ]
+          }
+        },
+        {
+          "id": "p002_e051",
+          "reading_order": 51,
+          "label": "Text",
+          "bbox": [
+            1776,
+            4045,
+            3329,
+            4219
+          ],
+          "confidence": 0.8958,
+          "column": "right",
+          "ocr": {
+            "text": "Art.13. Le conseil d'administration élit un président parmi ses membres. Le président peut être remplacé par un administrateur désigné par le conseil.",
+            "lines": [
+              "Art.13. Le conseil d'administration élit un président parmi ses membres. Le président peut être remplacé par un administrateur désigné par le conseil."
+            ]
+          }
+        },
+        {
+          "id": "p002_e052",
+          "reading_order": 52,
+          "label": "Text",
+          "bbox": [
+            1781,
+            4220,
+            3329,
+            4514
+          ],
+          "confidence": 0.9516,
+          "column": "right",
+          "ocr": {
+            "text": "Art. 14. Le conseil ne peut délibérer si la majorité de ses membres n'est présente. Les résolutions sont prises à la majorité des voix. Dans le cas où, en vertu de l'article 50 de la loi du 18 mai 1873, un ou plusieurs administrateurs devraient s'abstenir de prendre part à la délibération, les résolutions seront prises à la majorité des autres membres présents.",
+            "lines": [
+              "Art. 14. Le conseil ne peut délibérer si la majorité de ses membres n'est présente. Les résolutions sont prises à la majorité des voix. Dans le cas où, en vertu de l'article 50 de la loi du 18 mai 1873, un ou plusieurs administrateurs devraient s'abstenir de prendre part à la délibération, les résolutions seront prises à la majorité des autres membres présents."
+            ]
+          }
+        },
+        {
+          "id": "p002_e053",
+          "reading_order": 53,
+          "label": "Text",
+          "bbox": [
+            1783,
+            4518,
+            3332,
+            4751
+          ],
+          "confidence": 0.9337,
+          "column": "right",
+          "ocr": {
+            "text": "Art. 15. Les délibérations du conseil sont constatées par des procès-verbaux signés par le président et par les membres qui ont pris part à la délibération et inscrits dans un registre spécial tenu au siège de la société.",
+            "lines": [
+              "Art. 15. Les délibérations du conseil sont constatées par des procès-verbaux signés par le président et par les membres qui ont pris part à la délibération et inscrits dans un registre spécial tenu au siège de la société."
+            ]
+          }
+        }
+      ],
+      "text": "ANNEXE AU MONITEUR BELGE DU 9 MARS 1880.\n\n171\n\nCe dernier agissant :\n\nA. En nom personnel ;\n\nB. En vertu de procuration reçue par nous en date d'hier et dont le brevet original demeurera ci-annexé, au nom et comme mandataire de M. Gustave Robert, ingénieur au chemin de fer de l'Ouest français, demeurant à Paris, rue Saint-Lazare, n° 110 ;\n\n3° M. Théodore Fressont, entrepreneur, demeurant à Paris, place Vendôme, n°16;\n\nCe dernier agissant :\n\nA. En nom personnel;\n\nB. En vertu de procuration reçue par nous, le 23 février courant et dont le brevet original demeurera ci-annexé, au nom et comme mandataire de M. Aimable Tournier, ingénieur civil, demeurant à Paris, rue Descombes, n° 1 bis ;\n\n4° M. Léopold de Tombeur, négociant, demeurant à Bruxelles, boulevard du Hainaut, n° 11, et\n\n5º M. Georges Buzon, agent de change, demeurant à Bruxelles, galerie de la Reine, nº 8 ;\n\nLesquels comparants ont arrêté comme suit les statuts de la société anonyme dont l'objet va être déterminé :\n\nTITRE Ier.  — Nature, siège et durée de la société.\n\nArt. 1er. Il est formé par les présentes une société anonyme sous la dénomination de : Société anonyme des tramways et chemins de fer économiques de Valenciennes à Anzin et ses extensions.\n\nArt. 2. La société a pour objet l'exploitation d'un railway devant des servir Valenciennes, Anzin, Raismes et Bruai, et que les comparants déclarent avair été régulièrement autorisé par un décret en date du 30 juin 1877. La société pourra construire et exploiter d'autres tramways et en acquérir.\n\nArt. 3. La société a son siège à Bruxelles. Elle élira un domicile à Valenciennes.\n\nArt. 4. La société prend cours aujourd'hui. Sa durée est de trente années ; elle pourra être prorogée conformément à la loi.\n\nLa dissolution anticipée de la société pourra être votée par une assemblée délibérant dans les conditions déterminées par l'article 59 de la loi belge du 18 mai 1873 sur les sociétés.\n\nTITRE II.  Fonds social.  Capital.\n\nArt. 5. Le capital social est fixé à 1,100,000 francs, divisé en 11,000 actions de 100 francs chacune. Tout porteur d'action peut, à son choix, demander qu'elles soient au porteur ou nominatives.\n\nIl est, en outre, émis 1,550 parts de fondateurs, sans valeur nominale et dont les droits sont ci-après déterminés.\n\nLe nombre de ces derniers titres ne pourra être augmenté qu'en cas de fusion.\n\nLe capital social pourra, de plus, être augmenté par décision de l'assemblée générale pour l'acquisition et l'exploitation de concessions nouvelles.\n\nArt. 6. Dans tous les cas d'augmentation du capital social, le droit de préférence pour la souscription des actions nouvelles appartiendra pour moitié aux porteurs des 11,000 actions et pour moitié aux porteurs des 1,550 actions de fondateurs.\n\nLes uns et les autres, pour faire usage de ce droit, devront faire connaître leur intention au conseil d'administration dans la quinzaine de l'annonce de l'émission.\n\nTITRE III.  Apports.\n\nArt. 7. Les comparants font apport :\n\n1° De la concession d'un railway, accordée par la municipalité de Valenciennes, devant desservir cette ville, Anzin, Raismes et Bruai, des études et plan des lignes ;\n\n2° Du forfait qui assure la construction de la ligne actuellement concédée et de ses embranchements et prolongement ultérieurs aux clauses et conditions arrêtées lors de la concession et conformément aux plans et devis que les comparants déclarent avoir été approuvés par la municipalité et par les ingénieurs du contrôle.\n\nCe forfait comprend : les expropriations à faire à Valenciennes confor- ment au plan d’alignement indiqué par les ponds et chaussées ; les acquisitions de terrains pour l’établissement de remises à locomotives et à wagons aux points extrêmes ; la fourniture et la pose de la voie d’un mètre, posée sur longrines pour une longueur, savoir : ligne principale ;\n\n9,660 mètres ; garages et évitements pour la voie principale et les raccordements aux dépôts et stations, 1,679 mètres, soit ensemble 11,359 mètres ; la fourniture et la pose d'une voie large en rails vignoles, posés sur traverses pour le raccordement avec le chemin de fer du Nord à Raismes, sur une longueur de 80 mètres ; les 33 changements et croisements pour la voie d'un mètre, tant pour la ligne principale, que pour les stations, dépôts et raccordements ; un changement pour voie large à Raismes ; la pose et la fourniture du pavage ; l'empierrement des voies.\n\nAu dépôt de Valenciennes il y aura : remises pour locomotives et voitures, avec logement et bureau pour le chef du dépôt, et un atelier de réparations avec son outillage.\n\nA Raismes et à Bruai, il sera établi des remises pour une locomotive et une voiture, avec logement et bureau.\n\nIl y aura un matériel roulant comprenant : six locomotives avec les pièces de rechange nécessaires, douze voitures à voyageurs, trois fourgons à bagages, quinze wagons de divers types, une alimentation d'eau, grues et appareils de changement, un pont à bascule de dix tonnes, mobilier et outillage des bureaux et stations ;\n\n3° D'une somme de 50,000 francs, versée ici, en présence de nous, notaire et témoins, et qui sera, à la diligence de M. Buzon, déposée à la Banche Nationale, à Bruxelles, endéans les vingt-quatre heures des présentes;\n\n4° D'une somme de 50,000 francs, que les comparants déclarent avoir été versée entre les mains de M. le receveur des finances à Valenciennes, le 23 octobre dernier, sous le n° 4876 ;\n\n5° D'une promesse de subvention donnée par la Compagnie charbonnière d'Anzin d'une somme de 100,000 francs, payable en dix annuités de 10,000 francs chacune ;\n\n6° De la promesse de concession de nouveaux embranchements ou prolongements s’ajoutant à la voie principale et de l’appui de la municipalité de Valenciennes, qui a promis son concours lors de la concession de la ligne principale.\n\nArt. 8. En échange de leurs apports, les comparants recevront les 11,000 actions et les 1,550 parts de fondateurs, qu'ils se partageront suivant leurs droits respectifs.\n\nToutefois 9,200 actions de capital resteront à la souche et ne seront délivrées qu'à mesure de l'avancement des travaux ou du matériel à pied-d'œuvre, sur bordereaux et sur mandats émanant d'une délibération du conseil d'administration et visés par un commissaire.\n\nCependant, les entrepreneurs pourront faire l'émission de tout ou partie de ces actions; mais elles devront alors être remplacées par une somme équivalente au montant de ces actions, calculées au pair, soit 100 francs par titre.\n\nTITRE IV.  Administration.\n\nArt. 9. La société est administrée par un conseil de cinq administra- teurs.\n\nLes opérations sont surveillées par deux commissaires.\n\nArt.10. Les administrateurs et les commissaires sont nommés pour six ans.\n\nIls sont nommés et révoqués par l'assemblée générale des actionnaires.\n\nArt. 11. Par dérogation à l'article précédent, sont nommés commissaires pour la première fois par les présents statuts :\n\nM. Léopold de Tombeur, comparant, et\n\nM. François Fournier, ancien sous-préfet et officier de la Légion d'honneur, demeurant à Paris, rue Neuve-Saint-Augustin, n° 29.\n\nArt. 12. Le conseil d'administration sera renouvelé, savoir : à concurrence de deux de ses membres, à l'expiration de la quatrième année ; de deux autres membres, à l'expiration de la cinquième année, et du cinquième et dernier membre, à l'expiration de la sixième année. L'ordre de sortie est déterminé par la voie du sort.\n\nArt.13. Le conseil d'administration élit un président parmi ses membres. Le président peut être remplacé par un administrateur désigné par le conseil.\n\nArt. 14. Le conseil ne peut délibérer si la majorité de ses membres n'est présente. Les résolutions sont prises à la majorité des voix. Dans le cas où, en vertu de l'article 50 de la loi du 18 mai 1873, un ou plusieurs administrateurs devraient s'abstenir de prendre part à la délibération, les résolutions seront prises à la majorité des autres membres présents.\n\nArt. 15. Les délibérations du conseil sont constatées par des procès-verbaux signés par le président et par les membres qui ont pris part à la délibération et inscrits dans un registre spécial tenu au siège de la société."
+    },
+    {
+      "page": 3,
+      "file": "page_003.jpg",
+      "scan_index": 171,
+      "width": 3608,
+      "height": 5069,
+      "layout": "two columns",
+      "elements": [
+        {
+          "id": "p003_e001",
+          "reading_order": 1,
+          "label": "Page-header",
+          "bbox": [
+            345,
+            291,
+            479,
+            363
+          ],
+          "confidence": 0.8488,
+          "column": "page-header",
+          "ocr": {
+            "text": "172",
+            "lines": [
+              "172"
+            ]
+          }
+        },
+        {
+          "id": "p003_e002",
+          "reading_order": 2,
+          "label": "Page-header",
+          "bbox": [
+            992,
+            281,
+            2707,
+            359
+          ],
+          "confidence": 0.6037,
+          "column": "page-header",
+          "ocr": {
+            "text": "RECUEIL SPÉCIAL DES ACTES ET DOCUMENTS RELATIFS AUX SOCIÉTÉS.",
+            "lines": [
+              "RECUEIL SPÉCIAL DES ACTES ET DOCUMENTS RELATIFS AUX SOCIÉTÉS."
+            ]
+          }
+        },
+        {
+          "id": "p003_e003",
+          "reading_order": 3,
+          "label": "Page-header",
+          "bbox": [
+            1272,
+            283,
+            2460,
+            354
+          ],
+          "confidence": 0.4372,
+          "column": "page-header",
+          "ocr": null,
+          "ocr_skipped": "overlaps p003_e002 (read instead, more confident)"
+        },
+        {
+          "id": "p003_e004",
+          "reading_order": 4,
+          "label": "Text",
+          "bbox": [
+            322,
+            418,
+            1876,
+            595
+          ],
+          "confidence": 0.9273,
+          "column": "left",
+          "ocr": {
+            "text": "Art.16. Les copies ou extraits à produire en justice sont signés par le président et par l'un des membres du conseil et, en cas d'empêchement du président, par le membre du conseil qui le remplace.",
+            "lines": [
+              "Art.16. Les copies ou extraits à produire en justice sont signés par le président et par l'un des membres du conseil et, en cas d'empêchement du président, par le membre du conseil qui le remplace."
+            ]
+          }
+        },
+        {
+          "id": "p003_e005",
+          "reading_order": 5,
+          "label": "Text",
+          "bbox": [
+            322,
+            598,
+            1869,
+            774
+          ],
+          "confidence": 0.9056,
+          "column": "left",
+          "ocr": {
+            "text": "Art.17. Le conseil d'administration, dans les limites et en conformité des statuts, est investi des pouvoirs les plus étendus pour l'administration de la société.",
+            "lines": [
+              "Art.17. Le conseil d'administration, dans les limites et en conformité des statuts, est investi des pouvoirs les plus étendus pour l'administration de la société."
+            ]
+          }
+        },
+        {
+          "id": "p003_e006",
+          "reading_order": 6,
+          "label": "Text",
+          "bbox": [
+            322,
+            776,
+            1871,
+            952
+          ],
+          "confidence": 0.91,
+          "column": "left",
+          "ocr": {
+            "text": "La gestion des affaires journalières sera confiée à un directeur nommé en dehors du conseil d'administration et dont les émoluments et les attributions seront fixés par ledit conseil.",
+            "lines": [
+              "La gestion des affaires journalières sera confiée à un directeur nommé en dehors du conseil d'administration et dont les émoluments et les attributions seront fixés par ledit conseil."
+            ]
+          }
+        },
+        {
+          "id": "p003_e007",
+          "reading_order": 7,
+          "label": "Text",
+          "bbox": [
+            325,
+            955,
+            1874,
+            1128
+          ],
+          "confidence": 0.6872,
+          "column": "left",
+          "layout_fix": {
+            "corrected": true,
+            "correction": [
+              "the single missed line below it"
+            ],
+            "original_bbox": [
+              325,
+              955,
+              1874,
+              1072
+            ]
+          },
+          "ocr": {
+            "text": "Tout ce qui n'est pas expressément réservé à l'assemblée générale par les statuts ou ou par la loi est de la compétence du conseil. Le conseil détermine l'emploi de l'encaisse de la société.",
+            "lines": [
+              "Tout ce qui n'est pas expressément réservé à l'assemblée générale par les statuts ou ou par la loi est de la compétence du conseil. Le conseil détermine l'emploi de l'encaisse de la société."
+            ]
+          }
+        },
+        {
+          "id": "p003_e008",
+          "reading_order": 8,
+          "label": "Text",
+          "bbox": [
+            325,
+            1128,
+            1873,
+            1247
+          ],
+          "confidence": 0.8345,
+          "column": "left",
+          "ocr": {
+            "text": "Art. 18. Le conseil d'administration se réunit sur la convocation du président aussi souvent que l'intérêt de la société l'exige.",
+            "lines": [
+              "Art. 18. Le conseil d'administration se réunit sur la convocation du président aussi souvent que l'intérêt de la société l'exige."
+            ]
+          }
+        },
+        {
+          "id": "p003_e009",
+          "reading_order": 9,
+          "label": "Text",
+          "bbox": [
+            327,
+            1248,
+            1869,
+            1370
+          ],
+          "confidence": 0.8448,
+          "column": "left",
+          "ocr": {
+            "text": "Il doit être convoqué lorsque trois administrateurs au moins le demandent.",
+            "lines": [
+              "Il doit être convoqué lorsque trois administrateurs au moins le demandent."
+            ]
+          }
+        },
+        {
+          "id": "p003_e010",
+          "reading_order": 10,
+          "label": "Text",
+          "bbox": [
+            325,
+            1367,
+            1873,
+            1485
+          ],
+          "confidence": 0.8664,
+          "column": "left",
+          "ocr": {
+            "text": "Les réunions du conseil ont lieu à Bruxelles ; elles pourront avoir lieu, par exception, à Paris ou à Valenciennes.",
+            "lines": [
+              "Les réunions du conseil ont lieu à Bruxelles ; elles pourront avoir lieu, par exception, à Paris ou à Valenciennes."
+            ]
+          }
+        },
+        {
+          "id": "p003_e011",
+          "reading_order": 11,
+          "label": "Text",
+          "bbox": [
+            326,
+            1489,
+            1875,
+            1668
+          ],
+          "confidence": 0.8468,
+          "column": "left",
+          "layout_fix": {
+            "corrected": true,
+            "correction": [
+              "the single missed line below it"
+            ],
+            "original_bbox": [
+              326,
+              1489,
+              1875,
+              1607
+            ]
+          },
+          "ocr": {
+            "text": "Art. 19. Tous les actes qui engagent la société, autres que les actes du service journalier, sont signés par deux administrateurs. Le conseil peut déléguer l'une et l'autre des signatures.",
+            "lines": [
+              "Art. 19. Tous les actes qui engagent la société, autres que les actes du service journalier, sont signés par deux administrateurs. Le conseil peut déléguer l'une et l'autre des signatures."
+            ]
+          }
+        },
+        {
+          "id": "p003_e012",
+          "reading_order": 12,
+          "label": "Text",
+          "bbox": [
+            366,
+            1668,
+            1653,
+            1727
+          ],
+          "confidence": 0.6016,
+          "column": "left",
+          "ocr": {
+            "text": "La société n'est engagée que moyennant ces deux signatures.",
+            "lines": [
+              "La société n'est engagée que moyennant ces deux signatures."
+            ]
+          }
+        },
+        {
+          "id": "p003_e013",
+          "reading_order": 13,
+          "label": "Text",
+          "bbox": [
+            320,
+            1735,
+            1872,
+            1911
+          ],
+          "confidence": 0.9119,
+          "column": "left",
+          "ocr": {
+            "text": "Art. 20. Pour cautionnement de leur gestion, les membres du conseil d'administration sont tenus de fournir chacun 50 actions ordinaires de la société et les commissaires chacun 10.",
+            "lines": [
+              "Art. 20. Pour cautionnement de leur gestion, les membres du conseil d'administration sont tenus de fournir chacun 50 actions ordinaires de la société et les commissaires chacun 10."
+            ]
+          }
+        },
+        {
+          "id": "p003_e014",
+          "reading_order": 14,
+          "label": "Text",
+          "bbox": [
+            323,
+            1912,
+            1872,
+            2087
+          ],
+          "confidence": 0.9188,
+          "column": "left",
+          "ocr": {
+            "text": "Le cautionnement ne peut être restitué ou rendu libre qu'après décharge donnée par l'approbation du bilan de l'exercice pendant lequel les fonctions d'administrateur ou de commissaire auront pris fin.",
+            "lines": [
+              "Le cautionnement ne peut être restitué ou rendu libre qu'après décharge donnée par l'approbation du bilan de l'exercice pendant lequel les fonctions d'administrateur ou de commissaire auront pris fin."
+            ]
+          }
+        },
+        {
+          "id": "p003_e015",
+          "reading_order": 15,
+          "label": "Text",
+          "bbox": [
+            325,
+            2089,
+            1873,
+            2207
+          ],
+          "confidence": 0.8744,
+          "column": "left",
+          "ocr": {
+            "text": "Lorsque la moité au moins des actions aura été amortie, le cautionnement pourra se faire en feuilles de coupons de dividende.",
+            "lines": [
+              "Lorsque la moité au moins des actions aura été amortie, le cautionnement pourra se faire en feuilles de coupons de dividende."
+            ]
+          }
+        },
+        {
+          "id": "p003_e016",
+          "reading_order": 16,
+          "label": "Text",
+          "bbox": [
+            323,
+            2213,
+            1871,
+            2391
+          ],
+          "confidence": 0.893,
+          "column": "left",
+          "ocr": {
+            "text": "Art. 21. Les actions judiciaires, tant en demandant qu'en défendant, sont suivies au nom de la société, poursuites et diligences du président du conseil.",
+            "lines": [
+              "Art. 21. Les actions judiciaires, tant en demandant qu'en défendant, sont suivies au nom de la société, poursuites et diligences du président du conseil."
+            ]
+          }
+        },
+        {
+          "id": "p003_e017",
+          "reading_order": 17,
+          "label": "Section-header",
+          "bbox": [
+            653,
+            2397,
+            1529,
+            2460
+          ],
+          "confidence": 0.8414,
+          "column": "left",
+          "ocr": {
+            "text": "Titre V. — Bilan, répartition, réserve.",
+            "lines": [
+              "Titre V. — Bilan, répartition, réserve."
+            ]
+          }
+        },
+        {
+          "id": "p003_e018",
+          "reading_order": 18,
+          "label": "Text",
+          "bbox": [
+            325,
+            2492,
+            1874,
+            2670
+          ],
+          "confidence": 0.9215,
+          "column": "left",
+          "ocr": {
+            "text": "Art. 22. Au 31 décembre de chaque année et, pour la première fois, le 31 décembre 1880, les livres de la société sont arrêtés et l'administration dresse le bilan, conformément à la loi.",
+            "lines": [
+              "Art. 22. Au 31 décembre de chaque année et, pour la première fois, le 31 décembre 1880, les livres de la société sont arrêtés et l'administration dresse le bilan, conformément à la loi."
+            ]
+          }
+        },
+        {
+          "id": "p003_e019",
+          "reading_order": 19,
+          "label": "Text",
+          "bbox": [
+            328,
+            2669,
+            1867,
+            2788
+          ],
+          "confidence": 0.8726,
+          "column": "left",
+          "ocr": {
+            "text": "Art. 23. Le bilan et les pièces à l'appui sont remis, avant le 1er mars, aux commissaires, qui ont un mois pour les examiner et faire rapport.",
+            "lines": [
+              "Art. 23. Le bilan et les pièces à l'appui sont remis, avant le 1er mars, aux commissaires, qui ont un mois pour les examiner et faire rapport."
+            ]
+          }
+        },
+        {
+          "id": "p003_e020",
+          "reading_order": 20,
+          "label": "Text",
+          "bbox": [
+            322,
+            2793,
+            1868,
+            2970
+          ],
+          "confidence": 0.9151,
+          "column": "left",
+          "ocr": {
+            "text": "Art. 24. L'excédant favorable du bilan, déduction faite des frais généraux, y compris l'indemnité des commissaires et des amortissements, constitue le bénéfice net de la société.",
+            "lines": [
+              "Art. 24. L'excédant favorable du bilan, déduction faite des frais généraux, y compris l'indemnité des commissaires et des amortissements, constitue le bénéfice net de la société."
+            ]
+          }
+        },
+        {
+          "id": "p003_e021",
+          "reading_order": 21,
+          "label": "Text",
+          "bbox": [
+            369,
+            2978,
+            1051,
+            3031
+          ],
+          "confidence": 0.7926,
+          "column": "left",
+          "ocr": {
+            "text": "Sur ce bénéfice, il est prélevé :",
+            "lines": [
+              "Sur ce bénéfice, il est prélevé :"
+            ]
+          }
+        },
+        {
+          "id": "p003_e022",
+          "reading_order": 22,
+          "label": "Text",
+          "bbox": [
+            378,
+            3032,
+            1544,
+            3088
+          ],
+          "confidence": 0.7682,
+          "column": "left",
+          "ocr": {
+            "text": "1° 5 p. c. affectés à la formation d'un fonds de réserve ;",
+            "lines": [
+              "1° 5 p. c. affectés à la formation d'un fonds de réserve ;"
+            ]
+          }
+        },
+        {
+          "id": "p003_e023",
+          "reading_order": 23,
+          "label": "Text",
+          "bbox": [
+            312,
+            3091,
+            1869,
+            3206
+          ],
+          "confidence": 0.8507,
+          "column": "left",
+          "ocr": {
+            "text": "2° La somme nécessaire pour payer 5 p. c. d'intérêts aux actions ordinaires non amorties, à titre de premier dividende;",
+            "lines": [
+              "2° La somme nécessaire pour payer 5 p. c. d'intérêts aux actions ordinaires non amorties, à titre de premier dividende;"
+            ]
+          }
+        },
+        {
+          "id": "p003_e024",
+          "reading_order": 24,
+          "label": "Text",
+          "bbox": [
+            319,
+            3210,
+            1875,
+            3328
+          ],
+          "confidence": 0.8984,
+          "column": "left",
+          "ocr": {
+            "text": "3° 3 p. c. destinés à l'amortissement, par voie de tirage au sort ou de rachat à la bourse.",
+            "lines": [
+              "3° 3 p. c. destinés à l'amortissement, par voie de tirage au sort ou de rachat à la bourse."
+            ]
+          }
+        },
+        {
+          "id": "p003_e025",
+          "reading_order": 25,
+          "label": "Text",
+          "bbox": [
+            322,
+            3329,
+            1870,
+            3447
+          ],
+          "confidence": 0.8853,
+          "column": "left",
+          "ocr": {
+            "text": "L'intérêt de 5 p. c. et les dividendes des actions déjà amorties seront affectés au même but.",
+            "lines": [
+              "L'intérêt de 5 p. c. et les dividendes des actions déjà amorties seront affectés au même but."
+            ]
+          }
+        },
+        {
+          "id": "p003_e026",
+          "reading_order": 26,
+          "label": "Text",
+          "bbox": [
+            321,
+            3447,
+            1871,
+            3562
+          ],
+          "confidence": 0.8512,
+          "column": "left",
+          "ocr": {
+            "text": "Les actions amorties conservent la feuille de coupons de second divi dende;",
+            "lines": [
+              "Les actions amorties conservent la feuille de coupons de second divi dende;"
+            ]
+          }
+        },
+        {
+          "id": "p003_e027",
+          "reading_order": 27,
+          "label": "Text",
+          "bbox": [
+            378,
+            3564,
+            1672,
+            3620
+          ],
+          "confidence": 0.6682,
+          "column": "left",
+          "ocr": {
+            "text": "4° 1 p. c. de la somme restante pour chaque administrateur ;",
+            "lines": [
+              "4° 1 p. c. de la somme restante pour chaque administrateur ;"
+            ]
+          }
+        },
+        {
+          "id": "p003_e028",
+          "reading_order": 28,
+          "label": "Text",
+          "bbox": [
+            319,
+            3618,
+            1865,
+            3737
+          ],
+          "confidence": 0.8579,
+          "column": "left",
+          "ocr": {
+            "text": "5° Le surplus sera réparti : 50 p. c. entre les actions ordinaires amorties et non amorties, et 50 p. c. entre les parts de fondateurs.",
+            "lines": [
+              "5° Le surplus sera réparti : 50 p. c. entre les actions ordinaires amorties et non amorties, et 50 p. c. entre les parts de fondateurs."
+            ]
+          }
+        },
+        {
+          "id": "p003_e029",
+          "reading_order": 29,
+          "label": "Text",
+          "bbox": [
+            321,
+            3744,
+            1867,
+            3980
+          ],
+          "confidence": 0.9339,
+          "column": "left",
+          "ocr": {
+            "text": "Art. 25. Au tantième ci-dessus stipulé pour l'amortissement par irages au sort ou par rachat des actions viendront s’ajouter les dix annuités, de 10,000 francs chacune, formant la subvention de la Compagnie charbonnière d’Anzin dont il est parlé ci-dessus aux apports.",
+            "lines": [
+              "Art. 25. Au tantième ci-dessus stipulé pour l'amortissement par irages au sort ou par rachat des actions viendront s’ajouter les dix annuités, de 10,000 francs chacune, formant la subvention de la Compagnie charbonnière d’Anzin dont il est parlé ci-dessus aux apports."
+            ]
+          }
+        },
+        {
+          "id": "p003_e030",
+          "reading_order": 30,
+          "label": "Text",
+          "bbox": [
+            322,
+            3986,
+            1866,
+            4226
+          ],
+          "confidence": 0.9357,
+          "column": "left",
+          "ocr": {
+            "text": "Art. 25bis. Les actions rachetées à la bourse deviendront la propriété de la société, seront déposées dans ses caisses et ne pourront être aliéennes à nouveau. Mention de cette clause sera apposée sur chaque titre au moyen d'un timbre.",
+            "lines": [
+              "Art. 25bis. Les actions rachetées à la bourse deviendront la propriété de la société, seront déposées dans ses caisses et ne pourront être aliéennes à nouveau. Mention de cette clause sera apposée sur chaque titre au moyen d'un timbre."
+            ]
+          }
+        },
+        {
+          "id": "p003_e031",
+          "reading_order": 31,
+          "label": "Text",
+          "bbox": [
+            325,
+            4229,
+            1868,
+            4352
+          ],
+          "confidence": 0.891,
+          "column": "left",
+          "ocr": {
+            "text": "Art. 25ter. L'application du fonds de réserve est réglée par le conseil d'administration.",
+            "lines": [
+              "Art. 25ter. L'application du fonds de réserve est réglée par le conseil d'administration."
+            ]
+          }
+        },
+        {
+          "id": "p003_e032",
+          "reading_order": 32,
+          "label": "Text",
+          "bbox": [
+            330,
+            4349,
+            1865,
+            4468
+          ],
+          "confidence": 0.8532,
+          "column": "left",
+          "ocr": {
+            "text": "Lorsque ce fonds aura atteint 10 p. c. du capital, la retenue ne sera plus obligatoire.",
+            "lines": [
+              "Lorsque ce fonds aura atteint 10 p. c. du capital, la retenue ne sera plus obligatoire."
+            ]
+          }
+        },
+        {
+          "id": "p003_e033",
+          "reading_order": 33,
+          "label": "Text",
+          "bbox": [
+            322,
+            4467,
+            1864,
+            4587
+          ],
+          "confidence": 0.8872,
+          "column": "left",
+          "ocr": {
+            "text": "Si le fonds est entamé, la retenue est faite de nouveau jusqu'à ce qu'il soit complet.",
+            "lines": [
+              "Si le fonds est entamé, la retenue est faite de nouveau jusqu'à ce qu'il soit complet."
+            ]
+          }
+        },
+        {
+          "id": "p003_e034",
+          "reading_order": 34,
+          "label": "Text",
+          "bbox": [
+            320,
+            4594,
+            1864,
+            4773
+          ],
+          "confidence": 0.9198,
+          "column": "left",
+          "ocr": {
+            "text": "Art. 26. Tous les dividendes qui n'ont pas été touchés dans les cinq ans de leur exigibilité sont prescrits et restent acquis à la société; ils servent à augmenter le fonds de réserve.",
+            "lines": [
+              "Art. 26. Tous les dividendes qui n'ont pas été touchés dans les cinq ans de leur exigibilité sont prescrits et restent acquis à la société; ils servent à augmenter le fonds de réserve."
+            ]
+          }
+        },
+        {
+          "id": "p003_e035",
+          "reading_order": 35,
+          "label": "Section-header",
+          "bbox": [
+            2286,
+            439,
+            3055,
+            503
+          ],
+          "confidence": 0.8397,
+          "column": "right",
+          "ocr": {
+            "text": "Titre VI. — Assemblées générales.",
+            "lines": [
+              "Titre VI. — Assemblées générales."
+            ]
+          }
+        },
+        {
+          "id": "p003_e036",
+          "reading_order": 36,
+          "label": "Text",
+          "bbox": [
+            1904,
+            562,
+            3458,
+            682
+          ],
+          "confidence": 0.9076,
+          "column": "right",
+          "ocr": {
+            "text": "Art. 27. L'assemblée générale, régulièrement constituée, représente l'universalité des actionnaires.",
+            "lines": [
+              "Art. 27. L'assemblée générale, régulièrement constituée, représente l'universalité des actionnaires."
+            ]
+          }
+        },
+        {
+          "id": "p003_e037",
+          "reading_order": 37,
+          "label": "Text",
+          "bbox": [
+            1948,
+            682,
+            3377,
+            738
+          ],
+          "confidence": 0.7035,
+          "column": "right",
+          "ocr": {
+            "text": "Ses décisions sont obligatoires pour tous, même pour les absents.",
+            "lines": [
+              "Ses décisions sont obligatoires pour tous, même pour les absents."
+            ]
+          }
+        },
+        {
+          "id": "p003_e038",
+          "reading_order": 38,
+          "label": "Text",
+          "bbox": [
+            1906,
+            742,
+            3454,
+            858
+          ],
+          "confidence": 0.7699,
+          "column": "right",
+          "ocr": {
+            "text": "Art. 28. L'assemblée se compose de tous les titulaires ou porteurs d'actions tant ordinaires que de fondateurs.",
+            "lines": [
+              "Art. 28. L'assemblée se compose de tous les titulaires ou porteurs d'actions tant ordinaires que de fondateurs."
+            ]
+          }
+        },
+        {
+          "id": "p003_e039",
+          "reading_order": 39,
+          "label": "Text",
+          "bbox": [
+            1900,
+            858,
+            3451,
+            1274
+          ],
+          "confidence": 0.9474,
+          "column": "right",
+          "ocr": {
+            "text": "Art. 29. Pour assister à l'assemblée, il faut avoir fait connaître quinze jours d'avance, au conseil d'administration, le nombre et les numéros des titres qu'on possède. Il faut de plus, si l'on est titulaire d'actions nominatives, justifier de leur inscription quinze jours avant la réunion, et si l'on est possesseur de titres au porteur, produire soit les titres eux-mêmes, soit un certificat de dépôt au siège social ou aux établissements désignés par le conseil.",
+            "lines": [
+              "Art. 29. Pour assister à l'assemblée, il faut avoir fait connaître quinze jours d'avance, au conseil d'administration, le nombre et les numéros des titres qu'on possède. Il faut de plus, si l'on est titulaire d'actions nominatives, justifier de leur inscription quinze jours avant la réunion, et si l'on est possesseur de titres au porteur, produire soit les titres eux-mêmes, soit un certificat de dépôt au siège social ou aux établissements désignés par le conseil."
+            ]
+          }
+        },
+        {
+          "id": "p003_e040",
+          "reading_order": 40,
+          "label": "Text",
+          "bbox": [
+            1902,
+            1278,
+            3453,
+            1395
+          ],
+          "confidence": 0.8676,
+          "column": "right",
+          "ocr": {
+            "text": "Les mandataires doivent, en outre, être porteurs d'un pouvoir dans les formes déterminées par le conseil d'administration.",
+            "lines": [
+              "Les mandataires doivent, en outre, être porteurs d'un pouvoir dans les formes déterminées par le conseil d'administration."
+            ]
+          }
+        },
+        {
+          "id": "p003_e041",
+          "reading_order": 41,
+          "label": "Text",
+          "bbox": [
+            1901,
+            1396,
+            3455,
+            1632
+          ],
+          "confidence": 0.9273,
+          "column": "right",
+          "ocr": {
+            "text": "Art. 30. A partir de 1881, l'assemblée se réunit de droit le deuxième dimanche d'avril de chaque année, à 2 heures de relevée, au siège de la société, à moins qu'un autre local n'ait été désigné dans les convocations.",
+            "lines": [
+              "Art. 30. A partir de 1881, l'assemblée se réunit de droit le deuxième dimanche d'avril de chaque année, à 2 heures de relevée, au siège de la société, à moins qu'un autre local n'ait été désigné dans les convocations."
+            ]
+          }
+        },
+        {
+          "id": "p003_e042",
+          "reading_order": 42,
+          "label": "Text",
+          "bbox": [
+            1911,
+            1629,
+            3454,
+            1750
+          ],
+          "confidence": 0.8829,
+          "column": "right",
+          "ocr": {
+            "text": "Dans cette réunion, on procède à la réélection ou au remplacement des administrateurs et du commissaire sortants.",
+            "lines": [
+              "Dans cette réunion, on procède à la réélection ou au remplacement des administrateurs et du commissaire sortants."
+            ]
+          }
+        },
+        {
+          "id": "p003_e043",
+          "reading_order": 43,
+          "label": "Text",
+          "bbox": [
+            1903,
+            1752,
+            3459,
+            1927
+          ],
+          "confidence": 0.8798,
+          "column": "right",
+          "layout_fix": {
+            "corrected": true,
+            "correction": [
+              "the single missed line below it"
+            ],
+            "original_bbox": [
+              1903,
+              1752,
+              3459,
+              1871
+            ]
+          },
+          "ocr": {
+            "text": "Il est donné communication, à cette réunion, du bilan de la société et du rapport sur les opérations de l'exercice clos. Après rapport des commissaires, l'assemblée statue sur le bilan.",
+            "lines": [
+              "Il est donné communication, à cette réunion, du bilan de la société et du rapport sur les opérations de l'exercice clos. Après rapport des commissaires, l'assemblée statue sur le bilan."
+            ]
+          }
+        },
+        {
+          "id": "p003_e044",
+          "reading_order": 44,
+          "label": "Text",
+          "bbox": [
+            1905,
+            1927,
+            3460,
+            2045
+          ],
+          "confidence": 0.6452,
+          "column": "right",
+          "ocr": {
+            "text": "Art. 31. L'assemblée générale peut être convoquée extraordinairement par le conseil d'administration et par le collège des commissaires.",
+            "lines": [
+              "Art. 31. L'assemblée générale peut être convoquée extraordinairement par le conseil d'administration et par le collège des commissaires."
+            ]
+          }
+        },
+        {
+          "id": "p003_e045",
+          "reading_order": 45,
+          "label": "Text",
+          "bbox": [
+            1909,
+            2049,
+            3458,
+            2164
+          ],
+          "confidence": 0.8032,
+          "column": "right",
+          "ocr": {
+            "text": "Eile est convoquée extraordinaire sur la demande écrite d'actionnaires représentant le cinquième du capital social.",
+            "lines": [
+              "Eile est convoquée extraordinaire sur la demande écrite d'actionnaires représentant le cinquième du capital social."
+            ]
+          }
+        },
+        {
+          "id": "p003_e046",
+          "reading_order": 46,
+          "label": "Text",
+          "bbox": [
+            1904,
+            2167,
+            3457,
+            2343
+          ],
+          "confidence": 0.8599,
+          "column": "right",
+          "ocr": {
+            "text": "Art. 32. Le président du conseil d'administration ou, à son défaut, l'administrateur délégué par le conseil préside l'assemblée générale. Il désigne le secrétaire et deux scrutateurs parmi les plus forts actionnaires.",
+            "lines": [
+              "Art. 32. Le président du conseil d'administration ou, à son défaut, l'administrateur délégué par le conseil préside l'assemblée générale. Il désigne le secrétaire et deux scrutateurs parmi les plus forts actionnaires."
+            ]
+          }
+        },
+        {
+          "id": "p003_e047",
+          "reading_order": 47,
+          "label": "Text",
+          "bbox": [
+            1907,
+            2344,
+            3461,
+            2461
+          ],
+          "confidence": 0.8926,
+          "column": "right",
+          "ocr": {
+            "text": "Les procès-verbaux sont signés par le président, par le secrétaire et par les deux scrutateurs.",
+            "lines": [
+              "Les procès-verbaux sont signés par le président, par le secrétaire et par les deux scrutateurs."
+            ]
+          }
+        },
+        {
+          "id": "p003_e048",
+          "reading_order": 48,
+          "label": "Text",
+          "bbox": [
+            1907,
+            2463,
+            3459,
+            2579
+          ],
+          "confidence": 0.8878,
+          "column": "right",
+          "ocr": {
+            "text": "Les expéditions à délivrer aux tiers sont signées par le président et un administrateur.",
+            "lines": [
+              "Les expéditions à délivrer aux tiers sont signées par le président et un administrateur."
+            ]
+          }
+        },
+        {
+          "id": "p003_e049",
+          "reading_order": 49,
+          "label": "Text",
+          "bbox": [
+            1903,
+            2580,
+            3454,
+            2815
+          ],
+          "confidence": 0.9311,
+          "column": "right",
+          "ocr": {
+            "text": "Art. 33. Chaque actionnaire a autant de voix qu'il a d'actions ou de parts de fondateurs, sans que ce nombre puisse dépasser un cinquième des titres émis, ni deux cinquièmes des titres pour lesquels il est pris part au vote.",
+            "lines": [
+              "Art. 33. Chaque actionnaire a autant de voix qu'il a d'actions ou de parts de fondateurs, sans que ce nombre puisse dépasser un cinquième des titres émis, ni deux cinquièmes des titres pour lesquels il est pris part au vote."
+            ]
+          }
+        },
+        {
+          "id": "p003_e050",
+          "reading_order": 50,
+          "label": "Text",
+          "bbox": [
+            1901,
+            2814,
+            3453,
+            3115
+          ],
+          "confidence": 0.939,
+          "column": "right",
+          "ocr": {
+            "text": "Art. 34. Les votes ont lieu par appel nominal, à la majorité absolue des suffrages. Toutefois, les élections et les révocations d'administrateurs et de commissaires ont lieu au scrutin secret; il en est de même de tout autre objet si le scrutin secret est demandé par vingt actionnaires au moins.",
+            "lines": [
+              "Art. 34. Les votes ont lieu par appel nominal, à la majorité absolue des suffrages. Toutefois, les élections et les révocations d'administrateurs et de commissaires ont lieu au scrutin secret; il en est de même de tout autre objet si le scrutin secret est demandé par vingt actionnaires au moins."
+            ]
+          }
+        },
+        {
+          "id": "p003_e051",
+          "reading_order": 51,
+          "label": "Text",
+          "bbox": [
+            1905,
+            3114,
+            3451,
+            3231
+          ],
+          "confidence": 0.8475,
+          "column": "right",
+          "ocr": {
+            "text": "Si la majorité n'est pas obtenue au premier tour de scrutin, il est fait un ballottage entre les deux candidats qui ont le plus de voix.",
+            "lines": [
+              "Si la majorité n'est pas obtenue au premier tour de scrutin, il est fait un ballottage entre les deux candidats qui ont le plus de voix."
+            ]
+          }
+        },
+        {
+          "id": "p003_e052",
+          "reading_order": 52,
+          "label": "Text",
+          "bbox": [
+            1929,
+            3230,
+            3120,
+            3292
+          ],
+          "confidence": 0.6074,
+          "column": "right",
+          "ocr": {
+            "text": "En cas d’égalité des suffrages, le plus âgé est proclamé.",
+            "lines": [
+              "En cas d’égalité des suffrages, le plus âgé est proclamé."
+            ]
+          }
+        },
+        {
+          "id": "p003_e053",
+          "reading_order": 53,
+          "label": "Text",
+          "bbox": [
+            1900,
+            3294,
+            3447,
+            3468
+          ],
+          "confidence": 0.9056,
+          "column": "right",
+          "ocr": {
+            "text": "Art. 35. L'assemblée générale délibère sur toutes les propositions qui lui sont faites par le conseil d'administration ou par les commissaires, pourvu qu'elle aient été énoncées dans l'ordre du jour.",
+            "lines": [
+              "Art. 35. L'assemblée générale délibère sur toutes les propositions qui lui sont faites par le conseil d'administration ou par les commissaires, pourvu qu'elle aient été énoncées dans l'ordre du jour."
+            ]
+          }
+        },
+        {
+          "id": "p003_e054",
+          "reading_order": 54,
+          "label": "Text",
+          "bbox": [
+            1900,
+            3469,
+            3449,
+            3648
+          ],
+          "confidence": 0.913,
+          "column": "right",
+          "ocr": {
+            "text": "Art. 35bis. L'assemblée générale pourra allouer aux administrateurs des indemnités fixes, à répartir en jetons de présence, indépendamment des tantièmes de bénéfice déterminés à l'article 24 ci-dessus.",
+            "lines": [
+              "Art. 35bis. L'assemblée générale pourra allouer aux administrateurs des indemnités fixes, à répartir en jetons de présence, indépendamment des tantièmes de bénéfice déterminés à l'article 24 ci-dessus."
+            ]
+          }
+        },
+        {
+          "id": "p003_e055",
+          "reading_order": 55,
+          "label": "Section-header",
+          "bbox": [
+            2379,
+            3697,
+            2960,
+            3763
+          ],
+          "confidence": 0.8446,
+          "column": "right",
+          "ocr": {
+            "text": "TITRE VII.  Liquidation.",
+            "lines": [
+              "TITRE VII.  Liquidation."
+            ]
+          }
+        },
+        {
+          "id": "p003_e056",
+          "reading_order": 56,
+          "label": "Text",
+          "bbox": [
+            1903,
+            3821,
+            3449,
+            3996
+          ],
+          "confidence": 0.9273,
+          "column": "right",
+          "ocr": {
+            "text": "Art. 36. En cas de liquidation de la société, l'avoir social sera affecté en premier lieu au remboursement au pair des actions. Le surplus sera réparti moitié entre les actions et moitié entre les parts de fondateurs.",
+            "lines": [
+              "Art. 36. En cas de liquidation de la société, l'avoir social sera affecté en premier lieu au remboursement au pair des actions. Le surplus sera réparti moitié entre les actions et moitié entre les parts de fondateurs."
+            ]
+          }
+        },
+        {
+          "id": "p003_e057",
+          "reading_order": 57,
+          "label": "Text",
+          "bbox": [
+            1901,
+            4000,
+            3446,
+            4116
+          ],
+          "confidence": 0.8888,
+          "column": "right",
+          "ocr": {
+            "text": "Art. 37. Les liquidateurs pourront, avec l'assentiment de l'assemblée générale, céder l'actif social contre espèces.",
+            "lines": [
+              "Art. 37. Les liquidateurs pourront, avec l'assentiment de l'assemblée générale, céder l'actif social contre espèces."
+            ]
+          }
+        },
+        {
+          "id": "p003_e058",
+          "reading_order": 58,
+          "label": "Text",
+          "bbox": [
+            1898,
+            4120,
+            3447,
+            4300
+          ],
+          "confidence": 0.9114,
+          "column": "right",
+          "ocr": {
+            "text": "Ils pourront l'apporter à une société nouvelle contre actions, à la condition que les parts de fondateurs aient une position équivalente à celle que donnent les présents statuts.",
+            "lines": [
+              "Ils pourront l'apporter à une société nouvelle contre actions, à la condition que les parts de fondateurs aient une position équivalente à celle que donnent les présents statuts."
+            ]
+          }
+        },
+        {
+          "id": "p003_e059",
+          "reading_order": 59,
+          "label": "Section-header",
+          "bbox": [
+            2115,
+            4355,
+            3202,
+            4418
+          ],
+          "confidence": 0.8295,
+          "column": "right",
+          "ocr": {
+            "text": "TITRE VIII. — Election de domicile. — Compétence.",
+            "lines": [
+              "TITRE VIII. — Election de domicile. — Compétence."
+            ]
+          }
+        },
+        {
+          "id": "p003_e060",
+          "reading_order": 60,
+          "label": "Text",
+          "bbox": [
+            1890,
+            4473,
+            3445,
+            4653
+          ],
+          "confidence": 0.9249,
+          "column": "right",
+          "ocr": {
+            "text": "Art. 38. Chaque actionnaire est tenu de faire connaître à la société le domicile élu par lui en Belgique, où toutes les notifications, assignations et significations pourront valablement lui être adressées.",
+            "lines": [
+              "Art. 38. Chaque actionnaire est tenu de faire connaître à la société le domicile élu par lui en Belgique, où toutes les notifications, assignations et significations pourront valablement lui être adressées."
+            ]
+          }
+        },
+        {
+          "id": "p003_e061",
+          "reading_order": 61,
+          "label": "Text",
+          "bbox": [
+            1892,
+            4653,
+            3442,
+            4776
+          ],
+          "confidence": 0.8879,
+          "column": "right",
+          "ocr": {
+            "text": "Faute de ce faire, les notifications, assignations et significations pour- ront être faites au siège de la société.",
+            "lines": [
+              "Faute de ce faire, les notifications, assignations et significations pour- ront être faites au siège de la société."
+            ]
+          }
+        }
+      ],
+      "text": "172\n\nRECUEIL SPÉCIAL DES ACTES ET DOCUMENTS RELATIFS AUX SOCIÉTÉS.\n\nArt.16. Les copies ou extraits à produire en justice sont signés par le président et par l'un des membres du conseil et, en cas d'empêchement du président, par le membre du conseil qui le remplace.\n\nArt.17. Le conseil d'administration, dans les limites et en conformité des statuts, est investi des pouvoirs les plus étendus pour l'administration de la société.\n\nLa gestion des affaires journalières sera confiée à un directeur nommé en dehors du conseil d'administration et dont les émoluments et les attributions seront fixés par ledit conseil.\n\nTout ce qui n'est pas expressément réservé à l'assemblée générale par les statuts ou ou par la loi est de la compétence du conseil. Le conseil détermine l'emploi de l'encaisse de la société.\n\nArt. 18. Le conseil d'administration se réunit sur la convocation du président aussi souvent que l'intérêt de la société l'exige.\n\nIl doit être convoqué lorsque trois administrateurs au moins le demandent.\n\nLes réunions du conseil ont lieu à Bruxelles ; elles pourront avoir lieu, par exception, à Paris ou à Valenciennes.\n\nArt. 19. Tous les actes qui engagent la société, autres que les actes du service journalier, sont signés par deux administrateurs. Le conseil peut déléguer l'une et l'autre des signatures.\n\nLa société n'est engagée que moyennant ces deux signatures.\n\nArt. 20. Pour cautionnement de leur gestion, les membres du conseil d'administration sont tenus de fournir chacun 50 actions ordinaires de la société et les commissaires chacun 10.\n\nLe cautionnement ne peut être restitué ou rendu libre qu'après décharge donnée par l'approbation du bilan de l'exercice pendant lequel les fonctions d'administrateur ou de commissaire auront pris fin.\n\nLorsque la moité au moins des actions aura été amortie, le cautionnement pourra se faire en feuilles de coupons de dividende.\n\nArt. 21. Les actions judiciaires, tant en demandant qu'en défendant, sont suivies au nom de la société, poursuites et diligences du président du conseil.\n\nTitre V. — Bilan, répartition, réserve.\n\nArt. 22. Au 31 décembre de chaque année et, pour la première fois, le 31 décembre 1880, les livres de la société sont arrêtés et l'administration dresse le bilan, conformément à la loi.\n\nArt. 23. Le bilan et les pièces à l'appui sont remis, avant le 1er mars, aux commissaires, qui ont un mois pour les examiner et faire rapport.\n\nArt. 24. L'excédant favorable du bilan, déduction faite des frais généraux, y compris l'indemnité des commissaires et des amortissements, constitue le bénéfice net de la société.\n\nSur ce bénéfice, il est prélevé :\n\n1° 5 p. c. affectés à la formation d'un fonds de réserve ;\n\n2° La somme nécessaire pour payer 5 p. c. d'intérêts aux actions ordinaires non amorties, à titre de premier dividende;\n\n3° 3 p. c. destinés à l'amortissement, par voie de tirage au sort ou de rachat à la bourse.\n\nL'intérêt de 5 p. c. et les dividendes des actions déjà amorties seront affectés au même but.\n\nLes actions amorties conservent la feuille de coupons de second divi dende;\n\n4° 1 p. c. de la somme restante pour chaque administrateur ;\n\n5° Le surplus sera réparti : 50 p. c. entre les actions ordinaires amorties et non amorties, et 50 p. c. entre les parts de fondateurs.\n\nArt. 25. Au tantième ci-dessus stipulé pour l'amortissement par irages au sort ou par rachat des actions viendront s’ajouter les dix annuités, de 10,000 francs chacune, formant la subvention de la Compagnie charbonnière d’Anzin dont il est parlé ci-dessus aux apports.\n\nArt. 25bis. Les actions rachetées à la bourse deviendront la propriété de la société, seront déposées dans ses caisses et ne pourront être aliéennes à nouveau. Mention de cette clause sera apposée sur chaque titre au moyen d'un timbre.\n\nArt. 25ter. L'application du fonds de réserve est réglée par le conseil d'administration.\n\nLorsque ce fonds aura atteint 10 p. c. du capital, la retenue ne sera plus obligatoire.\n\nSi le fonds est entamé, la retenue est faite de nouveau jusqu'à ce qu'il soit complet.\n\nArt. 26. Tous les dividendes qui n'ont pas été touchés dans les cinq ans de leur exigibilité sont prescrits et restent acquis à la société; ils servent à augmenter le fonds de réserve.\n\nTitre VI. — Assemblées générales.\n\nArt. 27. L'assemblée générale, régulièrement constituée, représente l'universalité des actionnaires.\n\nSes décisions sont obligatoires pour tous, même pour les absents.\n\nArt. 28. L'assemblée se compose de tous les titulaires ou porteurs d'actions tant ordinaires que de fondateurs.\n\nArt. 29. Pour assister à l'assemblée, il faut avoir fait connaître quinze jours d'avance, au conseil d'administration, le nombre et les numéros des titres qu'on possède. Il faut de plus, si l'on est titulaire d'actions nominatives, justifier de leur inscription quinze jours avant la réunion, et si l'on est possesseur de titres au porteur, produire soit les titres eux-mêmes, soit un certificat de dépôt au siège social ou aux établissements désignés par le conseil.\n\nLes mandataires doivent, en outre, être porteurs d'un pouvoir dans les formes déterminées par le conseil d'administration.\n\nArt. 30. A partir de 1881, l'assemblée se réunit de droit le deuxième dimanche d'avril de chaque année, à 2 heures de relevée, au siège de la société, à moins qu'un autre local n'ait été désigné dans les convocations.\n\nDans cette réunion, on procède à la réélection ou au remplacement des administrateurs et du commissaire sortants.\n\nIl est donné communication, à cette réunion, du bilan de la société et du rapport sur les opérations de l'exercice clos. Après rapport des commissaires, l'assemblée statue sur le bilan.\n\nArt. 31. L'assemblée générale peut être convoquée extraordinairement par le conseil d'administration et par le collège des commissaires.\n\nEile est convoquée extraordinaire sur la demande écrite d'actionnaires représentant le cinquième du capital social.\n\nArt. 32. Le président du conseil d'administration ou, à son défaut, l'administrateur délégué par le conseil préside l'assemblée générale. Il désigne le secrétaire et deux scrutateurs parmi les plus forts actionnaires.\n\nLes procès-verbaux sont signés par le président, par le secrétaire et par les deux scrutateurs.\n\nLes expéditions à délivrer aux tiers sont signées par le président et un administrateur.\n\nArt. 33. Chaque actionnaire a autant de voix qu'il a d'actions ou de parts de fondateurs, sans que ce nombre puisse dépasser un cinquième des titres émis, ni deux cinquièmes des titres pour lesquels il est pris part au vote.\n\nArt. 34. Les votes ont lieu par appel nominal, à la majorité absolue des suffrages. Toutefois, les élections et les révocations d'administrateurs et de commissaires ont lieu au scrutin secret; il en est de même de tout autre objet si le scrutin secret est demandé par vingt actionnaires au moins.\n\nSi la majorité n'est pas obtenue au premier tour de scrutin, il est fait un ballottage entre les deux candidats qui ont le plus de voix.\n\nEn cas d’égalité des suffrages, le plus âgé est proclamé.\n\nArt. 35. L'assemblée générale délibère sur toutes les propositions qui lui sont faites par le conseil d'administration ou par les commissaires, pourvu qu'elle aient été énoncées dans l'ordre du jour.\n\nArt. 35bis. L'assemblée générale pourra allouer aux administrateurs des indemnités fixes, à répartir en jetons de présence, indépendamment des tantièmes de bénéfice déterminés à l'article 24 ci-dessus.\n\nTITRE VII.  Liquidation.\n\nArt. 36. En cas de liquidation de la société, l'avoir social sera affecté en premier lieu au remboursement au pair des actions. Le surplus sera réparti moitié entre les actions et moitié entre les parts de fondateurs.\n\nArt. 37. Les liquidateurs pourront, avec l'assentiment de l'assemblée générale, céder l'actif social contre espèces.\n\nIls pourront l'apporter à une société nouvelle contre actions, à la condition que les parts de fondateurs aient une position équivalente à celle que donnent les présents statuts.\n\nTITRE VIII. — Election de domicile. — Compétence.\n\nArt. 38. Chaque actionnaire est tenu de faire connaître à la société le domicile élu par lui en Belgique, où toutes les notifications, assignations et significations pourront valablement lui être adressées.\n\nFaute de ce faire, les notifications, assignations et significations pour- ront être faites au siège de la société."
+    },
+    {
+      "page": 4,
+      "file": "page_004.jpg",
+      "scan_index": 172,
+      "width": 3608,
+      "height": 5069,
+      "layout": "two columns",
+      "elements": [
+        {
+          "id": "p004_e001",
+          "reading_order": 1,
+          "label": "Page-header",
+          "bbox": [
+            1193,
+            281,
+            2446,
+            352
+          ],
+          "confidence": 0.7457,
+          "column": "page-header",
+          "layout_fix": {
+            "corrected": true,
+            "correction": [
+              "a line sticking out of it"
+            ],
+            "original_bbox": [
+              1193,
+              281,
+              2380,
+              352
+            ]
+          },
+          "ocr": {
+            "text": "ANNEXE AU MONITEUR BELGE DU 9 MARS 1880.",
+            "lines": [
+              "ANNEXE AU MONITEUR BELGE DU 9 MARS 1880."
+            ]
+          }
+        },
+        {
+          "id": "p004_e002",
+          "reading_order": 2,
+          "label": "Page-header",
+          "bbox": [
+            3213,
+            273,
+            3347,
+            344
+          ],
+          "confidence": 0.8638,
+          "column": "page-header",
+          "ocr": {
+            "text": "173",
+            "lines": [
+              "173"
+            ]
+          }
+        },
+        {
+          "id": "p004_e003",
+          "reading_order": 3,
+          "label": "Text",
+          "bbox": [
+            235,
+            408,
+            1792,
+            527
+          ],
+          "confidence": 0.91,
+          "column": "left",
+          "ocr": {
+            "text": "Le tribunal de commerce de Bruxelles sera seul compétent pour tran- cher les contestations entre la société et les associés.",
+            "lines": [
+              "Le tribunal de commerce de Bruxelles sera seul compétent pour tran- cher les contestations entre la société et les associés."
+            ]
+          }
+        },
+        {
+          "id": "p004_e004",
+          "reading_order": 4,
+          "label": "Text",
+          "bbox": [
+            236,
+            553,
+            1787,
+            788
+          ],
+          "confidence": 0.9284,
+          "column": "left",
+          "ocr": {
+            "text": "Dont acte, passé à Bruxelles, en l'étude, l'an mil huit cent quatre-vingt, le vingt-quatre du mois de février, en présence des sieurs Alexandre Jaucot, demeurant à Saint-Josse-ten-Noode, et Charles Ligon, demeurant à Bruxelles, témoins à ce requis.",
+            "lines": [
+              "Dont acte, passé à Bruxelles, en l'étude, l'an mil huit cent quatre-vingt, le vingt-quatre du mois de février, en présence des sieurs Alexandre Jaucot, demeurant à Saint-Josse-ten-Noode, et Charles Ligon, demeurant à Bruxelles, témoins à ce requis."
+            ]
+          }
+        },
+        {
+          "id": "p004_e005",
+          "reading_order": 5,
+          "label": "Text",
+          "bbox": [
+            236,
+            791,
+            1788,
+            910
+          ],
+          "confidence": 0.885,
+          "column": "left",
+          "ocr": {
+            "text": "Lecture leur ayant été donnée du présent acte, les comparants l'ont signé avec les témoins et nous, notaire.",
+            "lines": [
+              "Lecture leur ayant été donnée du présent acte, les comparants l'ont signé avec les témoins et nous, notaire."
+            ]
+          }
+        },
+        {
+          "id": "p004_e006",
+          "reading_order": 6,
+          "label": "Text",
+          "bbox": [
+            238,
+            917,
+            1790,
+            1038
+          ],
+          "confidence": 0.9024,
+          "column": "left",
+          "ocr": {
+            "text": "(Signé) Pasquier, Courty, Th. Fressont, Léopold de Tombeur, Georges Buzon, A. Jaucot, Ch. Ligon, A. Delefortrie, notaire.",
+            "lines": [
+              "(Signé) Pasquier, Courty, Th. Fressont, Léopold de Tombeur, Georges Buzon, A. Jaucot, Ch. Ligon, A. Delefortrie, notaire."
+            ]
+          }
+        },
+        {
+          "id": "p004_e007",
+          "reading_order": 7,
+          "label": "Text",
+          "bbox": [
+            234,
+            1168,
+            1791,
+            1350
+          ],
+          "confidence": 0.9025,
+          "column": "left",
+          "ocr": {
+            "text": "Enregistré à Bruxelles (Sud), le 26 février 1880, volume 709, folio 19 verso, case 4, cinq rôles neuf renvois. Reçu 7 francs. Le receveur, (signé) GUILLEAUME.",
+            "lines": [
+              "Enregistré à Bruxelles (Sud), le 26 février 1880, volume 709, folio 19 verso, case 4, cinq rôles neuf renvois. Reçu 7 francs. Le receveur, (signé) GUILLEAUME."
+            ]
+          }
+        },
+        {
+          "id": "p004_e008",
+          "reading_order": 8,
+          "label": "Section-header",
+          "bbox": [
+            820,
+            1443,
+            1206,
+            1505
+          ],
+          "confidence": 0.8279,
+          "column": "left",
+          "ocr": {
+            "text": "Première annexe.",
+            "lines": [
+              "Première annexe."
+            ]
+          }
+        },
+        {
+          "id": "p004_e009",
+          "reading_order": 9,
+          "label": "Section-header",
+          "bbox": [
+            280,
+            1590,
+            1567,
+            1658
+          ],
+          "confidence": 0.7847,
+          "column": "left",
+          "ocr": {
+            "text": "Par-devant nous, Alphonse Delefortrie, notaire à Bruxelles,",
+            "lines": [
+              "Par-devant nous, Alphonse Delefortrie, notaire à Bruxelles,"
+            ]
+          }
+        },
+        {
+          "id": "p004_e010",
+          "reading_order": 10,
+          "label": "Text",
+          "bbox": [
+            286,
+            1593,
+            1568,
+            1658
+          ],
+          "confidence": 0.7733,
+          "column": "left",
+          "ocr": null,
+          "ocr_skipped": "overlaps p004_e009 (read instead, more confident)"
+        },
+        {
+          "id": "p004_e011",
+          "reading_order": 11,
+          "label": "Text",
+          "bbox": [
+            441,
+            1689,
+            753,
+            1741
+          ],
+          "confidence": 0.8431,
+          "column": "left",
+          "ocr": {
+            "text": "Est comparu :",
+            "lines": [
+              "Est comparu :"
+            ]
+          }
+        },
+        {
+          "id": "p004_e012",
+          "reading_order": 12,
+          "label": "Text",
+          "bbox": [
+            240,
+            1762,
+            1792,
+            1885
+          ],
+          "confidence": 0.8907,
+          "column": "left",
+          "ocr": {
+            "text": "M. Gustave Robert, ingénieur au chemin de fer de l'Ouest, demeurant à Paris, rue Saint-Lazare, n° 110,",
+            "lines": [
+              "M. Gustave Robert, ingénieur au chemin de fer de l'Ouest, demeurant à Paris, rue Saint-Lazare, n° 110,"
+            ]
+          }
+        },
+        {
+          "id": "p004_e013",
+          "reading_order": 13,
+          "label": "Text",
+          "bbox": [
+            242,
+            1886,
+            1794,
+            2122
+          ],
+          "confidence": 0.9301,
+          "column": "left",
+          "ocr": {
+            "text": "Lequel declare par les présentes constituer pour ses mandataires spéciaux, avec droit d'agir conjointement ou séparément, MM. Amédée Courty, ancien notaire, demeurant à Paris, et Jules Meyer, agent de change, demeurant à Bruxelles, galerie de la Reine, n° 8 :",
+            "lines": [
+              "Lequel declare par les présentes constituer pour ses mandataires spéciaux, avec droit d'agir conjointement ou séparément, MM. Amédée Courty, ancien notaire, demeurant à Paris, et Jules Meyer, agent de change, demeurant à Bruxelles, galerie de la Reine, n° 8 :"
+            ]
+          }
+        },
+        {
+          "id": "p004_e014",
+          "reading_order": 14,
+          "label": "Text",
+          "bbox": [
+            242,
+            2124,
+            1795,
+            2420
+          ],
+          "confidence": 0.9406,
+          "column": "left",
+          "ocr": {
+            "text": "Auxquels il donne pouvoir de le représenter et d'agir pour lui dans l'acte constitutif d'une société anonyme à créer, sous l'empire de la loi belge du 18 mai 1873, sous la dénomination de « Société anonyme des tramways et chemins de fer économiques de Valenciennes à Anzin et ses extensions »;",
+            "lines": [
+              "Auxquels il donne pouvoir de le représenter et d'agir pour lui dans l'acte constitutif d'une société anonyme à créer, sous l'empire de la loi belge du 18 mai 1873, sous la dénomination de « Société anonyme des tramways et chemins de fer économiques de Valenciennes à Anzin et ses extensions »;"
+            ]
+          }
+        },
+        {
+          "id": "p004_e015",
+          "reading_order": 15,
+          "label": "Text",
+          "bbox": [
+            291,
+            2420,
+            1281,
+            2477
+          ],
+          "confidence": 0.8052,
+          "column": "left",
+          "ocr": {
+            "text": "Fixer la durée de la société et le siège social ;",
+            "lines": [
+              "Fixer la durée de la société et le siège social ;"
+            ]
+          }
+        },
+        {
+          "id": "p004_e016",
+          "reading_order": 16,
+          "label": "Text",
+          "bbox": [
+            245,
+            2480,
+            1802,
+            2653
+          ],
+          "confidence": 0.9146,
+          "column": "left",
+          "ocr": {
+            "text": "Faire tous apports, recevoir en échange toutes actions et parts de fondateurs ; faire la répartition desdites actions et parts de fondateurs dans le cas où elles auraient été attribuées collectivement aux associés ;",
+            "lines": [
+              "Faire tous apports, recevoir en échange toutes actions et parts de fondateurs ; faire la répartition desdites actions et parts de fondateurs dans le cas où elles auraient été attribuées collectivement aux associés ;"
+            ]
+          }
+        },
+        {
+          "id": "p004_e017",
+          "reading_order": 17,
+          "label": "Text",
+          "bbox": [
+            294,
+            2659,
+            1282,
+            2714
+          ],
+          "confidence": 0.7467,
+          "column": "left",
+          "ocr": {
+            "text": "Fixer le mode d'administration de la société ;",
+            "lines": [
+              "Fixer le mode d'administration de la société ;"
+            ]
+          }
+        },
+        {
+          "id": "p004_e018",
+          "reading_order": 18,
+          "label": "Text",
+          "bbox": [
+            303,
+            2719,
+            1298,
+            2771
+          ],
+          "confidence": 0.7606,
+          "column": "left",
+          "ocr": {
+            "text": "Nommer tous administrateurs et commissaires ;",
+            "lines": [
+              "Nommer tous administrateurs et commissaires ;"
+            ]
+          }
+        },
+        {
+          "id": "p004_e019",
+          "reading_order": 19,
+          "label": "Text",
+          "bbox": [
+            243,
+            2779,
+            1805,
+            2956
+          ],
+          "confidence": 0.8952,
+          "column": "left",
+          "ocr": {
+            "text": "Faires toutes stipulations relatives aux assemblées générales, au bilan, à la répartition des bénéfices, au fonds de réserve et au mode de liquidation ;",
+            "lines": [
+              "Faires toutes stipulations relatives aux assemblées générales, au bilan, à la répartition des bénéfices, au fonds de réserve et au mode de liquidation ;"
+            ]
+          }
+        },
+        {
+          "id": "p004_e020",
+          "reading_order": 20,
+          "label": "Text",
+          "bbox": [
+            245,
+            2956,
+            1801,
+            3131
+          ],
+          "confidence": 0.916,
+          "column": "left",
+          "ocr": {
+            "text": "Assister à toutes assemblées générales ordinaires et extraordinaires de la même société et y émettre tous votes, quand même ces assemblées générales auraient pour objet des modifications aux statuts ;",
+            "lines": [
+              "Assister à toutes assemblées générales ordinaires et extraordinaires de la même société et y émettre tous votes, quand même ces assemblées générales auraient pour objet des modifications aux statuts ;"
+            ]
+          }
+        },
+        {
+          "id": "p004_e021",
+          "reading_order": 21,
+          "label": "Text",
+          "bbox": [
+            245,
+            3138,
+            1800,
+            3324
+          ],
+          "confidence": 0.9203,
+          "column": "left",
+          "ocr": {
+            "text": "Aux effets ci-dessus, passer et signer tous actes et autres documents, faire élection de domicile, substituer et faire, en général, tout ce qui sera nécessaire ou simplement utile.",
+            "lines": [
+              "Aux effets ci-dessus, passer et signer tous actes et autres documents, faire élection de domicile, substituer et faire, en général, tout ce qui sera nécessaire ou simplement utile."
+            ]
+          }
+        },
+        {
+          "id": "p004_e022",
+          "reading_order": 22,
+          "label": "Text",
+          "bbox": [
+            245,
+            3345,
+            1796,
+            3585
+          ],
+          "confidence": 0.9335,
+          "column": "left",
+          "ocr": {
+            "text": "Dont acte à délivrer en brevet, passé à Bruxelles, en l'étude, l'an mil huit cent quatre-vingt, le vingt-trois du mois de février, en présence des sieurs Alexandre Jaucot, demeurant à Saint-Josse-ten-Noode, et Charles Ligon, demeurant à Bruxelles, témoins à ce requis.",
+            "lines": [
+              "Dont acte à délivrer en brevet, passé à Bruxelles, en l'étude, l'an mil huit cent quatre-vingt, le vingt-trois du mois de février, en présence des sieurs Alexandre Jaucot, demeurant à Saint-Josse-ten-Noode, et Charles Ligon, demeurant à Bruxelles, témoins à ce requis."
+            ]
+          }
+        },
+        {
+          "id": "p004_e023",
+          "reading_order": 23,
+          "label": "Text",
+          "bbox": [
+            245,
+            3586,
+            1797,
+            3708
+          ],
+          "confidence": 0.8553,
+          "column": "left",
+          "ocr": {
+            "text": "Lecture lui ayant été donnée du présente acte, le comparant l'a signé avec les témoins et nous, notaire.",
+            "lines": [
+              "Lecture lui ayant été donnée du présente acte, le comparant l'a signé avec les témoins et nous, notaire."
+            ]
+          }
+        },
+        {
+          "id": "p004_e024",
+          "reading_order": 24,
+          "label": "Text",
+          "bbox": [
+            278,
+            3709,
+            1688,
+            3843
+          ],
+          "confidence": 0.6669,
+          "column": "left",
+          "layout_fix": {
+            "corrected": true,
+            "correction": [
+              "the single missed line below it"
+            ],
+            "original_bbox": [
+              288,
+              3709,
+              1688,
+              3773
+            ]
+          },
+          "ocr": {
+            "text": "(Signé) G. Robert, A. Jaucot, Ch. Ligon, A. Delefortrie, notaire. Certifié véritable. Bruxelles, le 24 février 1880. (Signé) Courty.",
+            "lines": [
+              "(Signé) G. Robert, A. Jaucot, Ch. Ligon, A. Delefortrie, notaire. Certifié véritable. Bruxelles, le 24 février 1880. (Signé) Courty."
+            ]
+          }
+        },
+        {
+          "id": "p004_e025",
+          "reading_order": 25,
+          "label": "Text",
+          "bbox": [
+            243,
+            3846,
+            1798,
+            4029
+          ],
+          "confidence": 0.8708,
+          "column": "left",
+          "ocr": {
+            "text": "Enregistré à Bruxelles (Sud), le 26 février 1880, volume 709, folio 20 recto, case 8. Reçu 2 fr. 40 c. pour chaque mandat, ensemble 4 fr. 80 c. Le receveur, (signé) GUILLEAUME.",
+            "lines": [
+              "Enregistré à Bruxelles (Sud), le 26 février 1880, volume 709, folio 20 recto, case 8. Reçu 2 fr. 40 c. pour chaque mandat, ensemble 4 fr. 80 c. Le receveur, (signé) GUILLEAUME."
+            ]
+          }
+        },
+        {
+          "id": "p004_e026",
+          "reading_order": 26,
+          "label": "Section-header",
+          "bbox": [
+            854,
+            4162,
+            1200,
+            4219
+          ],
+          "confidence": 0.8349,
+          "column": "left",
+          "ocr": {
+            "text": "Seconde annexe.",
+            "lines": [
+              "Seconde annexe."
+            ]
+          }
+        },
+        {
+          "id": "p004_e027",
+          "reading_order": 27,
+          "label": "Text",
+          "bbox": [
+            290,
+            4274,
+            1584,
+            4338
+          ],
+          "confidence": 0.7216,
+          "column": "left",
+          "ocr": {
+            "text": "Par-devant nous, Alphonse Delefortrie, notaire à Bruxelles,",
+            "lines": [
+              "Par-devant nous, Alphonse Delefortrie, notaire à Bruxelles,"
+            ]
+          }
+        },
+        {
+          "id": "p004_e028",
+          "reading_order": 28,
+          "label": "Text",
+          "bbox": [
+            402,
+            4362,
+            721,
+            4410
+          ],
+          "confidence": 0.7462,
+          "column": "left",
+          "ocr": {
+            "text": "Est compara：",
+            "lines": [
+              "Est compara："
+            ]
+          }
+        },
+        {
+          "id": "p004_e029",
+          "reading_order": 29,
+          "label": "Text",
+          "bbox": [
+            250,
+            4408,
+            1802,
+            4535
+          ],
+          "confidence": 0.7808,
+          "column": "left",
+          "ocr": {
+            "text": "M. Aimable Tournier, ingénieur civil, demeurant à Paris, rue Descombes, n°1 bis,",
+            "lines": [
+              "M. Aimable Tournier, ingénieur civil, demeurant à Paris, rue Descombes, n°1 bis,"
+            ]
+          }
+        },
+        {
+          "id": "p004_e030",
+          "reading_order": 30,
+          "label": "Text",
+          "bbox": [
+            246,
+            4535,
+            1798,
+            4773
+          ],
+          "confidence": 0.9104,
+          "column": "left",
+          "ocr": {
+            "text": "Lequel declare, par les présentes, constituer pour ses mandataires spéciaux avec droit d'agir conjointement ou séparément, MM. Théodore Fres sont, entrepreneur, demeurant à Paris, et Hector Denis, avocat, demeurant à Ixelles, chaussée de Wavre, n° 148,",
+            "lines": [
+              "Lequel declare, par les présentes, constituer pour ses mandataires spéciaux avec droit d'agir conjointement ou séparément, MM. Théodore Fres sont, entrepreneur, demeurant à Paris, et Hector Denis, avocat, demeurant à Ixelles, chaussée de Wavre, n° 148,"
+            ]
+          }
+        },
+        {
+          "id": "p004_e031",
+          "reading_order": 31,
+          "label": "Text",
+          "bbox": [
+            1820,
+            410,
+            3382,
+            697
+          ],
+          "confidence": 0.8868,
+          "column": "right",
+          "ocr": {
+            "text": "Auxquels il donne pouvoir de le représenter et d'agir pour lui dans l'acte constitutif d'une société anonyme à créer, sous l'empire de la loi belge du 18 mai 1873, sous la dénomination de « Société anonyme des tramways et chemins de fer économiques de Valenciennes à Anzin et ses extensions » ; Fixer la durée de la société et le siège social ;",
+            "lines": [
+              "Auxquels il donne pouvoir de le représenter et d'agir pour lui dans l'acte constitutif d'une société anonyme à créer, sous l'empire de la loi belge du 18 mai 1873, sous la dénomination de « Société anonyme des tramways et chemins de fer économiques de Valenciennes à Anzin et ses extensions » ; Fixer la durée de la société et le siège social ;"
+            ]
+          }
+        },
+        {
+          "id": "p004_e032",
+          "reading_order": 32,
+          "label": "Text",
+          "bbox": [
+            1823,
+            710,
+            3384,
+            887
+          ],
+          "confidence": 0.883,
+          "column": "right",
+          "ocr": {
+            "text": "Faire tous apports, recevoir en échange toutes actions et parts de fondateurs, faire la répartition desdites actions et parts de fondateurs dans le cas où elles auraient été attribuées collectivement aux associés ;",
+            "lines": [
+              "Faire tous apports, recevoir en échange toutes actions et parts de fondateurs, faire la répartition desdites actions et parts de fondateurs dans le cas où elles auraient été attribuées collectivement aux associés ;"
+            ]
+          }
+        },
+        {
+          "id": "p004_e033",
+          "reading_order": 33,
+          "label": "Text",
+          "bbox": [
+            1869,
+            890,
+            2831,
+            948
+          ],
+          "confidence": 0.6303,
+          "column": "right",
+          "ocr": {
+            "text": "Fixer le mode d'administration de la société;",
+            "lines": [
+              "Fixer le mode d'administration de la société;"
+            ]
+          }
+        },
+        {
+          "id": "p004_e034",
+          "reading_order": 34,
+          "label": "Text",
+          "bbox": [
+            1879,
+            952,
+            2887,
+            1006
+          ],
+          "confidence": 0.755,
+          "column": "right",
+          "ocr": {
+            "text": "Nommer tous administrateurs et commissaires ;",
+            "lines": [
+              "Nommer tous administrateurs et commissaires ;"
+            ]
+          }
+        },
+        {
+          "id": "p004_e035",
+          "reading_order": 35,
+          "label": "Text",
+          "bbox": [
+            1821,
+            1009,
+            3388,
+            1189
+          ],
+          "confidence": 0.8864,
+          "column": "right",
+          "ocr": {
+            "text": "Faire toutes stipulations relatives aux assemblées générales, au bilan, à la répartition des bénéfices, au fonds de réserve et au mode de liquidation ;",
+            "lines": [
+              "Faire toutes stipulations relatives aux assemblées générales, au bilan, à la répartition des bénéfices, au fonds de réserve et au mode de liquidation ;"
+            ]
+          }
+        },
+        {
+          "id": "p004_e036",
+          "reading_order": 36,
+          "label": "Text",
+          "bbox": [
+            1824,
+            1190,
+            3387,
+            1365
+          ],
+          "confidence": 0.9114,
+          "column": "right",
+          "ocr": {
+            "text": "Assister à toutes assemblées générales ordinaires et extraordinaires de la même société et y émettre tous votes, quand même ces assemblées générales auraient pour objet des modifications aux statuts;",
+            "lines": [
+              "Assister à toutes assemblées générales ordinaires et extraordinaires de la même société et y émettre tous votes, quand même ces assemblées générales auraient pour objet des modifications aux statuts;"
+            ]
+          }
+        },
+        {
+          "id": "p004_e037",
+          "reading_order": 37,
+          "label": "Text",
+          "bbox": [
+            1820,
+            1368,
+            3388,
+            1542
+          ],
+          "confidence": 0.9139,
+          "column": "right",
+          "ocr": {
+            "text": "Aux effets ci-dessus, passer et signer tous actes et autres documents, faire élection de domicile, substituer et faire, en général, tout ce qui sera nécessaire ou simplement utile.",
+            "lines": [
+              "Aux effets ci-dessus, passer et signer tous actes et autres documents, faire élection de domicile, substituer et faire, en général, tout ce qui sera nécessaire ou simplement utile."
+            ]
+          }
+        },
+        {
+          "id": "p004_e038",
+          "reading_order": 38,
+          "label": "Text",
+          "bbox": [
+            1823,
+            1567,
+            3389,
+            1805
+          ],
+          "confidence": 0.9228,
+          "column": "right",
+          "ocr": {
+            "text": "Dont acte à délivrer en brevet, passé à Bruxelles, en l'étude, l'an mil huit cent quatre-vingt, le vingt-trois du mois de février, en présence des sieurs Alexandre Jaucot, demeurant à Saint-Josse-ten-Noode, et Charles Ligon, demeurant à Bruxelles, témoins à ce requis.",
+            "lines": [
+              "Dont acte à délivrer en brevet, passé à Bruxelles, en l'étude, l'an mil huit cent quatre-vingt, le vingt-trois du mois de février, en présence des sieurs Alexandre Jaucot, demeurant à Saint-Josse-ten-Noode, et Charles Ligon, demeurant à Bruxelles, témoins à ce requis."
+            ]
+          }
+        },
+        {
+          "id": "p004_e039",
+          "reading_order": 39,
+          "label": "Text",
+          "bbox": [
+            1831,
+            1806,
+            3396,
+            1927
+          ],
+          "confidence": 0.8273,
+          "column": "right",
+          "ocr": {
+            "text": "Lecture lui ayant été donnée du présent acte, le comparant l'a signé avec les témoins et nous, notaire.",
+            "lines": [
+              "Lecture lui ayant été donnée du présent acte, le comparant l'a signé avec les témoins et nous, notaire."
+            ]
+          }
+        },
+        {
+          "id": "p004_e040",
+          "reading_order": 40,
+          "label": "Text",
+          "bbox": [
+            1835,
+            1928,
+            3386,
+            2082
+          ],
+          "confidence": 0.0,
+          "column": "right",
+          "layout_fix": {
+            "missed": true,
+            "ink": 0.00268,
+            "lines": 2
+          },
+          "ocr": {
+            "text": "(Signé) A. Tournier, A. Jaucot, Ch. Ligon, A. Delefortrie, notaire. Certifié véritable. Bruxelles, le 24 février 1880. (Signé) Th. Fressont.",
+            "lines": [
+              "(Signé) A. Tournier, A. Jaucot, Ch. Ligon, A. Delefortrie, notaire. Certifié véritable. Bruxelles, le 24 février 1880. (Signé) Th. Fressont."
+            ]
+          }
+        },
+        {
+          "id": "p004_e041",
+          "reading_order": 41,
+          "label": "Text",
+          "bbox": [
+            1834,
+            2084,
+            3392,
+            2211
+          ],
+          "confidence": 0.8827,
+          "column": "right",
+          "ocr": {
+            "text": "Enregistré à Bruxelles, (Sud), le 26 février 1880, volume 709, folio 20 recto, case 8. Reçu 4 fr. 60 c. Le receveur, (signé) GUILLEAUME.",
+            "lines": [
+              "Enregistré à Bruxelles, (Sud), le 26 février 1880, volume 709, folio 20 recto, case 8. Reçu 4 fr. 60 c. Le receveur, (signé) GUILLEAUME."
+            ]
+          }
+        },
+        {
+          "id": "p004_e042",
+          "reading_order": 42,
+          "label": "Text",
+          "bbox": [
+            2687,
+            2238,
+            3277,
+            2366
+          ],
+          "confidence": 0.6053,
+          "column": "right",
+          "ocr": {
+            "text": "Pour expédition conforme : (Signé) A. DELEFORTRIE.",
+            "lines": [
+              "Pour expédition conforme : (Signé) A. DELEFORTRIE."
+            ]
+          }
+        },
+        {
+          "id": "p004_e043",
+          "reading_order": 43,
+          "label": "Text",
+          "bbox": [
+            2691,
+            2236,
+            3283,
+            2293
+          ],
+          "confidence": 0.5643,
+          "column": "right",
+          "ocr": null,
+          "ocr_skipped": "overlaps p004_e042 (read instead, more confident)"
+        },
+        {
+          "id": "p004_e044",
+          "reading_order": 44,
+          "label": "Text",
+          "bbox": [
+            1829,
+            2414,
+            3395,
+            2484
+          ],
+          "confidence": 0.7962,
+          "column": "right",
+          "ocr": {
+            "text": "(Déposé au greffe du tribunal de commerce du Bruxelles le 2 mars 1880.)",
+            "lines": [
+              "(Déposé au greffe du tribunal de commerce du Bruxelles le 2 mars 1880.)"
+            ]
+          }
+        },
+        {
+          "id": "p004_e045",
+          "reading_order": 45,
+          "label": "Text",
+          "bbox": [
+            3102,
+            2552,
+            3303,
+            2610
+          ],
+          "confidence": 0.8407,
+          "column": "right",
+          "ocr": {
+            "text": "[392 lig.]",
+            "lines": [
+              "[392 lig.]"
+            ]
+          }
+        }
+      ],
+      "text": "ANNEXE AU MONITEUR BELGE DU 9 MARS 1880.\n\n173\n\nLe tribunal de commerce de Bruxelles sera seul compétent pour tran- cher les contestations entre la société et les associés.\n\nDont acte, passé à Bruxelles, en l'étude, l'an mil huit cent quatre-vingt, le vingt-quatre du mois de février, en présence des sieurs Alexandre Jaucot, demeurant à Saint-Josse-ten-Noode, et Charles Ligon, demeurant à Bruxelles, témoins à ce requis.\n\nLecture leur ayant été donnée du présent acte, les comparants l'ont signé avec les témoins et nous, notaire.\n\n(Signé) Pasquier, Courty, Th. Fressont, Léopold de Tombeur, Georges Buzon, A. Jaucot, Ch. Ligon, A. Delefortrie, notaire.\n\nEnregistré à Bruxelles (Sud), le 26 février 1880, volume 709, folio 19 verso, case 4, cinq rôles neuf renvois. Reçu 7 francs. Le receveur, (signé) GUILLEAUME.\n\nPremière annexe.\n\nPar-devant nous, Alphonse Delefortrie, notaire à Bruxelles,\n\nEst comparu :\n\nM. Gustave Robert, ingénieur au chemin de fer de l'Ouest, demeurant à Paris, rue Saint-Lazare, n° 110,\n\nLequel declare par les présentes constituer pour ses mandataires spéciaux, avec droit d'agir conjointement ou séparément, MM. Amédée Courty, ancien notaire, demeurant à Paris, et Jules Meyer, agent de change, demeurant à Bruxelles, galerie de la Reine, n° 8 :\n\nAuxquels il donne pouvoir de le représenter et d'agir pour lui dans l'acte constitutif d'une société anonyme à créer, sous l'empire de la loi belge du 18 mai 1873, sous la dénomination de « Société anonyme des tramways et chemins de fer économiques de Valenciennes à Anzin et ses extensions »;\n\nFixer la durée de la société et le siège social ;\n\nFaire tous apports, recevoir en échange toutes actions et parts de fondateurs ; faire la répartition desdites actions et parts de fondateurs dans le cas où elles auraient été attribuées collectivement aux associés ;\n\nFixer le mode d'administration de la société ;\n\nNommer tous administrateurs et commissaires ;\n\nFaires toutes stipulations relatives aux assemblées générales, au bilan, à la répartition des bénéfices, au fonds de réserve et au mode de liquidation ;\n\nAssister à toutes assemblées générales ordinaires et extraordinaires de la même société et y émettre tous votes, quand même ces assemblées générales auraient pour objet des modifications aux statuts ;\n\nAux effets ci-dessus, passer et signer tous actes et autres documents, faire élection de domicile, substituer et faire, en général, tout ce qui sera nécessaire ou simplement utile.\n\nDont acte à délivrer en brevet, passé à Bruxelles, en l'étude, l'an mil huit cent quatre-vingt, le vingt-trois du mois de février, en présence des sieurs Alexandre Jaucot, demeurant à Saint-Josse-ten-Noode, et Charles Ligon, demeurant à Bruxelles, témoins à ce requis.\n\nLecture lui ayant été donnée du présente acte, le comparant l'a signé avec les témoins et nous, notaire.\n\n(Signé) G. Robert, A. Jaucot, Ch. Ligon, A. Delefortrie, notaire. Certifié véritable. Bruxelles, le 24 février 1880. (Signé) Courty.\n\nEnregistré à Bruxelles (Sud), le 26 février 1880, volume 709, folio 20 recto, case 8. Reçu 2 fr. 40 c. pour chaque mandat, ensemble 4 fr. 80 c. Le receveur, (signé) GUILLEAUME.\n\nSeconde annexe.\n\nPar-devant nous, Alphonse Delefortrie, notaire à Bruxelles,\n\nEst compara：\n\nM. Aimable Tournier, ingénieur civil, demeurant à Paris, rue Descombes, n°1 bis,\n\nLequel declare, par les présentes, constituer pour ses mandataires spéciaux avec droit d'agir conjointement ou séparément, MM. Théodore Fres sont, entrepreneur, demeurant à Paris, et Hector Denis, avocat, demeurant à Ixelles, chaussée de Wavre, n° 148,\n\nAuxquels il donne pouvoir de le représenter et d'agir pour lui dans l'acte constitutif d'une société anonyme à créer, sous l'empire de la loi belge du 18 mai 1873, sous la dénomination de « Société anonyme des tramways et chemins de fer économiques de Valenciennes à Anzin et ses extensions » ; Fixer la durée de la société et le siège social ;\n\nFaire tous apports, recevoir en échange toutes actions et parts de fondateurs, faire la répartition desdites actions et parts de fondateurs dans le cas où elles auraient été attribuées collectivement aux associés ;\n\nFixer le mode d'administration de la société;\n\nNommer tous administrateurs et commissaires ;\n\nFaire toutes stipulations relatives aux assemblées générales, au bilan, à la répartition des bénéfices, au fonds de réserve et au mode de liquidation ;\n\nAssister à toutes assemblées générales ordinaires et extraordinaires de la même société et y émettre tous votes, quand même ces assemblées générales auraient pour objet des modifications aux statuts;\n\nAux effets ci-dessus, passer et signer tous actes et autres documents, faire élection de domicile, substituer et faire, en général, tout ce qui sera nécessaire ou simplement utile.\n\nDont acte à délivrer en brevet, passé à Bruxelles, en l'étude, l'an mil huit cent quatre-vingt, le vingt-trois du mois de février, en présence des sieurs Alexandre Jaucot, demeurant à Saint-Josse-ten-Noode, et Charles Ligon, demeurant à Bruxelles, témoins à ce requis.\n\nLecture lui ayant été donnée du présent acte, le comparant l'a signé avec les témoins et nous, notaire.\n\n(Signé) A. Tournier, A. Jaucot, Ch. Ligon, A. Delefortrie, notaire. Certifié véritable. Bruxelles, le 24 février 1880. (Signé) Th. Fressont.\n\nEnregistré à Bruxelles, (Sud), le 26 février 1880, volume 709, folio 20 recto, case 8. Reçu 4 fr. 60 c. Le receveur, (signé) GUILLEAUME.\n\nPour expédition conforme : (Signé) A. DELEFORTRIE.\n\n(Déposé au greffe du tribunal de commerce du Bruxelles le 2 mars 1880.)\n\n[392 lig.]"
+    }
+  ],
+  "text": "293. — Société anonyme des tramways et chemins de fer économiques de Valenciennes à Anzin et ses extensions.\n\nPar-devant nous, Alphonse Deleforterie, notaire à Bruxelles,\n\nSont comparus :\n\n1° M. Charles-Edmond Pasquier, propriétaire, demeurant à Paris, boulevard Richard-Lenoir, n° 132 ;\n\n2 ^{ \\circ } $ M. Amédée Courty, ancien notaire, demeurant à Paris, rue de Belleville, nº 251 ; $\n\nANNEXE AU MONITEUR BELGE DU 9 MARS 1880.\n\n171\n\nCe dernier agissant :\n\nA. En nom personnel ;\n\nB. En vertu de procuration reçue par nous en date d'hier et dont le brevet original demeurera ci-annexé, au nom et comme mandataire de M. Gustave Robert, ingénieur au chemin de fer de l'Ouest français, demeurant à Paris, rue Saint-Lazare, n° 110 ;\n\n3° M. Théodore Fressont, entrepreneur, demeurant à Paris, place Vendôme, n°16;\n\nCe dernier agissant :\n\nA. En nom personnel;\n\nB. En vertu de procuration reçue par nous, le 23 février courant et dont le brevet original demeurera ci-annexé, au nom et comme mandataire de M. Aimable Tournier, ingénieur civil, demeurant à Paris, rue Descombes, n° 1 bis ;\n\n4° M. Léopold de Tombeur, négociant, demeurant à Bruxelles, boulevard du Hainaut, n° 11, et\n\n5º M. Georges Buzon, agent de change, demeurant à Bruxelles, galerie de la Reine, nº 8 ;\n\nLesquels comparants ont arrêté comme suit les statuts de la société anonyme dont l'objet va être déterminé :\n\nTITRE Ier.  — Nature, siège et durée de la société.\n\nArt. 1er. Il est formé par les présentes une société anonyme sous la dénomination de : Société anonyme des tramways et chemins de fer économiques de Valenciennes à Anzin et ses extensions.\n\nArt. 2. La société a pour objet l'exploitation d'un railway devant des servir Valenciennes, Anzin, Raismes et Bruai, et que les comparants déclarent avair été régulièrement autorisé par un décret en date du 30 juin 1877. La société pourra construire et exploiter d'autres tramways et en acquérir.\n\nArt. 3. La société a son siège à Bruxelles. Elle élira un domicile à Valenciennes.\n\nArt. 4. La société prend cours aujourd'hui. Sa durée est de trente années ; elle pourra être prorogée conformément à la loi.\n\nLa dissolution anticipée de la société pourra être votée par une assemblée délibérant dans les conditions déterminées par l'article 59 de la loi belge du 18 mai 1873 sur les sociétés.\n\nTITRE II.  Fonds social.  Capital.\n\nArt. 5. Le capital social est fixé à 1,100,000 francs, divisé en 11,000 actions de 100 francs chacune. Tout porteur d'action peut, à son choix, demander qu'elles soient au porteur ou nominatives.\n\nIl est, en outre, émis 1,550 parts de fondateurs, sans valeur nominale et dont les droits sont ci-après déterminés.\n\nLe nombre de ces derniers titres ne pourra être augmenté qu'en cas de fusion.\n\nLe capital social pourra, de plus, être augmenté par décision de l'assemblée générale pour l'acquisition et l'exploitation de concessions nouvelles.\n\nArt. 6. Dans tous les cas d'augmentation du capital social, le droit de préférence pour la souscription des actions nouvelles appartiendra pour moitié aux porteurs des 11,000 actions et pour moitié aux porteurs des 1,550 actions de fondateurs.\n\nLes uns et les autres, pour faire usage de ce droit, devront faire connaître leur intention au conseil d'administration dans la quinzaine de l'annonce de l'émission.\n\nTITRE III.  Apports.\n\nArt. 7. Les comparants font apport :\n\n1° De la concession d'un railway, accordée par la municipalité de Valenciennes, devant desservir cette ville, Anzin, Raismes et Bruai, des études et plan des lignes ;\n\n2° Du forfait qui assure la construction de la ligne actuellement concédée et de ses embranchements et prolongement ultérieurs aux clauses et conditions arrêtées lors de la concession et conformément aux plans et devis que les comparants déclarent avoir été approuvés par la municipalité et par les ingénieurs du contrôle.\n\nCe forfait comprend : les expropriations à faire à Valenciennes confor- ment au plan d’alignement indiqué par les ponds et chaussées ; les acquisitions de terrains pour l’établissement de remises à locomotives et à wagons aux points extrêmes ; la fourniture et la pose de la voie d’un mètre, posée sur longrines pour une longueur, savoir : ligne principale ;\n\n9,660 mètres ; garages et évitements pour la voie principale et les raccordements aux dépôts et stations, 1,679 mètres, soit ensemble 11,359 mètres ; la fourniture et la pose d'une voie large en rails vignoles, posés sur traverses pour le raccordement avec le chemin de fer du Nord à Raismes, sur une longueur de 80 mètres ; les 33 changements et croisements pour la voie d'un mètre, tant pour la ligne principale, que pour les stations, dépôts et raccordements ; un changement pour voie large à Raismes ; la pose et la fourniture du pavage ; l'empierrement des voies.\n\nAu dépôt de Valenciennes il y aura : remises pour locomotives et voitures, avec logement et bureau pour le chef du dépôt, et un atelier de réparations avec son outillage.\n\nA Raismes et à Bruai, il sera établi des remises pour une locomotive et une voiture, avec logement et bureau.\n\nIl y aura un matériel roulant comprenant : six locomotives avec les pièces de rechange nécessaires, douze voitures à voyageurs, trois fourgons à bagages, quinze wagons de divers types, une alimentation d'eau, grues et appareils de changement, un pont à bascule de dix tonnes, mobilier et outillage des bureaux et stations ;\n\n3° D'une somme de 50,000 francs, versée ici, en présence de nous, notaire et témoins, et qui sera, à la diligence de M. Buzon, déposée à la Banche Nationale, à Bruxelles, endéans les vingt-quatre heures des présentes;\n\n4° D'une somme de 50,000 francs, que les comparants déclarent avoir été versée entre les mains de M. le receveur des finances à Valenciennes, le 23 octobre dernier, sous le n° 4876 ;\n\n5° D'une promesse de subvention donnée par la Compagnie charbonnière d'Anzin d'une somme de 100,000 francs, payable en dix annuités de 10,000 francs chacune ;\n\n6° De la promesse de concession de nouveaux embranchements ou prolongements s’ajoutant à la voie principale et de l’appui de la municipalité de Valenciennes, qui a promis son concours lors de la concession de la ligne principale.\n\nArt. 8. En échange de leurs apports, les comparants recevront les 11,000 actions et les 1,550 parts de fondateurs, qu'ils se partageront suivant leurs droits respectifs.\n\nToutefois 9,200 actions de capital resteront à la souche et ne seront délivrées qu'à mesure de l'avancement des travaux ou du matériel à pied-d'œuvre, sur bordereaux et sur mandats émanant d'une délibération du conseil d'administration et visés par un commissaire.\n\nCependant, les entrepreneurs pourront faire l'émission de tout ou partie de ces actions; mais elles devront alors être remplacées par une somme équivalente au montant de ces actions, calculées au pair, soit 100 francs par titre.\n\nTITRE IV.  Administration.\n\nArt. 9. La société est administrée par un conseil de cinq administra- teurs.\n\nLes opérations sont surveillées par deux commissaires.\n\nArt.10. Les administrateurs et les commissaires sont nommés pour six ans.\n\nIls sont nommés et révoqués par l'assemblée générale des actionnaires.\n\nArt. 11. Par dérogation à l'article précédent, sont nommés commissaires pour la première fois par les présents statuts :\n\nM. Léopold de Tombeur, comparant, et\n\nM. François Fournier, ancien sous-préfet et officier de la Légion d'honneur, demeurant à Paris, rue Neuve-Saint-Augustin, n° 29.\n\nArt. 12. Le conseil d'administration sera renouvelé, savoir : à concurrence de deux de ses membres, à l'expiration de la quatrième année ; de deux autres membres, à l'expiration de la cinquième année, et du cinquième et dernier membre, à l'expiration de la sixième année. L'ordre de sortie est déterminé par la voie du sort.\n\nArt.13. Le conseil d'administration élit un président parmi ses membres. Le président peut être remplacé par un administrateur désigné par le conseil.\n\nArt. 14. Le conseil ne peut délibérer si la majorité de ses membres n'est présente. Les résolutions sont prises à la majorité des voix. Dans le cas où, en vertu de l'article 50 de la loi du 18 mai 1873, un ou plusieurs administrateurs devraient s'abstenir de prendre part à la délibération, les résolutions seront prises à la majorité des autres membres présents.\n\nArt. 15. Les délibérations du conseil sont constatées par des procès-verbaux signés par le président et par les membres qui ont pris part à la délibération et inscrits dans un registre spécial tenu au siège de la société.\n\n172\n\nRECUEIL SPÉCIAL DES ACTES ET DOCUMENTS RELATIFS AUX SOCIÉTÉS.\n\nArt.16. Les copies ou extraits à produire en justice sont signés par le président et par l'un des membres du conseil et, en cas d'empêchement du président, par le membre du conseil qui le remplace.\n\nArt.17. Le conseil d'administration, dans les limites et en conformité des statuts, est investi des pouvoirs les plus étendus pour l'administration de la société.\n\nLa gestion des affaires journalières sera confiée à un directeur nommé en dehors du conseil d'administration et dont les émoluments et les attributions seront fixés par ledit conseil.\n\nTout ce qui n'est pas expressément réservé à l'assemblée générale par les statuts ou ou par la loi est de la compétence du conseil. Le conseil détermine l'emploi de l'encaisse de la société.\n\nArt. 18. Le conseil d'administration se réunit sur la convocation du président aussi souvent que l'intérêt de la société l'exige.\n\nIl doit être convoqué lorsque trois administrateurs au moins le demandent.\n\nLes réunions du conseil ont lieu à Bruxelles ; elles pourront avoir lieu, par exception, à Paris ou à Valenciennes.\n\nArt. 19. Tous les actes qui engagent la société, autres que les actes du service journalier, sont signés par deux administrateurs. Le conseil peut déléguer l'une et l'autre des signatures.\n\nLa société n'est engagée que moyennant ces deux signatures.\n\nArt. 20. Pour cautionnement de leur gestion, les membres du conseil d'administration sont tenus de fournir chacun 50 actions ordinaires de la société et les commissaires chacun 10.\n\nLe cautionnement ne peut être restitué ou rendu libre qu'après décharge donnée par l'approbation du bilan de l'exercice pendant lequel les fonctions d'administrateur ou de commissaire auront pris fin.\n\nLorsque la moité au moins des actions aura été amortie, le cautionnement pourra se faire en feuilles de coupons de dividende.\n\nArt. 21. Les actions judiciaires, tant en demandant qu'en défendant, sont suivies au nom de la société, poursuites et diligences du président du conseil.\n\nTitre V. — Bilan, répartition, réserve.\n\nArt. 22. Au 31 décembre de chaque année et, pour la première fois, le 31 décembre 1880, les livres de la société sont arrêtés et l'administration dresse le bilan, conformément à la loi.\n\nArt. 23. Le bilan et les pièces à l'appui sont remis, avant le 1er mars, aux commissaires, qui ont un mois pour les examiner et faire rapport.\n\nArt. 24. L'excédant favorable du bilan, déduction faite des frais généraux, y compris l'indemnité des commissaires et des amortissements, constitue le bénéfice net de la société.\n\nSur ce bénéfice, il est prélevé :\n\n1° 5 p. c. affectés à la formation d'un fonds de réserve ;\n\n2° La somme nécessaire pour payer 5 p. c. d'intérêts aux actions ordinaires non amorties, à titre de premier dividende;\n\n3° 3 p. c. destinés à l'amortissement, par voie de tirage au sort ou de rachat à la bourse.\n\nL'intérêt de 5 p. c. et les dividendes des actions déjà amorties seront affectés au même but.\n\nLes actions amorties conservent la feuille de coupons de second divi dende;\n\n4° 1 p. c. de la somme restante pour chaque administrateur ;\n\n5° Le surplus sera réparti : 50 p. c. entre les actions ordinaires amorties et non amorties, et 50 p. c. entre les parts de fondateurs.\n\nArt. 25. Au tantième ci-dessus stipulé pour l'amortissement par irages au sort ou par rachat des actions viendront s’ajouter les dix annuités, de 10,000 francs chacune, formant la subvention de la Compagnie charbonnière d’Anzin dont il est parlé ci-dessus aux apports.\n\nArt. 25bis. Les actions rachetées à la bourse deviendront la propriété de la société, seront déposées dans ses caisses et ne pourront être aliéennes à nouveau. Mention de cette clause sera apposée sur chaque titre au moyen d'un timbre.\n\nArt. 25ter. L'application du fonds de réserve est réglée par le conseil d'administration.\n\nLorsque ce fonds aura atteint 10 p. c. du capital, la retenue ne sera plus obligatoire.\n\nSi le fonds est entamé, la retenue est faite de nouveau jusqu'à ce qu'il soit complet.\n\nArt. 26. Tous les dividendes qui n'ont pas été touchés dans les cinq ans de leur exigibilité sont prescrits et restent acquis à la société; ils servent à augmenter le fonds de réserve.\n\nTitre VI. — Assemblées générales.\n\nArt. 27. L'assemblée générale, régulièrement constituée, représente l'universalité des actionnaires.\n\nSes décisions sont obligatoires pour tous, même pour les absents.\n\nArt. 28. L'assemblée se compose de tous les titulaires ou porteurs d'actions tant ordinaires que de fondateurs.\n\nArt. 29. Pour assister à l'assemblée, il faut avoir fait connaître quinze jours d'avance, au conseil d'administration, le nombre et les numéros des titres qu'on possède. Il faut de plus, si l'on est titulaire d'actions nominatives, justifier de leur inscription quinze jours avant la réunion, et si l'on est possesseur de titres au porteur, produire soit les titres eux-mêmes, soit un certificat de dépôt au siège social ou aux établissements désignés par le conseil.\n\nLes mandataires doivent, en outre, être porteurs d'un pouvoir dans les formes déterminées par le conseil d'administration.\n\nArt. 30. A partir de 1881, l'assemblée se réunit de droit le deuxième dimanche d'avril de chaque année, à 2 heures de relevée, au siège de la société, à moins qu'un autre local n'ait été désigné dans les convocations.\n\nDans cette réunion, on procède à la réélection ou au remplacement des administrateurs et du commissaire sortants.\n\nIl est donné communication, à cette réunion, du bilan de la société et du rapport sur les opérations de l'exercice clos. Après rapport des commissaires, l'assemblée statue sur le bilan.\n\nArt. 31. L'assemblée générale peut être convoquée extraordinairement par le conseil d'administration et par le collège des commissaires.\n\nEile est convoquée extraordinaire sur la demande écrite d'actionnaires représentant le cinquième du capital social.\n\nArt. 32. Le président du conseil d'administration ou, à son défaut, l'administrateur délégué par le conseil préside l'assemblée générale. Il désigne le secrétaire et deux scrutateurs parmi les plus forts actionnaires.\n\nLes procès-verbaux sont signés par le président, par le secrétaire et par les deux scrutateurs.\n\nLes expéditions à délivrer aux tiers sont signées par le président et un administrateur.\n\nArt. 33. Chaque actionnaire a autant de voix qu'il a d'actions ou de parts de fondateurs, sans que ce nombre puisse dépasser un cinquième des titres émis, ni deux cinquièmes des titres pour lesquels il est pris part au vote.\n\nArt. 34. Les votes ont lieu par appel nominal, à la majorité absolue des suffrages. Toutefois, les élections et les révocations d'administrateurs et de commissaires ont lieu au scrutin secret; il en est de même de tout autre objet si le scrutin secret est demandé par vingt actionnaires au moins.\n\nSi la majorité n'est pas obtenue au premier tour de scrutin, il est fait un ballottage entre les deux candidats qui ont le plus de voix.\n\nEn cas d’égalité des suffrages, le plus âgé est proclamé.\n\nArt. 35. L'assemblée générale délibère sur toutes les propositions qui lui sont faites par le conseil d'administration ou par les commissaires, pourvu qu'elle aient été énoncées dans l'ordre du jour.\n\nArt. 35bis. L'assemblée générale pourra allouer aux administrateurs des indemnités fixes, à répartir en jetons de présence, indépendamment des tantièmes de bénéfice déterminés à l'article 24 ci-dessus.\n\nTITRE VII.  Liquidation.\n\nArt. 36. En cas de liquidation de la société, l'avoir social sera affecté en premier lieu au remboursement au pair des actions. Le surplus sera réparti moitié entre les actions et moitié entre les parts de fondateurs.\n\nArt. 37. Les liquidateurs pourront, avec l'assentiment de l'assemblée générale, céder l'actif social contre espèces.\n\nIls pourront l'apporter à une société nouvelle contre actions, à la condition que les parts de fondateurs aient une position équivalente à celle que donnent les présents statuts.\n\nTITRE VIII. — Election de domicile. — Compétence.\n\nArt. 38. Chaque actionnaire est tenu de faire connaître à la société le domicile élu par lui en Belgique, où toutes les notifications, assignations et significations pourront valablement lui être adressées.\n\nFaute de ce faire, les notifications, assignations et significations pour- ront être faites au siège de la société.\n\nANNEXE AU MONITEUR BELGE DU 9 MARS 1880.\n\n173\n\nLe tribunal de commerce de Bruxelles sera seul compétent pour tran- cher les contestations entre la société et les associés.\n\nDont acte, passé à Bruxelles, en l'étude, l'an mil huit cent quatre-vingt, le vingt-quatre du mois de février, en présence des sieurs Alexandre Jaucot, demeurant à Saint-Josse-ten-Noode, et Charles Ligon, demeurant à Bruxelles, témoins à ce requis.\n\nLecture leur ayant été donnée du présent acte, les comparants l'ont signé avec les témoins et nous, notaire.\n\n(Signé) Pasquier, Courty, Th. Fressont, Léopold de Tombeur, Georges Buzon, A. Jaucot, Ch. Ligon, A. Delefortrie, notaire.\n\nEnregistré à Bruxelles (Sud), le 26 février 1880, volume 709, folio 19 verso, case 4, cinq rôles neuf renvois. Reçu 7 francs. Le receveur, (signé) GUILLEAUME.\n\nPremière annexe.\n\nPar-devant nous, Alphonse Delefortrie, notaire à Bruxelles,\n\nEst comparu :\n\nM. Gustave Robert, ingénieur au chemin de fer de l'Ouest, demeurant à Paris, rue Saint-Lazare, n° 110,\n\nLequel declare par les présentes constituer pour ses mandataires spéciaux, avec droit d'agir conjointement ou séparément, MM. Amédée Courty, ancien notaire, demeurant à Paris, et Jules Meyer, agent de change, demeurant à Bruxelles, galerie de la Reine, n° 8 :\n\nAuxquels il donne pouvoir de le représenter et d'agir pour lui dans l'acte constitutif d'une société anonyme à créer, sous l'empire de la loi belge du 18 mai 1873, sous la dénomination de « Société anonyme des tramways et chemins de fer économiques de Valenciennes à Anzin et ses extensions »;\n\nFixer la durée de la société et le siège social ;\n\nFaire tous apports, recevoir en échange toutes actions et parts de fondateurs ; faire la répartition desdites actions et parts de fondateurs dans le cas où elles auraient été attribuées collectivement aux associés ;\n\nFixer le mode d'administration de la société ;\n\nNommer tous administrateurs et commissaires ;\n\nFaires toutes stipulations relatives aux assemblées générales, au bilan, à la répartition des bénéfices, au fonds de réserve et au mode de liquidation ;\n\nAssister à toutes assemblées générales ordinaires et extraordinaires de la même société et y émettre tous votes, quand même ces assemblées générales auraient pour objet des modifications aux statuts ;\n\nAux effets ci-dessus, passer et signer tous actes et autres documents, faire élection de domicile, substituer et faire, en général, tout ce qui sera nécessaire ou simplement utile.\n\nDont acte à délivrer en brevet, passé à Bruxelles, en l'étude, l'an mil huit cent quatre-vingt, le vingt-trois du mois de février, en présence des sieurs Alexandre Jaucot, demeurant à Saint-Josse-ten-Noode, et Charles Ligon, demeurant à Bruxelles, témoins à ce requis.\n\nLecture lui ayant été donnée du présente acte, le comparant l'a signé avec les témoins et nous, notaire.\n\n(Signé) G. Robert, A. Jaucot, Ch. Ligon, A. Delefortrie, notaire. Certifié véritable. Bruxelles, le 24 février 1880. (Signé) Courty.\n\nEnregistré à Bruxelles (Sud), le 26 février 1880, volume 709, folio 20 recto, case 8. Reçu 2 fr. 40 c. pour chaque mandat, ensemble 4 fr. 80 c. Le receveur, (signé) GUILLEAUME.\n\nSeconde annexe.\n\nPar-devant nous, Alphonse Delefortrie, notaire à Bruxelles,\n\nEst compara：\n\nM. Aimable Tournier, ingénieur civil, demeurant à Paris, rue Descombes, n°1 bis,\n\nLequel declare, par les présentes, constituer pour ses mandataires spéciaux avec droit d'agir conjointement ou séparément, MM. Théodore Fres sont, entrepreneur, demeurant à Paris, et Hector Denis, avocat, demeurant à Ixelles, chaussée de Wavre, n° 148,\n\nAuxquels il donne pouvoir de le représenter et d'agir pour lui dans l'acte constitutif d'une société anonyme à créer, sous l'empire de la loi belge du 18 mai 1873, sous la dénomination de « Société anonyme des tramways et chemins de fer économiques de Valenciennes à Anzin et ses extensions » ; Fixer la durée de la société et le siège social ;\n\nFaire tous apports, recevoir en échange toutes actions et parts de fondateurs, faire la répartition desdites actions et parts de fondateurs dans le cas où elles auraient été attribuées collectivement aux associés ;\n\nFixer le mode d'administration de la société;\n\nNommer tous administrateurs et commissaires ;\n\nFaire toutes stipulations relatives aux assemblées générales, au bilan, à la répartition des bénéfices, au fonds de réserve et au mode de liquidation ;\n\nAssister à toutes assemblées générales ordinaires et extraordinaires de la même société et y émettre tous votes, quand même ces assemblées générales auraient pour objet des modifications aux statuts;\n\nAux effets ci-dessus, passer et signer tous actes et autres documents, faire élection de domicile, substituer et faire, en général, tout ce qui sera nécessaire ou simplement utile.\n\nDont acte à délivrer en brevet, passé à Bruxelles, en l'étude, l'an mil huit cent quatre-vingt, le vingt-trois du mois de février, en présence des sieurs Alexandre Jaucot, demeurant à Saint-Josse-ten-Noode, et Charles Ligon, demeurant à Bruxelles, témoins à ce requis.\n\nLecture lui ayant été donnée du présent acte, le comparant l'a signé avec les témoins et nous, notaire.\n\n(Signé) A. Tournier, A. Jaucot, Ch. Ligon, A. Delefortrie, notaire. Certifié véritable. Bruxelles, le 24 février 1880. (Signé) Th. Fressont.\n\nEnregistré à Bruxelles, (Sud), le 26 février 1880, volume 709, folio 20 recto, case 8. Reçu 4 fr. 60 c. Le receveur, (signé) GUILLEAUME.\n\nPour expédition conforme : (Signé) A. DELEFORTRIE.\n\n(Déposé au greffe du tribunal de commerce du Bruxelles le 2 mars 1880.)\n\n[392 lig.]",
+  "stats": {
+    "pages": 4,
+    "elements": 164,
+    "per_label": {
+      "Section-header": 12,
+      "Text": 145,
+      "Page-header": 7
+    },
+    "read": 161,
+    "skipped": 3,
+    "empty": 0
+  }
+}

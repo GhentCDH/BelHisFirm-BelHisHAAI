@@ -31,7 +31,7 @@ GENERATION = {"pere": "père", "père": "père", "fils": "fils", "aine": "aîné
 TITLE = re.compile(r"^(?:m|mm|mme|mlle|me|mc|dr|mr|mrs|messieurs|monsieur|madame|mademoiselle|veuve|vve|baron|comte|"
                    r"chevalier|vicomte|jhr)\.?$", re.IGNORECASE)
 FEMALE_NAME = re.compile(r"^(?:veuve|vve|mme|madame|mlle|mademoiselle)\b", re.IGNORECASE)
-LIST_FIELDS = ("occupation", "role", "shares", "votes", "security", "share_value", "roles")
+LIST_FIELDS = ("occupation", "role", "shares", "votes", "security", "share_value", "roles", "distinctions")
 SINGLE_FIELDS = ("title", "gender", "married_name", "city", "city_qualifier", "street_address", "country")
 
 
@@ -42,12 +42,18 @@ def fold(s: str) -> str:
 
 def repair(name: str) -> str:
     """ An OCR line break inside a word (`Jean-Bap, tisse Peeters`): a comma followed by a lowercase word. """
-    return re.sub(r"(\w),\s+([a-zà-ÿ]{2,})", r"\1\2", name)
+    name = re.sub(r"(\w),\s+([a-zà-ÿ]{2,})", r"\1\2", name)
+    # an OCR space inside a surname (`Théodore Fres sont`): a short lowercase fragment that is no particle and ends the
+    # name (not an occupation after it: `Niemants avocat`)
+    return re.sub(r"\b([A-ZÀ-Ý][a-zà-ÿ]{2,})\s+(?!(?:de|du|des|van|der|den|le|la|ter|ten|von|et|fils|père|aîné|jeune|"
+                  r"veuve|dit|dite)\b)([a-zà-ÿ]{2,4})$", r"\1\2", name)
 
 
 def parse_name(name: str) -> dict:
     """ {given: [names or initials], surname: str, generation: str | None} of a person name. """
     name = repair(name)
+    # a compound with a particle (`R. Peters-De Joncker`): one surname
+    name = re.sub(r"(-(?:[Dd]e|[Vv]an|[Ll]e|[Ll]a|[Dd]u|[Dd]er|[Dd]en))\s+(?=[A-ZÀ-Ý])", r"\1", name)
     words = [w for w in re.split(r"[\s,]+", name.strip()) if w]
     while words and TITLE.match(words[0]):
         words = words[1:]
@@ -146,7 +152,19 @@ def compatible(a: dict, b: dict) -> bool:
         return False
     if a.get("city") and b.get("city") and fold(a["city"]["text"]) != fold(b["city"]["text"]):
         return False
-    return given_compatible(na["given"], nb["given"])
+    return given_compatible(na["given"], nb["given"]) or initials_cover(na, nb)
+
+
+def initials_cover(na: dict, nb: dict) -> bool:
+    """ `J.-F. Capon-Liegeois` (a signature) and `François Capon-Liegeois`: one side only initials, the other's given
+        names among them, the surname long or compound (rare enough to identify). """
+    initial = lambda g: g.endswith(".") or len(g.strip(".")) == 1
+    if len(na["surname"]) < 8 or not na["given"] or not nb["given"]:
+        return False
+    for x, y in ((na, nb), (nb, na)):
+        if all(initial(g) for g in x["given"]) and not any(initial(g) for g in y["given"]):
+            return {g.strip(".")[0] for g in y["given"]} <= {g.strip(".")[0] for g in x["given"]}
+    return False
 
 
 def firm_key(name: str) -> str:
@@ -216,6 +234,12 @@ def cluster(mentions: list[dict], skip: set[int]) -> UnionFind:
         if len(roots) == 1:
             uf.union(i, roots.pop())
             aliased.add(i)
+    for i in bare:  # `ledit M. Choisy`: the most recent compatible full name before it
+        if mentions[i].get("anaphor") and i not in aliased:
+            earlier = [j for j in named if j < i and compatible(mentions[i], mentions[j])]
+            if earlier:
+                uf.union(i, earlier[-1])
+                aliased.add(i)
     for i in bare:  # a bare surname joins exactly one compatible person, or stays on its own
         if i in aliased:
             continue
@@ -225,6 +249,13 @@ def cluster(mentions: list[dict], skip: set[int]) -> UnionFind:
         elif not roots:  # no full name with that surname: bare mentions of it are one person
             for j in bare:
                 if j < i and uf.find(j) not in {uf.find(k) for k in named} and compatible(mentions[i], mentions[j]):
+                    uf.union(i, j)
+                    break
+        else:  # several persons fit (`MM. Devillez`, `Devillez père et fils`): one unresolved reference per name
+            mentions[i]["_ambiguous"] = True
+            for j in bare:
+                if j < i and mentions[j].get("_ambiguous") and compatible(mentions[i], mentions[j]) and \
+                        mentions[j]["_name"]["surname"] == mentions[i]["_name"]["surname"]:
                     uf.union(i, j)
                     break
     firms = {}
@@ -326,13 +357,18 @@ def merge_parties(mentions: list[dict]) -> tuple[list[dict], list[int]]:
         for i in ids:
             index[i] = len(persons)
         persons.append(combine([mentions[i] for i in ids]))
-    for i in held - set(resolved):
-        possible = sorted(root_index[r] for r in candidates(mentions, i, groups, held))
-        persons[index[i]]["possible_persons"] = possible
-        mentions[i]["possible_persons"] = possible
+    ambiguous = {i for i, m in enumerate(mentions) if m.get("_ambiguous")}
+    for i in (held - set(resolved)) | ambiguous:
+        own = uf.find(i)
+        possible = sorted({root_index[r] for r in candidates(mentions, i, groups, held | ambiguous) if r != own})
+        if possible:
+            persons[index[i]]["possible_persons"] = sorted(set(persons[index[i]].get("possible_persons", [])) | set(possible))
+            mentions[i]["possible_persons"] = possible
     for m in mentions:
         m.pop("_name", None)
         m.pop("widow_prefix", None)
+        m.pop("anaphor", None)
+        m.pop("_ambiguous", None)
     return persons, index
 
 
@@ -359,7 +395,8 @@ def combine(group: list[dict]) -> dict:
         seen, merged = set(), []
         for m in group:
             for v in m.get(field) or []:
-                key = (v["start"], v["end"]) if isinstance(v, dict) and "start" in v else v
+                key = (v["start"], v["end"]) if isinstance(v, dict) and "start" in v else \
+                    (v.get("text") if isinstance(v, dict) else v)
                 if key not in seen:
                     seen.add(key)
                     merged.append(v)

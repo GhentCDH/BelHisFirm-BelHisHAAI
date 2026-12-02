@@ -1,0 +1,391 @@
+{
+  "record": {
+    "record_id": 94,
+    "record_title": "Modifications à la Société en nom collectif : Ruys et Compagnie, établie à Gand et à Louvain. — Retraite d’associé.",
+    "internal_record_number": "196.",
+    "start_header_bbox": [
+      1717,
+      437,
+      3266,
+      640
+    ],
+    "start_header_bbox_meta": {
+      "side": "RIGHT",
+      "halfline": 1699
+    },
+    "start_header_bbox_page": 100,
+    "end_header_bbox": [
+      1745,
+      2784,
+      3237,
+      2919
+    ],
+    "end_header_bbox_meta": {
+      "side": "RIGHT",
+      "halfline": 1699
+    },
+    "end_header_bbox_page": 100,
+    "folder": "094-Modifications_a_la_Societe_en_",
+    "scan_indices": [
+      100
+    ]
+  },
+  "source": {
+    "layout": {
+      "file": "layout.json",
+      "weights": {
+        "name": "best.pt",
+        "size": 40573612,
+        "mtime_ns": 1791277374104555493,
+        "correct_bbox": true,
+        "missing_bbox": true
+      }
+    },
+    "ocr": {
+      "engine": "GLM-OCR",
+      "served_model": "glm-ocr",
+      "server": "http://localhost:8100/v1",
+      "checkpoint": "/home/bas/Documents/Visual Code Repos/BelHisFirm---HisTableFinder/src/belhisfirm_histablefinder/transcribe_tables/GLM/runs/finetune-glm-ocr-100/merged",
+      "prompt": "Transcribe all text in this image exactly as printed, preserving line breaks.",
+      "padding_px": 5,
+      "max_new_tokens": 2048,
+      "not_read": [
+        "Formula",
+        "Picture",
+        "Table"
+      ]
+    },
+    "reading_order": "per page: page headers; the body per band (between elements spanning both columns): left column top to bottom, then right column; boxes on one line left to right; page footers",
+    "created": "2026-12-02T12:44:10+00:00",
+    "script": "output/scripts/ocr_json.py"
+  },
+  "pages": [
+    {
+      "page": 1,
+      "file": "page_001.jpg",
+      "scan_index": 100,
+      "width": 3533,
+      "height": 5048,
+      "layout": "single column",
+      "elements": [
+        {
+          "id": "p001_e001",
+          "reading_order": 1,
+          "label": "Section-header",
+          "bbox": [
+            1717,
+            437,
+            3266,
+            640
+          ],
+          "confidence": 0.9151,
+          "column": "single",
+          "ocr": {
+            "text": "196. — Modifications à la Société en nom collectif : Ruys et Compagnie, établie à Gand et à Louvain. — Retraite d’associé.",
+            "lines": [
+              "196. — Modifications à la Société en nom collectif : Ruys et Compagnie, établie à Gand et à Louvain. — Retraite d’associé."
+            ]
+          }
+        },
+        {
+          "id": "p001_e002",
+          "reading_order": 2,
+          "label": "Text",
+          "bbox": [
+            1872,
+            710,
+            2039,
+            765
+          ],
+          "confidence": 0.7469,
+          "column": "single",
+          "ocr": {
+            "text": "Entre :",
+            "lines": [
+              "Entre :"
+            ]
+          }
+        },
+        {
+          "id": "p001_e003",
+          "reading_order": 3,
+          "label": "Text",
+          "bbox": [
+            1754,
+            802,
+            2955,
+            909
+          ],
+          "confidence": 0.7045,
+          "column": "single",
+          "layout_fix": {
+            "corrected": true,
+            "correction": [
+              "the single missed line above it"
+            ],
+            "original_bbox": [
+              1764,
+              858,
+              2678,
+              909
+            ]
+          },
+          "ocr": {
+            "text": "M. Henri Ruys, commissionnaire et expéditeur à Gand :  \nM. J. Michout, sans profession à Louvain ;",
+            "lines": [
+              "M. Henri Ruys, commissionnaire et expéditeur à Gand :  ",
+              "M. J. Michout, sans profession à Louvain ;"
+            ]
+          }
+        },
+        {
+          "id": "p001_e004",
+          "reading_order": 4,
+          "label": "Text",
+          "bbox": [
+            1722,
+            912,
+            3268,
+            1057
+          ],
+          "confidence": 0.0,
+          "column": "single",
+          "layout_fix": {
+            "missed": true,
+            "ink": 0.00255,
+            "lines": 2
+          },
+          "ocr": {
+            "text": "M. Robert Peters, commissionnaire et négociant à Louvain, et\nM. Prosper Keulemans, commissionnaire et négociant à Louvain,",
+            "lines": [
+              "M. Robert Peters, commissionnaire et négociant à Louvain, et",
+              "M. Prosper Keulemans, commissionnaire et négociant à Louvain,"
+            ]
+          }
+        },
+        {
+          "id": "p001_e005",
+          "reading_order": 5,
+          "label": "Text",
+          "bbox": [
+            1857,
+            1059,
+            2615,
+            1120
+          ],
+          "confidence": 0.7862,
+          "column": "single",
+          "ocr": {
+            "text": "Il a été fait la convention suivante :",
+            "lines": [
+              "Il a été fait la convention suivante :"
+            ]
+          }
+        },
+        {
+          "id": "p001_e006",
+          "reading_order": 6,
+          "label": "Text",
+          "bbox": [
+            1717,
+            1142,
+            3269,
+            1379
+          ],
+          "confidence": 0.9394,
+          "column": "single",
+          "ocr": {
+            "text": "La société en nom collectif existant entre les trois premiers nommés suivant actes sous seing privé en date du 21 octobre 1873, pour l'exploitation d'un service de beurt entre Louvain-Gand et vice versa, continue, avec les modifications suivantes :",
+            "lines": [
+              "La société en nom collectif existant entre les trois premiers nommés suivant actes sous seing privé en date du 21 octobre 1873, pour l'exploitation d'un service de beurt entre Louvain-Gand et vice versa, continue, avec les modifications suivantes :"
+            ]
+          }
+        },
+        {
+          "id": "p001_e007",
+          "reading_order": 7,
+          "label": "Text",
+          "bbox": [
+            1721,
+            1382,
+            3267,
+            1500
+          ],
+          "confidence": 0.8947,
+          "column": "single",
+          "ocr": {
+            "text": "1° M. Robert Peters se retire de la société et M. Prosper Keulemans y prend sa part et sa position ;",
+            "lines": [
+              "1° M. Robert Peters se retire de la société et M. Prosper Keulemans y prend sa part et sa position ;"
+            ]
+          }
+        },
+        {
+          "id": "p001_e008",
+          "reading_order": 8,
+          "label": "Text",
+          "bbox": [
+            1721,
+            1502,
+            3268,
+            1618
+          ],
+          "confidence": 0.8745,
+          "column": "single",
+          "ocr": {
+            "text": "2° Lesiège social de Louvain est transporté de chez M. Robert Peters chez M. Prosper Keulemans ;",
+            "lines": [
+              "2° Lesiège social de Louvain est transporté de chez M. Robert Peters chez M. Prosper Keulemans ;"
+            ]
+          }
+        },
+        {
+          "id": "p001_e009",
+          "reading_order": 9,
+          "label": "Text",
+          "bbox": [
+            1726,
+            1620,
+            3272,
+            1737
+          ],
+          "confidence": 0.8783,
+          "column": "single",
+          "ocr": {
+            "text": "3° La signature sociale appartiendra à MM. Henri Ruys et Prosper Keulemans ;",
+            "lines": [
+              "3° La signature sociale appartiendra à MM. Henri Ruys et Prosper Keulemans ;"
+            ]
+          }
+        },
+        {
+          "id": "p001_e010",
+          "reading_order": 10,
+          "label": "Text",
+          "bbox": [
+            1768,
+            1742,
+            2708,
+            1801
+          ],
+          "confidence": 0.8067,
+          "column": "single",
+          "ocr": {
+            "text": "4° La firme sociale sera Ruys et Compagnie.",
+            "lines": [
+              "4° La firme sociale sera Ruys et Compagnie."
+            ]
+          }
+        },
+        {
+          "id": "p001_e011",
+          "reading_order": 11,
+          "label": "Text",
+          "bbox": [
+            1725,
+            1827,
+            3273,
+            2005
+          ],
+          "confidence": 0.9115,
+          "column": "single",
+          "ocr": {
+            "text": "Fait en sextuple expédition à Louvain le 25 janvier 1880, dont une pour chacune des parties et les deux autres pour être déposées aux greffes des tribunaux de commerce de Louvain et Gand.",
+            "lines": [
+              "Fait en sextuple expédition à Louvain le 25 janvier 1880, dont une pour chacune des parties et les deux autres pour être déposées aux greffes des tribunaux de commerce de Louvain et Gand."
+            ]
+          }
+        },
+        {
+          "id": "p001_e012",
+          "reading_order": 12,
+          "label": "Text",
+          "bbox": [
+            1756,
+            2025,
+            3269,
+            2096
+          ],
+          "confidence": 0.779,
+          "column": "single",
+          "ocr": {
+            "text": "(Signe) P. Keulemans, J. Michout, Henri Ruys, R. Peters-De Joncker.",
+            "lines": [
+              "(Signe) P. Keulemans, J. Michout, Henri Ruys, R. Peters-De Joncker."
+            ]
+          }
+        },
+        {
+          "id": "p001_e013",
+          "reading_order": 13,
+          "label": "Text",
+          "bbox": [
+            1715,
+            2227,
+            3275,
+            2410
+          ],
+          "confidence": 0.8935,
+          "column": "single",
+          "ocr": {
+            "text": "Enregistré à Louvain le 4 février 1880, volume 88, folio 66 recollo, case 9. Demi-rôle sans renvoi. Reçu 7 francs. Le receveur, (signé) F. DE BRUYN.",
+            "lines": [
+              "Enregistré à Louvain le 4 février 1880, volume 88, folio 66 recollo, case 9. Demi-rôle sans renvoi. Reçu 7 francs. Le receveur, (signé) F. DE BRUYN."
+            ]
+          }
+        },
+        {
+          "id": "p001_e014",
+          "reading_order": 14,
+          "label": "Text",
+          "bbox": [
+            1715,
+            2458,
+            3271,
+            2532
+          ],
+          "confidence": 0.8351,
+          "column": "single",
+          "ocr": {
+            "text": "(Déposé au greffe du tribunal de commerce de Louvain le 7 février 1880.)",
+            "lines": [
+              "(Déposé au greffe du tribunal de commerce de Louvain le 7 février 1880.)"
+            ]
+          }
+        },
+        {
+          "id": "p001_e015",
+          "reading_order": 15,
+          "label": "Text",
+          "bbox": [
+            3007,
+            2583,
+            3180,
+            2646
+          ],
+          "confidence": 0.8353,
+          "column": "single",
+          "ocr": {
+            "text": "[52 lig.]",
+            "lines": [
+              "[52 lig.]"
+            ]
+          }
+        }
+      ],
+      "text": "196. — Modifications à la Société en nom collectif : Ruys et Compagnie, établie à Gand et à Louvain. — Retraite d’associé.\n\nEntre :\n\nM. Henri Ruys, commissionnaire et expéditeur à Gand :  \nM. J. Michout, sans profession à Louvain ;\n\nM. Robert Peters, commissionnaire et négociant à Louvain, et\nM. Prosper Keulemans, commissionnaire et négociant à Louvain,\n\nIl a été fait la convention suivante :\n\nLa société en nom collectif existant entre les trois premiers nommés suivant actes sous seing privé en date du 21 octobre 1873, pour l'exploitation d'un service de beurt entre Louvain-Gand et vice versa, continue, avec les modifications suivantes :\n\n1° M. Robert Peters se retire de la société et M. Prosper Keulemans y prend sa part et sa position ;\n\n2° Lesiège social de Louvain est transporté de chez M. Robert Peters chez M. Prosper Keulemans ;\n\n3° La signature sociale appartiendra à MM. Henri Ruys et Prosper Keulemans ;\n\n4° La firme sociale sera Ruys et Compagnie.\n\nFait en sextuple expédition à Louvain le 25 janvier 1880, dont une pour chacune des parties et les deux autres pour être déposées aux greffes des tribunaux de commerce de Louvain et Gand.\n\n(Signe) P. Keulemans, J. Michout, Henri Ruys, R. Peters-De Joncker.\n\nEnregistré à Louvain le 4 février 1880, volume 88, folio 66 recollo, case 9. Demi-rôle sans renvoi. Reçu 7 francs. Le receveur, (signé) F. DE BRUYN.\n\n(Déposé au greffe du tribunal de commerce de Louvain le 7 février 1880.)\n\n[52 lig.]"
+    }
+  ],
+  "text": "196. — Modifications à la Société en nom collectif : Ruys et Compagnie, établie à Gand et à Louvain. — Retraite d’associé.\n\nEntre :\n\nM. Henri Ruys, commissionnaire et expéditeur à Gand :  \nM. J. Michout, sans profession à Louvain ;\n\nM. Robert Peters, commissionnaire et négociant à Louvain, et\nM. Prosper Keulemans, commissionnaire et négociant à Louvain,\n\nIl a été fait la convention suivante :\n\nLa société en nom collectif existant entre les trois premiers nommés suivant actes sous seing privé en date du 21 octobre 1873, pour l'exploitation d'un service de beurt entre Louvain-Gand et vice versa, continue, avec les modifications suivantes :\n\n1° M. Robert Peters se retire de la société et M. Prosper Keulemans y prend sa part et sa position ;\n\n2° Lesiège social de Louvain est transporté de chez M. Robert Peters chez M. Prosper Keulemans ;\n\n3° La signature sociale appartiendra à MM. Henri Ruys et Prosper Keulemans ;\n\n4° La firme sociale sera Ruys et Compagnie.\n\nFait en sextuple expédition à Louvain le 25 janvier 1880, dont une pour chacune des parties et les deux autres pour être déposées aux greffes des tribunaux de commerce de Louvain et Gand.\n\n(Signe) P. Keulemans, J. Michout, Henri Ruys, R. Peters-De Joncker.\n\nEnregistré à Louvain le 4 février 1880, volume 88, folio 66 recollo, case 9. Demi-rôle sans renvoi. Reçu 7 francs. Le receveur, (signé) F. DE BRUYN.\n\n(Déposé au greffe du tribunal de commerce de Louvain le 7 février 1880.)\n\n[52 lig.]",
+  "stats": {
+    "pages": 1,
+    "elements": 15,
+    "per_label": {
+      "Section-header": 1,
+      "Text": 14
+    },
+    "read": 15,
+    "skipped": 0,
+    "empty": 0
+  }
+}
