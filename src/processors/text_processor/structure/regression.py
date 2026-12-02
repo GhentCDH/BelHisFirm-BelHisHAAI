@@ -6,7 +6,8 @@
     uv run python -m src.processors.text_processor.structure.regression                # compare with the baseline
 
     Metrics per company deed: act type, date, form, notary, registration, deposit, company name, number of actors and
-    parties, role counts, actors without role, meetings, securities, QA flag counts. Over the gold tasks: actors, role
+    parties, role counts, actors without role, meetings, securities, object, term, seat host, contributions, QA flag
+    counts. Over the gold tasks: actors, role
     counts, occupations, positions, relatives, meetings, securities.
 """
 
@@ -51,6 +52,10 @@ def metrics() -> dict:
             "registration": (d.get("registration") or {}).get("reference"), "deposit": (d.get("deposit") or {}).get("court"),
             "meetings": len(d.get("meetings", [])) + (1 if d.get("meeting") else 0), "company": c.get("name"),
             "securities": len(c.get("securities", [])), "actors": len(actors), "roles": dict(sorted(roles.items())),
+            "object": bool(c.get("object")), "term": {k: (v.get("iso") if isinstance(v, dict) else v)
+                                                      for k, v in (c.get("term") or {}).items()},
+            "seat_at": ((c.get("seat") or {}).get("at") or {}).get("name"),
+            "contributions": sum(len(a.get("contribution", [])) for a in actors),
             "qa": qa.get(r["file"]["file_id"], {})}
     roles, totals = Counter(), Counter()
     for f in GOLD_OUT.glob("*/*.ner.json"):
@@ -60,6 +65,11 @@ def metrics() -> dict:
         totals["meetings"] += len(d.get("meetings", [])) + (1 if d.get("meeting") else 0)
         totals["securities"] += len((r.get("company") or {}).get("securities", []))
         totals["acts"] += bool((d.get("act") or {}).get("type"))
+        c = r.get("company") or {}
+        totals["object"] += bool(c.get("object"))
+        totals["term"] += bool(c.get("term"))
+        totals["seat_address"] += bool((c.get("seat") or {}).get("address"))
+        totals["contributions"] += sum(len(a.get("contribution", [])) for a in r.get("actors", []))
         roles.update((r.get("company") or {}).get("roles", []))
         for a in r.get("actors", []):
             totals["actors"] += 1

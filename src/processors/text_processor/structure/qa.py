@@ -50,7 +50,7 @@ def check(deed, record: dict, evidence: dict) -> tuple[dict, list[dict]]:
     if d.get("form") == "notarial" and not d.get("notary"):
         flag("deed field missing", "notary of a notarial deed")
     if act == "constitution":
-        for field in ("name", "legal_form", "seat"):
+        for field in ("name", "legal_form", "seat", "object", "term"):
             if not company.get(field):
                 flag("company field missing", field)
 

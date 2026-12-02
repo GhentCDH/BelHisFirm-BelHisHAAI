@@ -21,7 +21,7 @@ uv run python -m src.processors.text_processor.structure.qa data/ner/test_deeds 
 
 | File | Content |
 |---|---|
-| `<id>.ner.json` | The database record, values only: `file`, `deed` (deed number, title, publication, act and secondary acts, form, date, place, notary, registration, deposit, meetings), `company` (role, name, legal form, seat, capital, securities), `actors`, `cited_acts`, `annexes`, `warnings`. Dates `{text, iso}`, references to actors `{id, name}`, empty fields omitted. |
+| `<id>.ner.json` | The database record, values only: `file`, `deed` (deed number, title, publication, act and secondary acts, form, date, place, notary, registration, deposit, meetings), `company` (role, name, legal form, object, term, seat, capital, securities), `actors` (incl. `contribution`), `cited_acts`, `annexes`, `warnings`. Dates `{text, iso}`, references to actors `{id, name}`, empty fields omitted. |
 | `<id>.entities.json` | All evidence: every entity (GLiNER and rule) with offsets, confidence, layout element and `used_for` (actor and field, company field, deed, statutes, inventory, annex, review), the element boxes, sections, and the passages of the fields read by pattern. |
 | `<id>.actors.csv` | One row per actor (the company first) with the deed keys `file_id, deed_number, deed_date, act_type, company`. |
 
@@ -29,7 +29,7 @@ Batch files: `qa.csv`, `qa_flags.md` (qa.py), `labelstudio_tasks.json`.
 
 ### Roles
 
-party, founder, contributor, liquidator, administrator, auditor, director, former administrator / auditor,
+party, founder, contributor, seat host / former seat host, liquidator, administrator, auditor, director, former administrator / auditor,
 partner, retiring / incoming partner, subscriber, representative, grantor / mandatary, notary, witness, official,
 signatory, relative, mentioned. The company row: founded / dissolved company (+ its roles when it acts in its own
 deed). See the docstring of `export.py`.
@@ -43,6 +43,7 @@ deed). See the docstring of `export.py`.
 | `linker.py` | sections (deed / annexes), parties and their attributes, roles, representation, relations |
 | `merge.py` | one actor per person / firm (names, widows, generations, ambiguity) |
 | `acts.py` | what the deed does: act, date, registration, deposit, meetings, securities, cited acts, annexes |
+| `statutes.py` | the company's statute clauses by formula: object, term (duration, start, end), seat (address, at whose home, transfers), contributions (cash, in kind) |
 | `export.py` | the three files per deed |
 | `qa.py` | batch quality check (missing fields, implausible actors) |
 | `regression.py` | re-links the test deeds and the gold tasks and compares metrics with a baseline |

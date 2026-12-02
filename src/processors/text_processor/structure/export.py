@@ -1,13 +1,16 @@
-""" Deed records out: per deed a folder `<out>/<file_id>/` with `<file_id>.ner.json`, `<file_id>.entities.json` and `<file_id>.actors.csv`, and Label Studio
-    tasks with the entities and the linker's links pre-filled as relations (the hand-checked evaluation set).
+""" Deed records out: per deed a folder `<out>/<file_id>/` with `<file_id>.ner.json`, `<file_id>.entities.json` and
+    `<file_id>.actors.csv`, and Label Studio tasks with the entities and the linker's links pre-filled as relations (the hand-checked evaluation set).
 
     JSON (empty fields left out), top-down:
       file        file_id (the OCR record), ocr_file, entities_file (the complete NER output), pages, scans
       deed        deed_number (Moniteur), title, publication, act {type, secondary}, form, date, place, notary,
                   registration and deposit of the deed itself
-      company     the company the deed is about (role: founded / dissolved company), as extracted
+      company     the company the deed is about (role: founded / dissolved company), as extracted; from the statute
+                  clauses (statutes.py): object (the whole clause), term {duration, start, end} (start / end {text,
+                  iso}; `relative: deed date` for `aujourd'hui`; an end not written is start + duration, `computed`),
+                  seat {city, qualifier, address, at (the person at whose home it is), transfers [{seat, from, to}]}
       actors      persons and firms: id, type, name, variants, roles, honorific, the merged attributes as plain text
-                  (incl. distinctions), positions_in [{position, organisation}], relatives [{relation, of}], relations
+                  (incl. distinctions), contribution [{kind: cash, amount} | {kind: in kind, description}], positions_in [{position, organisation}], relatives [{relation, of}], relations
                   as {id, name}; `occurrences`: each occurrence of the name with its section, roles and the
                   attributes found at that spot (the evidence)
       cited_acts  earlier acts the deed refers to (act, date, notary, registration)
@@ -22,7 +25,8 @@
     CSV: one row per actor of the deed, the deed columns first and the same on every row (so the CSVs of many deeds
     stack). The company the deed is about is an actor too (role `founded company`, `dissolved company` or `company`).
     roles: party (listed comparant of the deed, or the principal a comparant acts for), founder (party of a deed that
-    founds the company), contributor (apport), liquidator, administrator / auditor (commissaire) / director (appointed
+    founds the company), contributor (apport in kind), seat host / former seat host (the seat is at their home),
+    liquidator, administrator / auditor (commissaire) / director (appointed
     in the deed, or signing as such), former administrator / former auditor (replaced: `en remplacement de`),
     partner (of the firm), retiring / incoming partner, subscriber, representative, grantor / mandatary (of an annexed
     procuration), notary, witness, official (registration, legalisation), signatory (signs the deed or an extract),
@@ -37,12 +41,14 @@ import uuid
 from pathlib import Path
 
 from src.processors.text_processor.structure import acts
+from src.processors.text_processor.structure import statutes as clauses_of
 
 DEED_COLUMNS = ["file_id", "deed_number", "deed_date", "act_type", "company"]
 ACTOR_COLUMNS = ["actor_id", "actor_type", "name", "name_variants", "roles", "honorific", "gender", "occupation",
                  "position", "positions_in", "distinctions", "relatives", "city", "city_qualifier", "street_address",
-                 "country", "shares", "shares_total", "votes", "holdings", "represented_by", "represents", "member_of",
-                 "married_name", "widow_of", "possible_persons", "sections"]
+                 "country", "contribution", "shares", "shares_total", "votes", "holdings", "represented_by", "represents",
+                 "member_of", "married_name", "widow_of", "possible_persons", "sections",
+                 "object", "term_duration", "term_start", "term_end", "seat_at"]  # the last five: company row only
 COMPANY_ROLE = {"constitution": "founded company", "dissolution": "dissolved company"}
 RELATION_OF = {"occupation": "has_occupation", "role": "serves_as", "title": "holds_honorific_title",
                "city": "resides_in", "street_address": "resides_at", "shares": "holds_shares", "votes": "holds_votes"}
@@ -143,6 +149,18 @@ def raw_json(deed, linked: dict, entities_file: str | None = None) -> dict:
     consumed, statutes_span = record.pop("consumed"), record.pop("statutes_span")
     record.pop("passages", None)
     inventory_span = record.pop("inventory_span")
+    deed_spans = [(x["start"], x["end"]) for x in linked.get("sections", []) if x["label"] == "deed"]
+    clauses = clauses_of.read(deed.text, deed_spans[0] if deed_spans else (0, len(deed.text)), statutes_span,
+                            (record.get("date") or {}).get("iso"), linked["persons"])
+    consumed = sorted(consumed + clauses["spans"])
+    seat = clauses["seat"]
+    if (seat.get("at") or {}).get("id") is not None:
+        add_role(seat["at"]["id"], "seat host")
+    for t in seat.get("transfers", []):
+        if (t.get("to") or {}).get("id") is not None:
+            add_role(t["to"]["id"], "seat host")
+        if (t.get("from") or {}).get("id") is not None:
+            add_role(t["from"]["id"], "former seat host")
     inside = lambda e, span: span[0] <= e["start"] < span[1]
     statutes, inventory, review = {}, {}, []
     for e in linked["unlinked"]:
@@ -177,7 +195,7 @@ def raw_json(deed, linked: dict, entities_file: str | None = None) -> dict:
     return {"file_id": deed.id, "deed": record, "company": company, "actors": actors,
             "statutes": {label: sorted(items.values(), key=lambda x: -x["count"]) for label, items in statutes.items()},
             "inventory": {label: sorted(items.values(), key=lambda x: -x["count"]) for label, items in inventory.items()},
-            "review": review, "consumed": consumed}
+            "review": review, "consumed": consumed, "clauses": clauses}
 
 
 def prune(v):
@@ -193,6 +211,27 @@ def prune(v):
 ACTOR_TEXT = ("title", "gender", "occupation", "role", "distinctions", "city", "city_qualifier", "street_address", "country", "shares",
               "votes", "security", "share_value", "married_name")
 RELATIONS = ("represented_by", "represents", "member_of", "widow_of", "possible_persons")
+
+
+def company_clauses(raw: dict, company: dict, ev, ref, text: str) -> dict:
+    """ object, term and seat of the company: the statute clauses (statutes.py) first, the NER / title values as the
+        fallback. Seat = {city, qualifier, address, at, transfers}; references to actors {id, name}. """
+    clauses = raw["clauses"]
+    out = {"object": clauses["object"] or company.get("object")}
+    t = dict(clauses["term"])
+    d = company.get("duration")  # GLiNER time_period after `durée`: only the company's own duration
+    if not t.get("duration") and d and re.search(r"(?i)société", text[max(0, d["start"] - 80):d["start"]]) \
+            and not clauses_of.NOT_COMPANY.search(text[max(0, d["start"] - 80):d["start"]]):
+        t["duration"] = ev(d)
+    out["term"] = t
+    s = clauses["seat"]
+    person = lambda x: (ref(x["id"]) if "id" in x else x) if x else None
+    out["seat"] = {"city": s.get("city") or ev(company.get("seat")),
+                   "qualifier": s.get("qualifier") if s.get("city") else ev(company.get("seat_qualifier")),
+                   "address": s.get("address"), "at": person(s.get("at")),
+                   "transfers": [{"seat": x.get("seat"), "from": person(x.get("from")), "to": person(x.get("to"))}
+                                 for x in s.get("transfers", [])]}
+    return out
 
 
 def layout(deed, linked: dict, entities_file: str | None = None) -> dict:
@@ -286,7 +325,8 @@ def layout(deed, linked: dict, entities_file: str | None = None) -> dict:
     own_roles = [r for a in raw["actors"] if a["id"] in itself for r in a.get("roles", []) if r != "mentioned"]
     company_part = {"role": COMPANY_ROLE.get(d.get("act_type"), "company"),
                     "roles": list(dict.fromkeys(own_roles)),  # the company acting in its own deed (party, …)
-                    **{k: ev(v) for k, v in company.items()},
+                    **{k: ev(v) for k, v in company.items() if k not in ("seat", "seat_qualifier", "duration")},
+                    **company_clauses(raw, company, ev, ref, deed.text),
                     "securities": [{**x, "allocation": [{**al, "to": [ref(i) for i in al["to"]] if isinstance(al["to"], list)
                                                           else al["to"]} for al in x.get("allocation", [])]}
                                    for x in d.get("securities", [])]}
@@ -307,6 +347,7 @@ def layout(deed, linked: dict, entities_file: str | None = None) -> dict:
             actor[{"role": "position", "title": "honorific"}.get(k, k)] = summary(a.get(k))
         actor["shares_total"] = int(shares_total(a.get("shares", []))) if shares_total(a.get("shares", [])) else None
         actor["conflicts"] = a.get("conflicts")
+        actor["contribution"] = raw["clauses"]["contributions"].get(a["id"])
         for k in RELATIONS:
             actor[k] = [ref(i) for i in a.get(k, [])]
         actor["relatives"] = [{"relation": r["relation"], "of": ref(r["of"])} for r in a.get("relatives", [])]
@@ -324,7 +365,9 @@ def layout(deed, linked: dict, entities_file: str | None = None) -> dict:
     out = {"file": {"file_id": raw["file_id"], "ocr_file": d.get("source"), "entities_file": d.get("entities_file"),
                     "pages": d.get("pages"), "scans": d.get("scans")},
            "deed": deed_part, "company": company_part, "actors": actors, "cited_acts": cited, "annexes": annexes,
-           "statutes": raw["statutes"], "inventory": raw["inventory"], "review": ev(raw["review"])}
+           "statutes": raw["statutes"], "inventory": raw["inventory"], "review": ev(raw["review"]),
+           "passages": {f"company.{k}": [ev({"text": deed.text[x:y], "start": x, "end": y}) for x, y in v]
+                        for k, v in raw["clauses"]["passages"].items()}}
     out["elements"] = dict(sorted(elements.items()))
     out["processing"] = {"sections": d.get("sections"), "warnings": d.get("warnings"), "consumed": raw["consumed"]}
     return prune(out)
@@ -383,7 +426,7 @@ def to_evidence(full: dict, deed, entities: list[dict]) -> dict:
 
     def mark(v, purpose, labels=None):  # an entity can serve several actors (`A et B, négociants, …`)
         for x in v if isinstance(v, list) else [v]:
-            if isinstance(x, dict) and "start" in x:
+            if isinstance(x, dict) and isinstance(x.get("start"), int):
                 spot = used.setdefault((x["start"], x.get("end")), [])
                 if (purpose, labels) not in spot:
                     spot.append((purpose, labels))
@@ -394,7 +437,11 @@ def to_evidence(full: dict, deed, entities: list[dict]) -> dict:
                 if field not in ("section", "roles", "resolved_by", "possible_persons"):
                     mark(v, {"actor": a["id"], "field": field}, frozenset(field_labels.get(field, ())) or None)
     for field, v in (full.get("company") or {}).items():
-        mark(v, {"company": field})
+        if isinstance(v, dict) and not isinstance(v.get("start"), int):  # seat {city, …}, term {start, …}
+            for k, x in v.items():
+                mark(x, {"company": f"{field}.{k}"})
+        else:
+            mark(v, {"company": field})
     for k, x in enumerate(full.get("annexes", [])):
         for o in x.get("other", []):
             mark(o, f"annex {k}", frozenset([o["label"]]) if o.get("label") else None)
@@ -435,6 +482,8 @@ def to_evidence(full: dict, deed, entities: list[dict]) -> dict:
             for v in o.get("distinctions", []):
                 passages.setdefault(f"actors[{a['id']}].distinctions", []).append(
                     {k: v[k] for k in ("text", "start", "end", "element") if k in v})
+    for path, items in (full.get("passages") or {}).items():  # statute clauses (object, term, seat, contributions)
+        passages[path] = [{k: x[k] for k in ("text", "start", "end", "element") if k in x} for x in items]
     elements = dict(full.get("elements") or {})
     out = []
     for e in entities:
@@ -476,7 +525,13 @@ def actor_rows(d: dict) -> list[dict]:
     rows = [{"actor_id": "company", "actor_type": "company",
              "name": company.get("name") or "(company not named in the text)",
              "roles": " | ".join([company.get("role", "")] + company.get("roles", [])),
-             "city": company.get("seat", ""), "city_qualifier": company.get("seat_qualifier", ""), "sections": "deed"}]
+             "city": (company.get("seat") or {}).get("city", ""),
+             "city_qualifier": (company.get("seat") or {}).get("qualifier", ""),
+             "street_address": (company.get("seat") or {}).get("address", ""), "sections": "deed",
+             "object": company.get("object", ""), "term_duration": (company.get("term") or {}).get("duration", ""),
+             "term_start": ((company.get("term") or {}).get("start") or {}).get("iso", ""),
+             "term_end": ((company.get("term") or {}).get("end") or {}).get("iso", ""),
+             "seat_at": ((company.get("seat") or {}).get("at") or {}).get("name", "")}]
     names = lambda refs: " | ".join(r.get("name", "") for r in refs or [])
     for a in d.get("actors", []):
         joined = lambda k: " | ".join(a[k]) if isinstance(a.get(k), list) else str(a.get(k, ""))
@@ -488,6 +543,7 @@ def actor_rows(d: dict) -> list[dict]:
                                                 for x in a.get("positions_in", [])),
                      "relatives": " | ".join(f"{r['relation']} of {r['of']['name']}" for r in a.get("relatives", [])),
                      "holdings": " | ".join(f"{x['security']} of {x['company']['name']}" for x in a.get("holdings", [])),
+                     "contribution": " | ".join(x.get("amount") or x.get("description", "") for x in a.get("contribution", [])),
                      **{f: names(a.get(f)) for f in ("represented_by", "represents", "member_of", "widow_of",
                                                        "possible_persons")}})
     return rows

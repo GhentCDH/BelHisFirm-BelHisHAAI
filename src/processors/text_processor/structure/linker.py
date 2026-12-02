@@ -814,7 +814,7 @@ def appointments(text: str, entities: list[dict], parties: list[dict]) -> dict[i
 
 def contributors(text: str, parties: list[dict], records: list[dict], deed: list[dict]) -> set[int]:
     """ `Les comparants sub n° 1 font apport de …`: the party listed under 1° (A. Cabany et Cie); otherwise the
-        parties named in the sentence before `font apport`. """
+        parties named in the sentence before `font apport`, or every party for `Les comparants font apport`. """
     out = set()
     for m in re.finditer(r"(?i)font\s+apport|fait\s+apport|apportent\s+à\s+la\s+société", text):
         if not any(sec["start"] <= m.start() < sec["end"] for sec in deed):
@@ -827,7 +827,10 @@ def contributors(text: str, parties: list[dict], records: list[dict], deed: list
                 out |= {i for i, p in enumerate(parties[:]) if 0 <= p["start"] - item.end() <= 60
                         and "party" in records[i]["roles"]}
                 continue
-        out |= {i for i, p in enumerate(parties) if start <= p["start"] < m.start() and "party" in records[i]["roles"]}
+        named = {i for i, p in enumerate(parties) if start <= p["start"] < m.start() and "party" in records[i]["roles"]}
+        if not named and re.search(r"(?i)\bles\s+(?:comparants|fondateurs|associés)\s*$", text[start:m.start()]):
+            named = {i for i, r in enumerate(records) if "party" in r["roles"]}  # `Les comparants font apport :`
+        out |= named
     return out
 
 
