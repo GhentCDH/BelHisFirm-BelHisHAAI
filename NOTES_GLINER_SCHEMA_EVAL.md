@@ -24,8 +24,9 @@ output/logs/ (all logs, cv_blocks.log), output/archive/ (finished experiment out
 | person | 0.875 | v2_gold 0.912 | done |
 | location | 0.949 | v2_both 0.961 | done |
 | organisation | 0.785 | v25_gold 0.837 (v2_both 0.836) | done |
-| legal | 0.621 | v2_gold 0.682 (folds 0–1) | fold 2 to run |
-| date, securities | — | — | to run (3 folds each) |
+| legal | 0.627 | v2_gold 0.690 (v2_silver 0.690) | done |
+| date | 0.695 (fold 0) | v2_both 0.913 (fold 0) | folds 1–2 to run |
+| securities | — | — | to run (3 folds) |
 
 GPU only in windows the user approves; one block per fold:
 `setsid nohup src/utils/gliner_utils/run_cv_block.sh <domain> <fold> >/dev/null 2>&1 &`.
@@ -33,7 +34,7 @@ GPU only in windows the user approves; one block per fold:
 **Structuring pipeline**: `src/processors/text_processor/structure/README.md` (run a batch, output files, roles,
 QA, regression). Rules general only (production: 1M+ deeds); every rule change goes through `regression.py`.
 
-**Open items**: legal fold 2, date and securities CV; swap the CV winners into `structure/domains.json`; LoRA for
+**Open items**: date folds 1–2 and securities CV; swap the CV winners into `structure/domains.json`; LoRA for
 the domains where an adapter beats zero-shot clearly; review spans of the gold (project-45).
 
 ---
