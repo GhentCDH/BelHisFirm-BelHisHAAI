@@ -12,7 +12,10 @@
     model/gliner/data, copied from the ghentcdh-glinerv2-tutorial). A domain adapter learns the entity types of its domain
     from the samples that have at least one of them. A part of the samples (--val-split, 10%) is held out as validation
     set: the eval loss is computed every epoch, the best epoch is saved to <out>/[<domain>/]best and training stops early
-    when it stops improving, the last epoch is saved to final. Score the adapters on the untouched test.json with gliner_eval.
+    when it stops improving, the last epoch is saved to final. With --select f1 the best epoch is the one with the best
+    validation F1 instead (entities extracted from the validation texts after every epoch, F1 at the best threshold):
+    on a small validation set the loss is noisy and does not follow extraction quality (it can fall while the model
+    stops finding entities). --min-epochs keeps early stopping from ending a run before that many epochs. Score the adapters on the untouched test.json with gliner_eval.
 """
 
 import argparse
@@ -110,10 +113,57 @@ def to_example(sample: dict, specs: dict[str, dict] | None):
     return InputExample(text=sample["text"], entities=entities, entity_descriptions=descriptions or None)
 
 
+def norm(text: str) -> str:
+    return " ".join(text.split()).lower()
+
+
+def make_f1_metric(val_samples: list[dict], specs: dict[str, dict] | None, labels: list[str],
+                   thresholds=(0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9)):
+    """ compute_metrics for the gliner2 trainer: micro F1 of the entities extracted from the validation samples, as
+        (type, mention) per sample against the gold mentions, at the best of the thresholds (as the threshold is later
+        tuned). Returns {"eval_f1", "eval_f1_threshold"}. """
+    names = {label: (specs[label]["name"] if specs else label) for label in labels}
+    back = {name: label for label, name in names.items()}
+    entities = {names[label]: {"description": specs[label]["description"] if specs else None, "threshold": 0.1}
+                for label in labels}
+    entities = {name: {k: v for k, v in conf.items() if v is not None} for name, conf in entities.items()}
+    texts = [s["text"] for s in val_samples]
+    gold = [{(label, norm(v)) for label, values in s["entities"].items() if label in names for v in values}
+            for s in val_samples]
+
+    def compute(model, _eval_dataset) -> dict:
+        import torch
+
+        was_training = model.training
+        model.eval()
+        try:
+            with torch.no_grad():
+                base = model.get_base_model() if hasattr(model, "get_base_model") else model
+                schema = base.create_schema().entities(entities)
+                found = model.batch_extract_long(texts, schema, batch_size=4, threshold=0.1, include_confidence=True,
+                                                 include_spans=True)
+        finally:
+            if was_training:
+                model.train()
+        predicted = [[(back[name], norm(e["text"]), float(e["confidence"])) for name, items in
+                      r.get("entities", {}).items() if name in back for e in items] for r in found]
+        best = (0.0, thresholds[0])
+        for t in thresholds:
+            tp = fp = fn = 0
+            for g, p in zip(gold, predicted):
+                pred = {(label, text) for label, text, c in p if c >= t}
+                tp, fp, fn = tp + len(pred & g), fp + len(pred - g), fn + len(g - pred)
+            f1 = 2 * tp / (2 * tp + fp + fn) if tp else 0.0
+            best = max(best, (f1, t))
+        return {"eval_f1": best[0], "eval_f1_threshold": best[1]}
+
+    return compute
+
+
 def train_adapter(model_name: str, data_file: Path, out_dir: Path, epochs: int, seed: int,
                   batch_size: int, effective_batch: int, val_split: float = 0.1, patience: int = 3,
                   labels: list[str] | None = None, specs: dict[str, dict] | None = None,
-                  val_file: Path | None = None) -> Path:
+                  val_file: Path | None = None, select: str = "loss", min_epochs: int = 1) -> Path:
     """ Trains the LoRA adapter on a fresh copy of the base model. With a validation split the best epoch (lowest eval
         loss) is saved to out_dir/best and returned, else the last epoch, out_dir/final.
 
@@ -130,10 +180,10 @@ def train_adapter(model_name: str, data_file: Path, out_dir: Path, epochs: int, 
     keep_empty = val_file is not None
     examples = [to_example(item, specs)
                 for item in restrict(load_samples(data_file, model.processor), labels, keep_empty)]
-    val_examples = []
+    val_examples, val_samples = [], []
     if val_file is not None:
-        val_examples = [to_example(item, specs)
-                        for item in restrict(load_samples(val_file, model.processor), labels, keep_empty)]
+        val_samples = restrict(load_samples(val_file, model.processor), labels, keep_empty)
+        val_examples = [to_example(item, specs) for item in val_samples]
     elif val_split > 0:
         random.Random(seed).shuffle(examples)
         n_val = max(1, round(len(examples) * val_split))
@@ -143,7 +193,8 @@ def train_adapter(model_name: str, data_file: Path, out_dir: Path, epochs: int, 
         batch_size=batch_size, gradient_accumulation_steps=effective_batch // batch_size, encoder_lr=1e-5, task_lr=5e-4,
         use_lora=True, lora_r=8, lora_alpha=16.0, lora_dropout=0.0, lora_target_modules=["encoder"],
         save_adapter_only=True, logging_steps=50,
-        **(dict(eval_strategy="epoch", save_best=True, metric_for_best="eval_loss", greater_is_better=False,
+        **(dict(eval_strategy="epoch", save_best=True, metric_for_best="eval_f1" if select == "f1" else "eval_loss",
+                greater_is_better=select == "f1",
                 early_stopping=True, early_stopping_patience=patience) if val_examples else dict(eval_strategy="no")),
     )
     # GLiNER2.5 (boundary) trains in bf16, GLiNER2 (span) in fp16
@@ -152,6 +203,12 @@ def train_adapter(model_name: str, data_file: Path, out_dir: Path, epochs: int, 
     logger.info("Training the adapter on %d examples, %d for validation (%s, %s)", len(examples), len(val_examples),
                 model_name, architecture)
     class Trainer(GLiNER2Trainer):
+        def _check_early_stopping(self, metrics, prev_best=None) -> bool:
+            """ No early stop before --min-epochs (a noisy first epoch must not end the run). """
+            if metrics.get("epoch", 0) + 1 < min_epochs:
+                return False
+            return super()._check_early_stopping(metrics, prev_best)
+
         def _log_metrics(self, metrics, prefix: str = "") -> None:
             """ The trainer only puts the train loss on its progress bar and never prints the eval metrics. """
             super()._log_metrics(metrics, prefix)
@@ -160,7 +217,10 @@ def train_adapter(model_name: str, data_file: Path, out_dir: Path, epochs: int, 
                     f"{key.removeprefix('eval_')}={value:.4f}" for key, value in metrics.items()
                     if key not in ("step", "epoch") and isinstance(value, float)))
 
-    trainer = Trainer(model=model, config=TrainingConfig(**settings))
+    metric = None
+    if select == "f1" and val_samples:
+        metric = make_f1_metric(val_samples, specs, labels or sorted({k for s in val_samples for k in s["entities"]}))
+    trainer = Trainer(model=model, config=TrainingConfig(**settings), compute_metrics=metric)
     results = trainer.train(train_data=examples, eval_data=val_examples or None)
     logger.info("Adapter done in %.0f s", results["total_time_seconds"])
 
@@ -187,6 +247,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--val-split", type=float, default=0.1,
                         help="Fraction of train.json held out for validation, early stopping and the best epoch (0 = none)")
     parser.add_argument("--patience", type=int, default=3, help="Epochs without a better eval loss before stopping")
+    parser.add_argument("--select", choices=["loss", "f1"], default="loss",
+                        help="Best epoch by the validation loss (default) or by the validation F1 (extraction)")
+    parser.add_argument("--min-epochs", type=int, default=1, help="No early stopping before this many epochs")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--batch-size", type=int, default=1, choices=[1, 2, 4, 8, 16],
                         help="Per step, the records are long so 4 does not fit in 24 GB, gradients are accumulated up to "
@@ -233,11 +296,13 @@ def main(argv: list[str] | None = None) -> int:
             "model": args.model, "desc": args.desc or "none", "names": args.names if specs else "snake",
             "desc_files": [str(p) for p in args.desc_file], "labels": labels, "data_dir": str(args.data_dir),
             "val_file": str(args.val_file) if args.val_file else None, "epochs": args.epochs, "seed": args.seed,
-            "batch_size": args.batch_size, "effective_batch": args.effective_batch,
+            "batch_size": args.batch_size, "effective_batch": args.effective_batch, "select": args.select,
+            "min_epochs": args.min_epochs, "patience": args.patience,
             "manifest": json.loads(manifest.read_text(encoding="utf-8")) if manifest.exists() else None,
         }, ensure_ascii=False, indent=1), encoding="utf-8")
         final = train_adapter(args.model, args.data_dir / "train.json", out, args.epochs, args.seed, args.batch_size,
-                              args.effective_batch, args.val_split, args.patience, labels, specs, args.val_file)
+                              args.effective_batch, args.val_split, args.patience, labels, specs, args.val_file,
+                              args.select, args.min_epochs)
         logger.info("Saved %s", final)
     return 0
 

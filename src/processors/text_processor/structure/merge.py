@@ -40,8 +40,14 @@ def fold(s: str) -> str:
     return "".join(c for c in s if not unicodedata.combining(c)).lower()
 
 
+def repair(name: str) -> str:
+    """ An OCR line break inside a word (`Jean-Bap, tisse Peeters`): a comma followed by a lowercase word. """
+    return re.sub(r"(\w),\s+([a-zà-ÿ]{2,})", r"\1\2", name)
+
+
 def parse_name(name: str) -> dict:
     """ {given: [names or initials], surname: str, generation: str | None} of a person name. """
+    name = repair(name)
     words = [w for w in re.split(r"[\s,]+", name.strip()) if w]
     while words and TITLE.match(words[0]):
         words = words[1:]
@@ -107,10 +113,32 @@ def compound(a: dict, b: dict) -> bool:
         (sb.startswith(sa) and "-" in raw(b)) or (sa.startswith(sb) and "-" in raw(a)))
 
 
+def full(given: list[str]) -> list[str]:
+    """ The given names written out (not initials such as `J.`, `Ch.`, `Max.`). """
+    return [g for g in given if not g.endswith(".") and len(g) > 2]
+
+
+def is_notary(m: dict) -> bool:
+    return any(re.search(r"(?i)notai|notaris", v["text"]) for v in m.get("occupation") or []) or \
+        "notary" in (m.get("roles") or [])
+
+
+def initials_subset(a: list[str], b: list[str]) -> bool:
+    """ `D.` and `F.-D.`: the initials of one are among those of the other (a notary signs with one of his names). """
+    ia, ib = {g[0] for g in a if g}, {g[0] for g in b if g}
+    return bool(ia and ib) and (ia <= ib or ib <= ia)
+
+
 def compatible(a: dict, b: dict) -> bool:
     """ Whether two person records (with parsed `_name`) can be the same person. """
     na, nb = a["_name"], b["_name"]
-    if not same_surname(na["surname"], nb["surname"]) and not compound(a, b):
+    if is_notary(a) and is_notary(b) and same_surname(na["surname"], nb["surname"]) and \
+            (not na["given"] or not nb["given"] or initials_subset(na["given"], nb["given"])):
+        return True  # the notary of the deed under his signature variants (`D. De Keersmaecker`, `F.-D. …`)
+    fa, fb = full(na["given"]), full(nb["given"])
+    near = bool(fa) and fa[:1] == fb[:1] and min(len(na["surname"]), len(nb["surname"])) >= 6 and \
+        edit_distance(na["surname"], nb["surname"]) <= 2  # `François Decamp` ~ `François Descamps` (OCR, spelling)
+    if not same_surname(na["surname"], nb["surname"]) and not compound(a, b) and not near:
         return False
     if a.get("gender") and b.get("gender") and a["gender"] != b["gender"]:
         return False
@@ -313,7 +341,10 @@ def members(root, parent, find):
 
 
 def combine(group: list[dict]) -> dict:
-    best = max(group, key=lambda m: (len(m["_name"]["given"]) if m["_name"] else 0, len(m["name"]["text"])))
+    # the display name: most given names written out (`Alphonse Volant`, not `A.-D. Volant`; `Max Leroy`, not `Max.`)
+    best = max(group, key=lambda m: (len(full(m["_name"]["given"])) if m["_name"] else 0,
+                                     len(m["_name"]["given"]) if m["_name"] else 0,
+                                     not re.search(r"\.\s", m["name"]["text"]), len(m["name"]["text"])))
     person = {"type": group[0]["type"], "name": best["name"],
               "name_variants": sorted({m["name"]["text"] for m in group}), "conflicts": {}}
     for field in SINGLE_FIELDS:

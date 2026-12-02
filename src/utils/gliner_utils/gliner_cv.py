@@ -39,18 +39,21 @@ DOMAINS = {
                  "names": {"v2": "spaced", "v25": "spaced"}, "batch": 8, "fractions": []},
     "organisation": {"types": ["organization_name", "corporate_body", "legal_structure", "office_type"],
                      "desc": "org_conv", "names": {"v2": "snake", "v25": "french"}, "batch": 8,
-                     "fractions": [0.25, 0.5, 0.75]},
+                     "fractions": [0.25, 0.5]},
     "legal": {"types": ["legal_act", "deed_number", "archive_reference"], "desc": "legal_conv",
-              "names": {"v2": "spaced", "v25": "french"}, "batch": 8, "fractions": [0.25, 0.5, 0.75]},
+              "names": {"v2": "spaced", "v25": "french"}, "batch": 8, "fractions": [0.25, 0.5]},
     "date": {"types": ["date", "time_period"], "desc": "date_conv", "names": {"v2": "snake", "v25": "french"},
-             "batch": 8, "fractions": [0.25, 0.5, 0.75]},
-    # securities is learned as 4 tags (finer types derived by rule); they are in IEschema.json only after the
-    # swap-in of IEschema.next.json (see the notes)
+             "batch": 8, "fractions": [0.25, 0.5]},
+    # securities is learned as 4 tags (finer types derived by rule, see conventions.derive_securities)
     "securities": {"types": ["quantity", "security", "amount", "capital_category"], "desc": "securities_conv",
-                   "names": {"v2": "snake", "v25": "french"}, "batch": 8, "fractions": [0.25, 0.5, 0.75]},
+                   "names": {"v2": "snake", "v25": "french"}, "batch": 8, "fractions": [0.25, 0.5]},
 }
 BASES = {"v2": "fastino/gliner2-multi-v1", "v25": "fastino/gliner2.5-multi-v1"}
 UNLABELLED = "experiments/20261130_145300"
+# model selection (from 2026-12-02, after the organisation CV): 20% of the training tasks for validation (12 instead
+# of 6 texts), the best epoch by validation F1 instead of loss (noisy on few mentions, and not following extraction
+# quality), and no early stop before epoch 3. The person and location CVs ran with loss, 10% and no minimum.
+SELECTION = {"val_fraction": "0.2", "select": "f1", "min_epochs": "3"}
 
 
 def sh(cmd: list[str], dry: bool) -> None:
@@ -65,7 +68,8 @@ def fold_steps(domain: str, i: int, k: int, fractions: list[float], dry: bool) -
     data, out = Path(f"datasets/gliner/cv_{domain}/fold{i}"), Path(f"output/cv_{domain}/fold{i}")
     adapters = Path(f"model/gliner/adapters/cv_{domain}/fold{i}")
     sources = ["--source", f"{E45}.clean.json", f"{E45}.json", "person", "--source", f"{E120}.clean.json",
-               f"{E120}.json", "all", "--types", *types, "--folds", str(k), "--fold", str(i)]
+               f"{E120}.json", "all", "--types", *types, "--folds", str(k), "--fold", str(i),
+               "--val-fraction", SELECTION["val_fraction"]]
 
     def trainset(name: str, *extra: str) -> Path:
         if not (data / name / "train.json").exists():
@@ -86,7 +90,7 @@ def fold_steps(domain: str, i: int, k: int, fractions: list[float], dry: bool) -
             sh(["src.utils.gliner_utils.gliner_train", "--model", BASES[model], "--types", *types, "--single",
                 "--data-dir", str(folder), "--val-file", str(folder / "val.json"), "--batch-size", str(conf["batch"]),
                 "--desc", desc, "--desc-file", f"{VARIANTS}/{desc}.json", "--names", conf["names"][model],
-                "--out", str(target)], dry)
+                "--select", SELECTION["select"], "--min-epochs", SELECTION["min_epochs"], "--out", str(target)], dry)
         return target
 
     gold = trainset("gold")

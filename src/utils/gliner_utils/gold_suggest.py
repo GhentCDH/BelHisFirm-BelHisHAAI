@@ -1,7 +1,7 @@
 """ Model suggestions for missing gold annotations, for a human to accept or reject in Label Studio.
 
     uv run python -m src.utils.gliner_utils.gold_suggest --domain person \\
-        --export experiments/project-45-…clean.next.json --split-export experiments/project-45-….json
+        --export experiments/project-45-…clean.json --split-export experiments/project-45-….json
 
     Uses the cross-validation of gliner_cv: every dev text was predicted by the adapter of the fold that held it out
     (`f<i>_<config>` in output/cv_<domain>/cache), so no suggestion comes from a model trained on that text. A

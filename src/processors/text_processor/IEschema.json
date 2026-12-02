@@ -44,23 +44,8 @@
     "corporate_position": {
       "description": "Official title or role within an organization (e.g., 'président', 'administrateur', 'directeur', 'scrutateur', 'commissaire')"
     },
-    "number_of_shares": {
-      "description": "A numerical quantity indicating the amount of shares or ownership units held or issued. The number may appear in digits or words and typically accompanies terms such as 'actions' or 'parts sociales' (e.g., '2 000 actions', '500 parts sociales', 'mille actions')"
-    },
-    "number_of_votes": {
-      "description": "A numerical quantity indicating the amount of votes or voting rights held or issued. The number may appear in digits or words and typically accompanies terms such as 'voix' or 'droits de vote' (e.g., '20 voix', '500 droits de vote', 'honderd en acht stemmen')"
-    },
-    "share_class": {
-      "description": "Type, form, or class of shares (e.g., 'actions au porteur', 'actions nominatives', 'parts privilégiées')"
-    },
-    "share_nominal_value": {
-      "description": "Nominal (par) value per share or security (e.g., '500 francs', 'cent francs par action')"
-    },
     "capital_category": {
-      "description": "Classification of share capital (e.g., 'capital social', 'capital libéré', 'capital souscrit', 'capital autorisé')"
-    },
-    "capital_nominal_value": {
-      "description": "Numerical value of share capital (e.g., '2 000 000 francs', '1 500 000 francs')"
+      "description": "Kind of capital or reserve (e.g., 'capital social', 'capital libéré', 'capital souscrit', 'capital autorisé', 'fonds de réserve', 'réserve légale', 'avoir social'). Never a legal form."
     },
     "country": {
       "description": "Name of a country or nation (e.g., 'Belgique', 'France', 'Congo')"
@@ -73,6 +58,15 @@
     },
     "building_name": {
       "description": "Name of a building, property, estate, or landmark (e.g., 'Hôtel Métropole', 'Palais de Justice', 'Château de Laeken')"
+    },
+    "quantity": {
+      "description": "Number of shares, other securities or votes, with its noun and the noun's qualifiers (e.g., 'deux actions', '10 parts sociales', 'huit cents actions ordinaires', 'mille obligations', 'cent voix'). Never a percentage."
+    },
+    "security": {
+      "description": "Kind of security that is not part of a number (e.g., 'actions privilégiées', 'obligations', 'parts de fondateur', 'actions au porteur', 'actions de capital', 'actions')"
+    },
+    "amount": {
+      "description": "Sum of money, whatever it is for: value of a share, share capital, fee, payment, price, threshold (e.g., 'cinq cents francs', 'deux cent cinquante mille francs', '2 fr. 40 c.', 'un million de francs'), without 'par action'"
     }
   },
   "relations": [
@@ -362,12 +356,10 @@
       "corporate_position"
     ],
     "share": [
-      "number_of_shares",
-      "number_of_votes",
-      "share_class",
-      "share_nominal_value",
-      "capital_category",
-      "capital_nominal_value"
+      "quantity",
+      "security",
+      "amount",
+      "capital_category"
     ],
     "location": [
       "country",

@@ -1,0 +1,334 @@
+{
+  "record": {
+    "record_id": 243,
+    "record_title": "Dissolution de Société.",
+    "internal_record_number": "347.",
+    "start_header_bbox": [
+      2054,
+      498,
+      2884,
+      564
+    ],
+    "start_header_bbox_meta": {
+      "side": "RIGHT",
+      "halfline": 1702
+    },
+    "start_header_bbox_page": 216,
+    "end_header_bbox": [
+      1728,
+      2194,
+      3277,
+      2403
+    ],
+    "end_header_bbox_meta": {
+      "side": "RIGHT",
+      "halfline": 1702
+    },
+    "end_header_bbox_page": 216,
+    "folder": "243-Dissolution_de_Societe.",
+    "scan_indices": [
+      216
+    ]
+  },
+  "source": {
+    "layout": {
+      "file": "layout.json",
+      "weights": {
+        "name": "best.pt",
+        "size": 40573612,
+        "mtime_ns": 1791277374104555493,
+        "correct_bbox": true,
+        "missing_bbox": true
+      }
+    },
+    "ocr": {
+      "engine": "GLM-OCR",
+      "served_model": "glm-ocr",
+      "server": "http://localhost:8100/v1",
+      "checkpoint": "/home/bas/Documents/Visual Code Repos/BelHisFirm---HisTableFinder/src/belhisfirm_histablefinder/transcribe_tables/GLM/runs/finetune-glm-ocr-100/merged",
+      "prompt": "Transcribe all text in this image exactly as printed, preserving line breaks.",
+      "padding_px": 5,
+      "max_new_tokens": 2048,
+      "not_read": [
+        "Formula",
+        "Picture",
+        "Table"
+      ]
+    },
+    "reading_order": "per page: page headers; the body per band (between elements spanning both columns): left column top to bottom, then right column; boxes on one line left to right; page footers",
+    "created": "2026-12-02T10:17:53+00:00",
+    "script": "output/scripts/ocr_json.py"
+  },
+  "pages": [
+    {
+      "page": 1,
+      "file": "page_001.jpg",
+      "scan_index": 216,
+      "width": 3523,
+      "height": 5082,
+      "layout": "single column",
+      "elements": [
+        {
+          "id": "p001_e001",
+          "reading_order": 1,
+          "label": "Section-header",
+          "bbox": [
+            2054,
+            498,
+            2884,
+            564
+          ],
+          "confidence": 0.834,
+          "column": "single",
+          "ocr": {
+            "text": "347. — Dissolution de Société.",
+            "lines": [
+              "347. — Dissolution de Société."
+            ]
+          }
+        },
+        {
+          "id": "p001_e002",
+          "reading_order": 2,
+          "label": "Text",
+          "bbox": [
+            1862,
+            626,
+            2322,
+            685
+          ],
+          "confidence": 0.772,
+          "column": "single",
+          "ocr": {
+            "text": "Entre les soussignés,",
+            "lines": [
+              "Entre les soussignés,"
+            ]
+          }
+        },
+        {
+          "id": "p001_e003",
+          "reading_order": 3,
+          "label": "Text",
+          "bbox": [
+            1717,
+            706,
+            3269,
+            826
+          ],
+          "confidence": 0.8834,
+          "column": "single",
+          "ocr": {
+            "text": "Jean Sleyp et Victor Coenraets, négociants, domiliés à Bruxelles, rue du Marché-aux-Charbons, 110.",
+            "lines": [
+              "Jean Sleyp et Victor Coenraets, négociants, domiliés à Bruxelles, rue du Marché-aux-Charbons, 110."
+            ]
+          }
+        },
+        {
+          "id": "p001_e004",
+          "reading_order": 4,
+          "label": "Text",
+          "bbox": [
+            1864,
+            854,
+            2472,
+            914
+          ],
+          "confidence": 0.8259,
+          "column": "single",
+          "ocr": {
+            "text": "Il a été convenu ce qui suit :",
+            "lines": [
+              "Il a été convenu ce qui suit :"
+            ]
+          }
+        },
+        {
+          "id": "p001_e005",
+          "reading_order": 5,
+          "label": "Text",
+          "bbox": [
+            1712,
+            946,
+            3265,
+            1187
+          ],
+          "confidence": 0.927,
+          "column": "single",
+          "ocr": {
+            "text": "Art. 1er. La société constituée, par acte sous seing privé, en date du 20 décembre 1878, enregistré à Bruxelles (Centre), le 21 décembre 1878, volume 192, folio 19 verso, case 8, aux droits de 6 fr. 60 c., par M. Gombert, est dissoute.",
+            "lines": [
+              "Art. 1er. La société constituée, par acte sous seing privé, en date du 20 décembre 1878, enregistré à Bruxelles (Centre), le 21 décembre 1878, volume 192, folio 19 verso, case 8, aux droits de 6 fr. 60 c., par M. Gombert, est dissoute."
+            ]
+          }
+        },
+        {
+          "id": "p001_e006",
+          "reading_order": 6,
+          "label": "Text",
+          "bbox": [
+            1756,
+            1195,
+            3077,
+            1257
+          ],
+          "confidence": 0.7272,
+          "column": "single",
+          "ocr": {
+            "text": "Art. 2. MM. Sleyp et Coenraets sont chargés de la liquidation.",
+            "lines": [
+              "Art. 2. MM. Sleyp et Coenraets sont chargés de la liquidation."
+            ]
+          }
+        },
+        {
+          "id": "p001_e007",
+          "reading_order": 7,
+          "label": "Text",
+          "bbox": [
+            1764,
+            1286,
+            2667,
+            1347
+          ],
+          "confidence": 0.7748,
+          "column": "single",
+          "ocr": {
+            "text": "Fait en double à Bruxelles le 2 mars 1880.",
+            "lines": [
+              "Fait en double à Bruxelles le 2 mars 1880."
+            ]
+          }
+        },
+        {
+          "id": "p001_e008",
+          "reading_order": 8,
+          "label": "Text",
+          "bbox": [
+            1762,
+            1357,
+            2320,
+            1416
+          ],
+          "confidence": 0.5928,
+          "column": "single",
+          "ocr": {
+            "text": "(Signé) Sleyp et Conraets.",
+            "lines": [
+              "(Signé) Sleyp et Conraets."
+            ]
+          }
+        },
+        {
+          "id": "p001_e009",
+          "reading_order": 9,
+          "label": "Section-header",
+          "bbox": [
+            1719,
+            1534,
+            3282,
+            1719
+          ],
+          "confidence": 0.4817,
+          "column": "single",
+          "ocr": {
+            "text": "Enregistré à Bruxelles (Centre) le 3 mars 1880, volume 197, folio 48 recto, case 7. Reçu 7 francs. Un rôle sans renvoi. Le receveur (signé) Gom-BERT.",
+            "lines": [
+              "Enregistré à Bruxelles (Centre) le 3 mars 1880, volume 197, folio 48 recto, case 7. Reçu 7 francs. Un rôle sans renvoi. Le receveur (signé) Gom-BERT."
+            ]
+          }
+        },
+        {
+          "id": "p001_e010",
+          "reading_order": 10,
+          "label": "Text",
+          "bbox": [
+            1864,
+            1723,
+            2181,
+            1781
+          ],
+          "confidence": 0.8399,
+          "column": "single",
+          "ocr": {
+            "text": "V. COENRAETS.",
+            "lines": [
+              "V. COENRAETS."
+            ]
+          }
+        },
+        {
+          "id": "p001_e011",
+          "reading_order": 11,
+          "label": "Text",
+          "bbox": [
+            2898,
+            1719,
+            3111,
+            1778
+          ],
+          "confidence": 0.8247,
+          "column": "single",
+          "ocr": {
+            "text": "J. SLEYP.",
+            "lines": [
+              "J. SLEYP."
+            ]
+          }
+        },
+        {
+          "id": "p001_e012",
+          "reading_order": 12,
+          "label": "Text",
+          "bbox": [
+            1721,
+            1835,
+            3278,
+            1957
+          ],
+          "confidence": 0.8842,
+          "column": "single",
+          "ocr": {
+            "text": "(Déposé au greffe du tribunal de commerce de Bruxelles le 12 mars 1880. )",
+            "lines": [
+              "(Déposé au greffe du tribunal de commerce de Bruxelles le 12 mars 1880. )"
+            ]
+          }
+        },
+        {
+          "id": "p001_e013",
+          "reading_order": 13,
+          "label": "Text",
+          "bbox": [
+            2956,
+            1961,
+            3186,
+            2025
+          ],
+          "confidence": 0.8313,
+          "column": "single",
+          "ocr": {
+            "text": "[=25 lig.]",
+            "lines": [
+              "[=25 lig.]"
+            ]
+          }
+        }
+      ],
+      "text": "347. — Dissolution de Société.\n\nEntre les soussignés,\n\nJean Sleyp et Victor Coenraets, négociants, domiliés à Bruxelles, rue du Marché-aux-Charbons, 110.\n\nIl a été convenu ce qui suit :\n\nArt. 1er. La société constituée, par acte sous seing privé, en date du 20 décembre 1878, enregistré à Bruxelles (Centre), le 21 décembre 1878, volume 192, folio 19 verso, case 8, aux droits de 6 fr. 60 c., par M. Gombert, est dissoute.\n\nArt. 2. MM. Sleyp et Coenraets sont chargés de la liquidation.\n\nFait en double à Bruxelles le 2 mars 1880.\n\n(Signé) Sleyp et Conraets.\n\nEnregistré à Bruxelles (Centre) le 3 mars 1880, volume 197, folio 48 recto, case 7. Reçu 7 francs. Un rôle sans renvoi. Le receveur (signé) Gom-BERT.\n\nV. COENRAETS.\n\nJ. SLEYP.\n\n(Déposé au greffe du tribunal de commerce de Bruxelles le 12 mars 1880. )\n\n[=25 lig.]"
+    }
+  ],
+  "text": "347. — Dissolution de Société.\n\nEntre les soussignés,\n\nJean Sleyp et Victor Coenraets, négociants, domiliés à Bruxelles, rue du Marché-aux-Charbons, 110.\n\nIl a été convenu ce qui suit :\n\nArt. 1er. La société constituée, par acte sous seing privé, en date du 20 décembre 1878, enregistré à Bruxelles (Centre), le 21 décembre 1878, volume 192, folio 19 verso, case 8, aux droits de 6 fr. 60 c., par M. Gombert, est dissoute.\n\nArt. 2. MM. Sleyp et Coenraets sont chargés de la liquidation.\n\nFait en double à Bruxelles le 2 mars 1880.\n\n(Signé) Sleyp et Conraets.\n\nEnregistré à Bruxelles (Centre) le 3 mars 1880, volume 197, folio 48 recto, case 7. Reçu 7 francs. Un rôle sans renvoi. Le receveur (signé) Gom-BERT.\n\nV. COENRAETS.\n\nJ. SLEYP.\n\n(Déposé au greffe du tribunal de commerce de Bruxelles le 12 mars 1880. )\n\n[=25 lig.]",
+  "stats": {
+    "pages": 1,
+    "elements": 13,
+    "per_label": {
+      "Section-header": 2,
+      "Text": 11
+    },
+    "read": 13,
+    "skipped": 0,
+    "empty": 0
+  }
+}

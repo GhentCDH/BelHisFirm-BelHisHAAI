@@ -1,13 +1,14 @@
-""" Deeds from OCR text folders: one folder per company deed with its text files (the normal case, unit "deed"), or
-    one folder per page (unit "page", the older sample data).
+""" Deed input: one OCR JSON per deed (`<record_id>_OCR.json`, one published act of the Moniteur annexes).
 
-    With a paragraphs.json (layout label of every paragraph, in reading order) page headers and footers are dropped;
-    without one, every .txt file of the folder is read in natural order (`page_2.txt` before `page_10.txt`). Paragraphs are joined with a blank line (a hard boundary for the linker), and every
-    character offset of the deed text maps back to its folder and paragraph file (evidence).
+    The OCR JSON has the record (record_id, record_title = the act header, internal_record_number = the Moniteur act
+    number `343.`), the pages with their layout elements in reading order (label, bbox, column, `ocr.text`, or
+    `ocr_skipped` for what was not read, e.g. tables), and a top-level text that still holds the page headers.
 
-    unit "deed": the folder is one deed. unit "page": the pages are concatenated in folder order and split into deeds
-    at a section header that starts with an act number (`4673. — Buyssens et De Wolf, … — Dissolution.`); text
-    before the first header (a deed continued from an earlier page) becomes a deed of its own, marked continued.
+    The deed text is the elements in reading order without page headers / footers and unread elements, one element
+    per paragraph (a blank line: a hard boundary for the linker), with the hyphenation of line breaks repaired
+    (`confor- mément`, `Gom-BERT`). Every character offset maps back to its page, scan, element and bbox (evidence).
+    From the page headers: the publication (`ANNEXE AU MONITEUR BELGE DU 20 MARS 1880`, the Moniteur page numbers).
+    Warnings: unread elements and bands of a page without any element where text is expected (layout gaps).
 """
 
 import json
@@ -15,114 +16,125 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-DROP = {"Page-header", "Page-footer", "Picture", "Table"}
-DEED_START = re.compile(r"^\s*(\d{2,6})\s*\.\s*[—–-]")
-
-
-@dataclass
-class Paragraph:
-    text: str
-    folder: str
-    file: str
-    label: str
+SKIP_LABELS = {"Page-header", "Page-footer", "Picture", "Formula", "Table"}
+GAP_FACTOR = 3  # a vertical gap larger than this many single-line heights is a possible missed block
+PUBLICATION = re.compile(r"(?i)MONITEUR\s+BELGE\s+DU\s+(.+?)\.?\s*$")
 
 
 @dataclass
 class Deed:
     id: str
     text: str = ""
-    pieces: list = field(default_factory=list)  # (start, end, folder, file, label)
-    header: tuple[int, int] | None = None  # offsets of the act header paragraph
+    pieces: list = field(default_factory=list)  # {start, end, page, scan_index, element, layout, bbox}
+    header: tuple[int, int] | None = None  # offsets of the act header (the record's title element)
     act_number: str | None = None
+    title: str | None = None
+    source_file: str | None = None
+    publication: dict = field(default_factory=dict)  # {text, date, pages}
+    warnings: list = field(default_factory=list)
     continued: bool = False
 
-    def add(self, p: Paragraph) -> None:
+    def add(self, text: str, **where) -> None:
         if self.text:
             self.text += "\n\n"
         start = len(self.text)
-        self.text += p.text
-        self.pieces.append((start, len(self.text), p.folder, p.file, p.label))
+        self.text += text
+        self.pieces.append({"start": start, "end": len(self.text), **where})
 
-    def source(self, start: int) -> tuple[str, str] | None:
-        """ (folder, paragraph file) of a character offset. """
-        for s, e, folder, file, _ in self.pieces:
-            if s <= start < e:
-                return folder, file
+    def source(self, start: int) -> dict | None:
+        """ The page, scan, element and bbox of a character offset. """
+        for piece in self.pieces:
+            if piece["start"] <= start < piece["end"]:
+                return {k: v for k, v in piece.items() if k not in ("start", "end")}
         return None
 
 
-def natural(path: Path):
-    return [int(x) if x.isdigit() else x.lower() for x in re.split(r"(\d+)", path.name)]
+def dehyphenate(text: str) -> str:
+    """ Words broken at a line end: `confor- mément` -> `conformément`, `Gom-BERT` -> `GomBERT` (a capitalised word
+        continued in capitals: the OCR of a line break in a signature, -> `Gombert`). Real compounds (`Hooreman-Driessen`,
+        `Marché-aux-Charbons`) are kept. """
+    text = re.sub(r"(\w)-\s+([a-zà-ÿ])", r"\1\2", text)
+    return re.sub(r"\b([A-ZÀ-Ý][a-zà-ÿ]+)-([A-ZÀ-Ý]{3,})\b", lambda m: m.group(1) + m.group(2).lower(), text)
 
 
-def text_dir(folder: Path) -> Path:
-    """ Where a deed folder keeps its text files: its `text_boxes/` subfolder if it has one, else itself. """
-    return folder / "text_boxes" if (folder / "text_boxes").is_dir() else folder
-
-
-def paragraphs(folder: Path) -> list[Paragraph]:
-    """ The paragraphs of a folder in reading order: from paragraphs.json ({"paragraphs": [...]}) or index.json (a list
-        of boxes), both with a layout label per file; without either, every .txt in natural order. """
-    tdir = text_dir(folder)
-    for name in ("paragraphs.json", "index.json"):
-        if (tdir / name).exists():
-            meta = json.loads((tdir / name).read_text(encoding="utf-8"))
-            items = meta.get("paragraphs", []) if isinstance(meta, dict) else meta
-            out = []
-            for item in items:
-                path = tdir / item.get("file", "")
-                if item.get("label") in DROP or not path.is_file():
-                    continue
-                text = path.read_text(encoding="utf-8").strip()
-                if text:
-                    out.append(Paragraph(text, folder.name, path.name, item.get("label", "")))
-            return out
+def layout_gaps(page: dict) -> list[dict]:
+    """ Bands of a page with no element where text is expected (the layout model missed a block, which then never got
+        OCR'd): per column (a `single` full-width element counts for both), gaps between the vertical extents of
+        consecutive elements larger than GAP_FACTOR single-line heights (median of the lower half of the element
+        heights). Every element counts as covered, also unread ones (tables). """
+    elements = [e for e in page.get("elements", []) if e.get("bbox") and e.get("label") not in ("Page-header",
+                                                                                                "Page-footer")]
+    if not elements:
+        return []
+    heights = sorted(e["bbox"][3] - e["bbox"][1] for e in elements)
+    lower = heights[: max(1, len(heights) // 2)]
+    line = lower[len(lower) // 2]
+    columns = {e.get("column", "single") for e in elements} - {"single"} or {"single"}
     out = []
-    for path in sorted(tdir.glob("*.txt"), key=natural):
-        text = path.read_text(encoding="utf-8").strip()
-        if text:
-            out.append(Paragraph(text, folder.name, path.name, ""))
+    for column in sorted(columns):
+        col = sorted((e for e in elements if e.get("column", "single") in (column, "single")), key=lambda e: e["bbox"][1])
+        bottom, last = None, None
+        for e in col:
+            y0, y1 = e["bbox"][1], e["bbox"][3]
+            if bottom is not None and y0 - bottom > GAP_FACTOR * line:
+                out.append({"page": page.get("page"), "column": column, "after": last["id"], "before": e["id"],
+                            "y_from": bottom, "y_to": y0, "est_lines": max(1, round((y0 - bottom) / (line * 1.25)))})
+            if bottom is None or y1 > bottom:
+                bottom, last = y1, e
     return out
 
 
-def folders(root: Path) -> list[Path]:
-    """ The text folders under root (root itself if it holds text), in natural name order. """
-    has_text = lambda f: any((text_dir(f) / n).exists() for n in ("paragraphs.json", "index.json")) \
-        or any(text_dir(f).glob("*.txt"))
-    if has_text(root):
-        return [root]
-    return sorted((p for p in root.iterdir() if p.is_dir() and has_text(p)), key=natural)
+def load(path: Path) -> Deed:
+    """ The deed of one OCR JSON. """
+    from src.processors.text_processor.structure.acts import parse_date
+
+    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    record = data.get("record", {})
+    deed = Deed(id=str(record.get("record_id") or Path(path).stem.replace("_OCR", "")),
+                act_number=(str(record.get("internal_record_number") or "").strip(" .") or None),
+                title=record.get("record_title"), source_file=Path(path).name)
+    headers, numbers = [], []
+    for page in data.get("pages", []):
+        elements = sorted(page.get("elements", []), key=lambda e: e.get("reading_order", 0))
+        for k, e in enumerate(elements):
+            text = ((e.get("ocr") or {}).get("text") or "").strip()
+            if e.get("label") == "Page-header":
+                (numbers if re.fullmatch(r"\d{1,4}", text) else headers).append(text)
+                continue
+            if e.get("label") == "Page-footer":
+                continue
+            if e.get("ocr_skipped") or (not text and e.get("label") in SKIP_LABELS):
+                if str(e.get("ocr_skipped", "")).startswith(("table", "picture", "formula")) or \
+                        e.get("label") in ("Table", "Picture", "Formula"):
+                    before = next((((x.get("ocr") or {}).get("text") or "").strip() for x in reversed(elements[:k])
+                                   if ((x.get("ocr") or {}).get("text") or "").strip()
+                                   and x.get("label") not in ("Page-header", "Page-footer")), "")
+                    deed.warnings.append(f"{e.get('label', 'element').lower()} on page {page.get('page')} not read"
+                                         + (f" (after \"{before[:40]}\")" if before else ""))
+                continue
+            if not text:
+                continue
+            deed.add(dehyphenate(text), page=page.get("page"), scan_index=page.get("scan_index"), element=e.get("id"),
+                     layout=e.get("label"), bbox=e.get("bbox"))
+            if deed.header is None and len(deed.pieces) == 1 and deed.act_number and \
+                    re.match(rf"\s*{re.escape(deed.act_number)}\s*\.", text):
+                deed.header = (deed.pieces[0]["start"], deed.pieces[0]["end"])
+        for gap in layout_gaps(page):
+            deed.warnings.append(f"possible missing text on page {gap['page']} ({gap['column']} column) between "
+                                 f"{gap['after']} and {gap['before']} (~{gap['est_lines']} lines)")
+    pub = next((PUBLICATION.search(h) for h in headers if PUBLICATION.search(h)), None)
+    if pub:
+        iso, _ = parse_date(pub.group(1))
+        deed.publication = {"text": pub.group(0), "date": iso}
+    if numbers:
+        deed.publication["pages"] = f"{numbers[0]}–{numbers[-1]}" if len(numbers) > 1 else numbers[0]
+    return deed
 
 
-def deeds(roots: list[Path], unit: str = "deed") -> list[Deed]:
-    out: list[Deed] = []
-    if unit == "deed":
-        for folder in (f for root in roots for f in folders(root)):
-            deed = Deed(id=folder.name)
-            for p in paragraphs(folder):
-                if deed.header is None and p.label == "Section-header" and (m := DEED_START.match(p.text)):
-                    deed.act_number = m.group(1)
-                    deed.add(p)
-                    deed.header = deed.pieces[-1][:2]
-                else:
-                    deed.add(p)
-            if deed.header is None and (m := DEED_START.match(deed.text)):  # plain text files: the first line
-                deed.act_number = m.group(1)
-                deed.header = (0, deed.text.find("\n") if "\n" in deed.text else len(deed.text))
-            out.append(deed)
-        return out
-    current: Deed | None = None
-    for folder in (f for root in roots for f in folders(root)):
-        for p in paragraphs(folder):
-            start = DEED_START.match(p.text) if p.label == "Section-header" else None
-            if start:
-                current = Deed(id=f"act_{start.group(1)}", act_number=start.group(1))
-                current.add(p)
-                current.header = current.pieces[-1][:2]
-                out.append(current)
-            else:
-                if current is None:
-                    current = Deed(id=f"{folder.name}_continued", continued=True)
-                    out.append(current)
-                current.add(p)
-    return out
+def deeds(paths: list[Path]) -> list[Deed]:
+    """ The deeds of OCR JSON files, or of the `*_OCR.json` files in folders (natural order). """
+    files = []
+    for path in map(Path, paths):
+        files += sorted(path.glob("*_OCR.json"), key=lambda p: [int(x) if x.isdigit() else x for x in
+                                                                 re.split(r"(\d+)", p.name)]) if path.is_dir() else [path]
+    return [load(f) for f in files]

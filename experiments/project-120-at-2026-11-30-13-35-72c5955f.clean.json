@@ -39,7 +39,7 @@
       "from_name": "label"
      },
      {
-      "id": "9e04b99b51",
+      "id": "8dff13e71e",
       "type": "labels",
       "origin": "manual",
       "from_name": "label",
@@ -365,22 +365,6 @@
       "from_name": "label"
      },
      {
-      "id": "x5OEguaBfX",
-      "type": "labels",
-      "score": 0.9961,
-      "value": {
-       "end": 28,
-       "text": "réélu",
-       "start": 23,
-       "labels": [
-        "legal_act"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
       "id": "96p-i6ofwC",
       "type": "labels",
       "score": 0.9934,
@@ -422,22 +406,6 @@
        "start": 50,
        "labels": [
         "person"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
-      "id": "y17aEnBtsJ",
-      "type": "labels",
-      "score": 0.9949,
-      "value": {
-       "end": 71,
-       "text": "réélu",
-       "start": 66,
-       "labels": [
-        "legal_act"
        ]
       },
       "origin": "prediction",
@@ -596,7 +564,7 @@
      "mislabeling": 0.0,
      "model_version": "fastino/gliner2.5-multi-v1+date+organisation+legal+person+share+location"
     },
-    "result_count": 8,
+    "result_count": 6,
     "unique_id": "5c54ac61-7e0f-42f1-8d8c-bbdbf0b5b9c4",
     "import_id": null,
     "last_action": null,
@@ -1048,19 +1016,19 @@
       "from_name": "label"
      },
      {
-      "id": "_Ysm7HfFkC",
+      "id": "fa12753b46",
       "type": "labels",
-      "value": {
-       "end": 10,
-       "text": "Enregistré",
-       "start": 0,
-       "labels": [
-        "legal_act"
-       ]
-      },
       "origin": "manual",
+      "from_name": "label",
       "to_name": "text",
-      "from_name": "label"
+      "value": {
+       "start": 120,
+       "end": 131,
+       "text": "2 fr. 40 c.",
+       "labels": [
+        "amount"
+       ]
+      }
      }
     ],
     "was_cancelled": false,
@@ -1257,22 +1225,6 @@
     "completed_by": 2,
     "result": [
      {
-      "id": "xbfk1dnLuI",
-      "type": "labels",
-      "score": 0.9789,
-      "value": {
-       "end": 7,
-       "text": "Déposé",
-       "start": 1,
-       "labels": [
-        "legal_act"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
       "id": "yq6yL9m3NO",
       "type": "labels",
       "score": 0.9981,
@@ -1400,7 +1352,7 @@
      "mislabeling": 0.0,
      "model_version": "fastino/gliner2.5-multi-v1+date+organisation+legal+person+share+location"
     },
-    "result_count": 4,
+    "result_count": 3,
     "unique_id": "7740acaf-6596-484d-8604-366fa188a39c",
     "import_id": null,
     "last_action": null,
@@ -1786,22 +1738,6 @@
       "from_name": "label"
      },
      {
-      "id": "mU2jiyZr_W",
-      "type": "labels",
-      "score": 0.9263,
-      "value": {
-       "end": 81,
-       "text": "enregistré",
-       "start": 71,
-       "labels": [
-        "legal_act"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
       "id": "CVG03Ilu6l",
       "type": "labels",
       "score": 0.9998,
@@ -1896,6 +1832,21 @@
       "origin": "prediction",
       "to_name": "text",
       "from_name": "label"
+     },
+     {
+      "id": "d7f583ff65",
+      "type": "labels",
+      "origin": "manual",
+      "from_name": "label",
+      "to_name": "text",
+      "value": {
+       "start": 185,
+       "end": 193,
+       "text": "7 francs",
+       "labels": [
+        "amount"
+       ]
+      }
      }
     ],
     "was_cancelled": false,
@@ -2306,7 +2257,7 @@
       "from_name": "label"
      },
      {
-      "id": "d2f6cb2f20",
+      "id": "571dd86c8e",
       "type": "labels",
       "origin": "manual",
       "from_name": "label",
@@ -2321,7 +2272,7 @@
       }
      },
      {
-      "id": "3b92975242",
+      "id": "abe04544ef",
       "type": "labels",
       "origin": "manual",
       "from_name": "label",
@@ -2851,6 +2802,21 @@
       "origin": "manual",
       "to_name": "text",
       "from_name": "label"
+     },
+     {
+      "id": "266bd7514e",
+      "type": "labels",
+      "origin": "manual",
+      "from_name": "label",
+      "to_name": "text",
+      "value": {
+       "start": 323,
+       "end": 336,
+       "text": "10,000 francs",
+       "labels": [
+        "amount"
+       ]
+      }
      }
     ],
     "was_cancelled": false,
@@ -3016,7 +2982,7 @@
      "mislabeling": 0.0,
      "model_version": "fastino/gliner2.5-multi-v1+date+organisation+legal+person+share+location"
     },
-    "result_count": 6,
+    "result_count": 7,
     "unique_id": "b0b14fd9-817a-4e80-bc20-9f6962f26480",
     "import_id": null,
     "last_action": null,
@@ -3083,7 +3049,7 @@
        "text": "warrants",
        "start": 423,
        "labels": [
-        "share_class"
+        "security"
        ]
       },
       "origin": "prediction",
@@ -3099,7 +3065,7 @@
        "text": "lettres de crédit",
        "start": 660,
        "labels": [
-        "share_class"
+        "security"
        ]
       },
       "origin": "prediction",
@@ -3274,22 +3240,6 @@
     "completed_by": 2,
     "result": [
      {
-      "id": "DPnekyykTq",
-      "type": "labels",
-      "score": 0.925,
-      "value": {
-       "end": 29,
-       "text": "formée",
-       "start": 23,
-       "labels": [
-        "legal_act"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
       "id": "kSTQLeNVgO",
       "type": "labels",
       "score": 0.9861,
@@ -3314,7 +3264,7 @@
        "text": "5 septembre 1898",
        "start": 102,
        "labels": [
-        "time_period"
+        "date"
        ]
       },
       "origin": "prediction-changed",
@@ -3330,7 +3280,7 @@
        "text": "5 septembre 1913",
        "start": 148,
        "labels": [
-        "time_period"
+        "date"
        ]
       },
       "origin": "prediction-changed",
@@ -3368,6 +3318,21 @@
       "origin": "prediction",
       "to_name": "text",
       "from_name": "label"
+     },
+     {
+      "id": "22f5a3b649",
+      "type": "labels",
+      "origin": "manual",
+      "from_name": "label",
+      "to_name": "text",
+      "value": {
+       "start": 310,
+       "end": 317,
+       "text": "capital",
+       "labels": [
+        "capital_category"
+       ]
+      }
      }
     ],
     "was_cancelled": false,
@@ -3572,12 +3537,15 @@
        "text": "200,000 francs",
        "start": 43,
        "labels": [
-        "capital_nominal_value"
+        "amount"
        ]
       },
       "origin": "prediction-changed",
       "to_name": "text",
-      "from_name": "label"
+      "from_name": "label",
+      "meta": {
+       "money_kind": "capital_nominal_value"
+      }
      },
      {
       "id": "wirT-94WWB",
@@ -3588,7 +3556,7 @@
        "text": "parts égales",
        "start": 72,
        "labels": [
-        "share_class"
+        "security"
        ]
       },
       "origin": "prediction",
@@ -3604,7 +3572,7 @@
        "text": "trois",
        "start": 93,
        "labels": [
-        "number_of_shares"
+        "quantity"
        ]
       },
       "origin": "prediction",
@@ -3627,7 +3595,7 @@
       "from_name": "label"
      },
      {
-      "id": "8cec6d9216",
+      "id": "9873567842",
       "type": "labels",
       "origin": "manual",
       "from_name": "label",
@@ -3642,7 +3610,7 @@
       }
      },
      {
-      "id": "da0370097b",
+      "id": "1cf644a63e",
       "type": "labels",
       "origin": "manual",
       "from_name": "label",
@@ -3653,6 +3621,21 @@
        "text": "associés",
        "labels": [
         "corporate_position"
+       ]
+      }
+     },
+     {
+      "id": "776b7cef90",
+      "type": "labels",
+      "origin": "manual",
+      "from_name": "label",
+      "to_name": "text",
+      "value": {
+       "start": 120,
+       "end": 132,
+       "text": "fonds social",
+       "labels": [
+        "capital_category"
        ]
       }
      }
@@ -3722,7 +3705,7 @@
      "mislabeling": 0.0,
      "model_version": "fastino/gliner2.5-multi-v1+date+organisation+legal+person+share+location"
     },
-    "result_count": 6,
+    "result_count": 7,
     "unique_id": "d1e6fb7f-8742-4881-9f15-628764a3d9a8",
     "import_id": null,
     "last_action": null,
@@ -3845,7 +3828,7 @@
       "from_name": "label"
      },
      {
-      "id": "df91fa5b16",
+      "id": "bda4e292eb",
       "type": "labels",
       "origin": "manual",
       "from_name": "label",
@@ -3860,7 +3843,7 @@
       }
      },
      {
-      "id": "6ed4df96c5",
+      "id": "dbedcd9514",
       "type": "labels",
       "origin": "manual",
       "from_name": "label",
@@ -3875,7 +3858,7 @@
       }
      },
      {
-      "id": "511fa76dfb",
+      "id": "2c41f48438",
       "type": "labels",
       "origin": "manual",
       "from_name": "label",
@@ -3890,7 +3873,7 @@
       }
      },
      {
-      "id": "140a5cfdec",
+      "id": "1044153a93",
       "type": "labels",
       "origin": "manual",
       "from_name": "label",
@@ -4099,21 +4082,6 @@
       "origin": "prediction",
       "to_name": "text",
       "from_name": "label"
-     },
-     {
-      "id": "Gek9z2yqmn",
-      "type": "labels",
-      "value": {
-       "end": 40,
-       "text": "Assemblée générale du 26 septembre 1898.",
-       "start": 0,
-       "labels": [
-        "legal_act"
-       ]
-      },
-      "origin": "manual",
-      "to_name": "text",
-      "from_name": "label"
      }
     ],
     "was_cancelled": false,
@@ -4167,7 +4135,7 @@
      "mislabeling": 0.0,
      "model_version": "fastino/gliner2.5-multi-v1+date+organisation+legal+person+share+location"
     },
-    "result_count": 2,
+    "result_count": 1,
     "unique_id": "d07958a2-79b2-41ca-9e60-cc87bb296bf2",
     "import_id": null,
     "last_action": null,
@@ -4225,22 +4193,6 @@
     "id": 17152,
     "completed_by": 2,
     "result": [
-     {
-      "id": "0-4ksVeykg",
-      "type": "labels",
-      "score": 0.9972,
-      "value": {
-       "end": 10,
-       "text": "Enregistré",
-       "start": 0,
-       "labels": [
-        "legal_act"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
      {
       "id": "nvXuIj1jej",
       "type": "labels",
@@ -4320,6 +4272,21 @@
       "origin": "prediction",
       "to_name": "text",
       "from_name": "label"
+     },
+     {
+      "id": "66400f6388",
+      "type": "labels",
+      "origin": "manual",
+      "from_name": "label",
+      "to_name": "text",
+      "value": {
+       "start": 99,
+       "end": 110,
+       "text": "2 fr. 40 c.",
+       "labels": [
+        "amount"
+       ]
+      }
      }
     ],
     "was_cancelled": false,
@@ -5174,22 +5141,6 @@
       "from_name": "label"
      },
      {
-      "id": "wZqAz3fYjX",
-      "type": "labels",
-      "score": 0.9956,
-      "value": {
-       "end": 329,
-       "text": "constituée",
-       "start": 319,
-       "labels": [
-        "legal_act"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
       "id": "8YcHrVygqx",
       "type": "labels",
       "score": 0.9994,
@@ -5215,22 +5166,6 @@
        "start": 372,
        "labels": [
         "occupation"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
-      "id": "VW2fE9ew_v",
-      "type": "labels",
-      "score": 0.8855,
-      "value": {
-       "end": 402,
-       "text": "modifiée",
-       "start": 394,
-       "labels": [
-        "legal_act"
        ]
       },
       "origin": "prediction",
@@ -5573,7 +5508,7 @@
      "mislabeling": 0.0,
      "model_version": "fastino/gliner2.5-multi-v1+date+organisation+legal+person+share+location"
     },
-    "result_count": 19,
+    "result_count": 17,
     "unique_id": "c3e8593d-733a-44c3-b293-f41e73b9d8b9",
     "import_id": null,
     "last_action": null,
@@ -6498,7 +6433,7 @@
        "text": "27 et 28 août",
        "start": 267,
        "labels": [
-        "time_period"
+        "date"
        ]
       },
       "origin": "prediction-changed",
@@ -6514,7 +6449,7 @@
        "text": "3 et 4 septembre",
        "start": 282,
        "labels": [
-        "time_period"
+        "date"
        ]
       },
       "origin": "prediction-changed",
@@ -6553,7 +6488,7 @@
       "from_name": "label"
      },
      {
-      "id": "59575557e7",
+      "id": "bd6da0a89f",
       "type": "labels",
       "origin": "manual",
       "from_name": "label",
@@ -6568,7 +6503,7 @@
       }
      },
      {
-      "id": "f2b84ecf0e",
+      "id": "1cd7aefbed",
       "type": "labels",
       "origin": "manual",
       "from_name": "label",
@@ -6929,12 +6864,15 @@
        "text": "1,500,000 francs",
        "start": 101,
        "labels": [
-        "capital_nominal_value"
+        "amount"
        ]
       },
       "origin": "prediction-changed",
       "to_name": "text",
-      "from_name": "label"
+      "from_name": "label",
+      "meta": {
+       "money_kind": "capital_nominal_value"
+      }
      },
      {
       "id": "XymQA-Tg8g",
@@ -6957,27 +6895,11 @@
       "type": "labels",
       "score": 0.8665,
       "value": {
-       "end": 143,
-       "text": "1,000",
+       "end": 174,
+       "text": "1,000 actions privilégiées nouvelles",
        "start": 138,
        "labels": [
-        "number_of_shares"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
-      "id": "D5fuU_KMVZ",
-      "type": "labels",
-      "score": 0.9051,
-      "value": {
-       "end": 164,
-       "text": "actions privilégiées",
-       "start": 144,
-       "labels": [
-        "share_class"
+        "quantity"
        ]
       },
       "origin": "prediction",
@@ -6993,12 +6915,15 @@
        "text": "500 francs",
        "start": 178,
        "labels": [
-        "share_nominal_value"
+        "amount"
        ]
       },
       "origin": "prediction",
       "to_name": "text",
-      "from_name": "label"
+      "from_name": "label",
+      "meta": {
+       "money_kind": "share_nominal_value"
+      }
      }
     ],
     "was_cancelled": false,
@@ -7122,7 +7047,7 @@
      "mislabeling": 0.0,
      "model_version": "fastino/gliner2.5-multi-v1+date+organisation+legal+person+share+location"
     },
-    "result_count": 7,
+    "result_count": 6,
     "unique_id": "8743b9d6-349a-4b8d-9ca0-d6aa8abcf223",
     "import_id": null,
     "last_action": null,
@@ -7189,7 +7114,7 @@
        "text": "actions",
        "start": 58,
        "labels": [
-        "share_class"
+        "security"
        ]
       },
       "origin": "prediction",
@@ -7733,22 +7658,6 @@
       "from_name": "label"
      },
      {
-      "id": "fnuUTp5Rm7",
-      "type": "labels",
-      "score": 0.7784,
-      "value": {
-       "end": 600,
-       "text": "geregistreerd",
-       "start": 587,
-       "labels": [
-        "legal_act"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
       "id": "7Y9HoshNso",
       "type": "labels",
       "value": {
@@ -7777,6 +7686,36 @@
       "origin": "manual",
       "to_name": "text",
       "from_name": "label"
+     },
+     {
+      "id": "975038646d",
+      "type": "labels",
+      "origin": "manual",
+      "from_name": "label",
+      "to_name": "text",
+      "value": {
+       "start": 183,
+       "end": 190,
+       "text": "aandeel",
+       "labels": [
+        "security"
+       ]
+      }
+     },
+     {
+      "id": "943992392d",
+      "type": "labels",
+      "origin": "manual",
+      "from_name": "label",
+      "to_name": "text",
+      "value": {
+       "start": 61,
+       "end": 65,
+       "text": "heer",
+       "labels": [
+        "honorific_title"
+       ]
+      }
      }
     ],
     "was_cancelled": false,
@@ -8026,7 +7965,7 @@
      "mislabeling": 0.0,
      "model_version": "fastino/gliner2.5-multi-v1+date+organisation+legal+person+share+location"
     },
-    "result_count": 16,
+    "result_count": 17,
     "unique_id": "6433b5ed-d947-4654-9e39-0aea15cc688e",
     "import_id": null,
     "last_action": null,
@@ -8236,7 +8175,7 @@
        "text": "7 francs",
        "start": 235,
        "labels": [
-        "share_nominal_value"
+        "amount"
        ]
       },
       "origin": "prediction",
@@ -8275,21 +8214,6 @@
       "from_name": "label"
      },
      {
-      "id": "AuGXXEB6k3",
-      "type": "labels",
-      "value": {
-       "end": 34,
-       "text": "formée",
-       "start": 28,
-       "labels": [
-        "legal_act"
-       ]
-      },
-      "origin": "manual",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
       "id": "P1pHXGRaus",
       "type": "labels",
       "value": {
@@ -8297,7 +8221,7 @@
        "text": "droits",
        "start": 225,
        "labels": [
-        "share_class"
+        "security"
        ]
       },
       "origin": "manual",
@@ -8541,7 +8465,7 @@
      "mislabeling": 0.0,
      "model_version": "fastino/gliner2.5-multi-v1+date+organisation+legal+person+share+location"
     },
-    "result_count": 13,
+    "result_count": 12,
     "unique_id": "47cb9a0b-1148-489b-b0c7-4799b9e9705f",
     "import_id": null,
     "last_action": null,
@@ -10759,7 +10683,7 @@
       "from_name": "label"
      },
      {
-      "id": "31974a1ff7",
+      "id": "80d00f966a",
       "type": "labels",
       "origin": "manual",
       "from_name": "label",
@@ -11138,22 +11062,6 @@
       "origin": "prediction",
       "to_name": "text",
       "from_name": "label"
-     },
-     {
-      "id": "21lVo0fogX",
-      "type": "labels",
-      "score": 0.9948,
-      "value": {
-       "end": 131,
-       "text": "constituer",
-       "start": 121,
-       "labels": [
-        "legal_act"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
      }
     ],
     "was_cancelled": false,
@@ -11235,7 +11143,7 @@
      "mislabeling": 0.0,
      "model_version": "fastino/gliner2.5-multi-v1+date+organisation+legal+person+share+location"
     },
-    "result_count": 3,
+    "result_count": 2,
     "unique_id": "90776425-f7d5-4e18-951b-03e044d13e88",
     "import_id": null,
     "last_action": null,
@@ -11389,22 +11297,6 @@
     "completed_by": 2,
     "result": [
      {
-      "id": "IKaLjOFLUy",
-      "type": "labels",
-      "score": 0.9843,
-      "value": {
-       "end": 22,
-       "text": "formé",
-       "start": 17,
-       "labels": [
-        "legal_act"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
       "id": "cjhiR0RuHf",
       "type": "labels",
       "score": 0.7214,
@@ -11461,7 +11353,7 @@
        "text": "actions",
        "start": 108,
        "labels": [
-        "share_class"
+        "security"
        ]
       },
       "origin": "prediction",
@@ -11682,7 +11574,7 @@
      "mislabeling": 0.0,
      "model_version": "fastino/gliner2.5-multi-v1+date+organisation+legal+person+share+location"
     },
-    "result_count": 9,
+    "result_count": 8,
     "unique_id": "4c1b0761-bfa4-4721-a9a2-d00a3ae9664a",
     "import_id": null,
     "last_action": null,
@@ -11793,43 +11685,11 @@
       "type": "labels",
       "score": 0.9136,
       "value": {
-       "end": 153,
-       "text": "90",
+       "end": 182,
+       "text": "90 actions entièrement libérées",
        "start": 151,
        "labels": [
-        "number_of_shares"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
-      "id": "deuoTDWzvC",
-      "type": "labels",
-      "score": 0.9499,
-      "value": {
-       "end": 182,
-       "text": "actions entièrement libérées",
-       "start": 154,
-       "labels": [
-        "share_class"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
-      "id": "OHxHKZD1Hr",
-      "type": "labels",
-      "score": 0.9819,
-      "value": {
-       "end": 207,
-       "text": "constituée",
-       "start": 197,
-       "labels": [
-        "legal_act"
+        "quantity"
        ]
       },
       "origin": "prediction",
@@ -11958,7 +11818,7 @@
      "mislabeling": 0.0,
      "model_version": "fastino/gliner2.5-multi-v1+date+organisation+legal+person+share+location"
     },
-    "result_count": 6,
+    "result_count": 4,
     "unique_id": "6bb74967-db13-408a-9a82-b6bfd3835ca7",
     "import_id": null,
     "last_action": null,
@@ -12211,12 +12071,27 @@
        "text": "actions judiciaires",
        "start": 472,
        "labels": [
-        "share_class"
+        "security"
        ]
       },
       "origin": "prediction",
       "to_name": "text",
       "from_name": "label"
+     },
+     {
+      "id": "2511cedd03",
+      "type": "labels",
+      "origin": "manual",
+      "from_name": "label",
+      "to_name": "text",
+      "value": {
+       "start": 725,
+       "end": 731,
+       "text": "action",
+       "labels": [
+        "security"
+       ]
+      }
      }
     ],
     "was_cancelled": false,
@@ -12354,7 +12229,7 @@
      "mislabeling": 0.0,
      "model_version": "fastino/gliner2.5-multi-v1+date+organisation+legal+person+share+location"
     },
-    "result_count": 2,
+    "result_count": 3,
     "unique_id": "e024dcbb-f402-4dcf-9b35-4ea293f49808",
     "import_id": null,
     "last_action": null,
@@ -12933,22 +12808,6 @@
       "from_name": "label"
      },
      {
-      "id": "zfUPKXpiUV",
-      "type": "labels",
-      "score": 0.9245,
-      "value": {
-       "end": 101,
-       "text": "Enregistré",
-       "start": 91,
-       "labels": [
-        "legal_act"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
       "id": "1MPnmLQJgZ",
       "type": "labels",
       "score": 0.9995,
@@ -13027,6 +12886,51 @@
       "origin": "prediction",
       "to_name": "text",
       "from_name": "label"
+     },
+     {
+      "id": "2e89d25598",
+      "type": "labels",
+      "origin": "manual",
+      "from_name": "label",
+      "to_name": "text",
+      "value": {
+       "start": 221,
+       "end": 229,
+       "text": "7 francs",
+       "labels": [
+        "amount"
+       ]
+      }
+     },
+     {
+      "id": "99e29eab13",
+      "type": "labels",
+      "origin": "manual",
+      "from_name": "label",
+      "to_name": "text",
+      "value": {
+       "start": 252,
+       "end": 263,
+       "text": "2 fr. 40 c.",
+       "labels": [
+        "amount"
+       ]
+      }
+     },
+     {
+      "id": "48c268ab06",
+      "type": "labels",
+      "origin": "manual",
+      "from_name": "label",
+      "to_name": "text",
+      "value": {
+       "start": 274,
+       "end": 285,
+       "text": "9 fr. 40 c.",
+       "labels": [
+        "amount"
+       ]
+      }
      }
     ],
     "was_cancelled": false,
@@ -13220,7 +13124,7 @@
      "mislabeling": 0.0,
      "model_version": "fastino/gliner2.5-multi-v1+date+organisation+legal+person+share+location"
     },
-    "result_count": 7,
+    "result_count": 9,
     "unique_id": "ce2b2b2d-d71a-4c72-8ba0-f64a1cb85ccc",
     "import_id": null,
     "last_action": null,
@@ -13496,22 +13400,6 @@
        "start": 259,
        "labels": [
         "city"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
-      "id": "0-NIDtFXeV",
-      "type": "labels",
-      "score": 0.8173,
-      "value": {
-       "end": 277,
-       "text": "formé",
-       "start": 272,
-       "labels": [
-        "legal_act"
        ]
       },
       "origin": "prediction",
@@ -13797,7 +13685,7 @@
      "mislabeling": 0.0,
      "model_version": "fastino/gliner2.5-multi-v1+date+organisation+legal+person+share+location"
     },
-    "result_count": 17,
+    "result_count": 16,
     "unique_id": "e470c619-9c31-4e22-b6f5-b693b78842ad",
     "import_id": null,
     "last_action": null,
@@ -13888,7 +13776,7 @@
       "from_name": "label"
      },
      {
-      "id": "cb5ff77b39",
+      "id": "a1e9b5cc55",
       "type": "labels",
       "origin": "manual",
       "from_name": "label",
@@ -14123,7 +14011,7 @@
       "from_name": "label"
      },
      {
-      "id": "58acf065f7",
+      "id": "127e3b115e",
       "type": "labels",
       "origin": "manual",
       "from_name": "label",
@@ -14384,22 +14272,6 @@
       "from_name": "label"
      },
      {
-      "id": "zyNNqmyMAD",
-      "type": "labels",
-      "score": 0.6685,
-      "value": {
-       "end": 238,
-       "text": "convocation insérée",
-       "start": 219,
-       "labels": [
-        "legal_act"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
       "id": "O-up8IWQk_",
       "type": "labels",
       "score": 0.9975,
@@ -14576,22 +14448,6 @@
       "from_name": "label"
      },
      {
-      "id": "aK2cVY3r6Y",
-      "type": "labels",
-      "score": 0.9522,
-      "value": {
-       "end": 629,
-       "text": "constituée",
-       "start": 619,
-       "labels": [
-        "legal_act"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
       "id": "PolmyUdv0P",
       "type": "labels",
       "score": 0.9401,
@@ -14600,39 +14456,26 @@
        "text": "50,000 francs",
        "start": 644,
        "labels": [
-        "capital_nominal_value"
+        "amount"
        ]
       },
       "origin": "prediction-changed",
       "to_name": "text",
-      "from_name": "label"
+      "from_name": "label",
+      "meta": {
+       "money_kind": "capital_nominal_value"
+      }
      },
      {
       "id": "06EVOxd5sm",
       "type": "labels",
       "score": 0.6957,
       "value": {
-       "end": 677,
-       "text": "500",
+       "end": 696,
+       "text": "500 actions au porteur",
        "start": 674,
        "labels": [
-        "number_of_shares"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
-      "id": "UNbS-d_VVD",
-      "type": "labels",
-      "score": 0.954,
-      "value": {
-       "end": 696,
-       "text": "actions au porteur",
-       "start": 678,
-       "labels": [
-        "share_class"
+        "quantity"
        ]
       },
       "origin": "prediction",
@@ -14648,7 +14491,7 @@
        "text": "privilégiées",
        "start": 712,
        "labels": [
-        "share_class"
+        "security"
        ]
       },
       "origin": "prediction",
@@ -14664,39 +14507,26 @@
        "text": "100 francs",
        "start": 728,
        "labels": [
-        "share_nominal_value"
+        "amount"
        ]
       },
       "origin": "prediction",
       "to_name": "text",
-      "from_name": "label"
+      "from_name": "label",
+      "meta": {
+       "money_kind": "share_nominal_value"
+      }
      },
      {
       "id": "GhjxJs4scQ",
       "type": "labels",
       "score": 0.9262,
       "value": {
-       "end": 779,
-       "text": "1,000",
+       "end": 801,
+       "text": "1,000 actions de jouissance",
        "start": 774,
        "labels": [
-        "number_of_shares"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
-      "id": "5TfYQCfh1l",
-      "type": "labels",
-      "score": 0.9348,
-      "value": {
-       "end": 801,
-       "text": "actions de jouissance",
-       "start": 780,
-       "labels": [
-        "share_class"
+        "quantity"
        ]
       },
       "origin": "prediction",
@@ -14800,7 +14630,7 @@
       "from_name": "label"
      },
      {
-      "id": "391bf7ec0d",
+      "id": "eb8f5c49b1",
       "type": "labels",
       "origin": "manual",
       "from_name": "label",
@@ -14815,7 +14645,7 @@
       }
      },
      {
-      "id": "97ea32b534",
+      "id": "add7efc540",
       "type": "labels",
       "origin": "manual",
       "from_name": "label",
@@ -14830,7 +14660,7 @@
       }
      },
      {
-      "id": "c9af74621b",
+      "id": "2ab3105463",
       "type": "labels",
       "origin": "manual",
       "from_name": "label",
@@ -14841,6 +14671,21 @@
        "text": "siège",
        "labels": [
         "office_type"
+       ]
+      }
+     },
+     {
+      "id": "2bc6f23464",
+      "type": "labels",
+      "origin": "manual",
+      "from_name": "label",
+      "to_name": "text",
+      "value": {
+       "start": 633,
+       "end": 640,
+       "text": "capital",
+       "labels": [
+        "capital_category"
        ]
       }
      }
@@ -15330,7 +15175,7 @@
      "mislabeling": 0.0,
      "model_version": "fastino/gliner2.5-multi-v1+date+organisation+legal+person+share+location"
     },
-    "result_count": 34,
+    "result_count": 31,
     "unique_id": "a40639c7-4d04-4136-a87a-9a2ee97197b8",
     "import_id": null,
     "last_action": null,
@@ -15405,22 +15250,6 @@
       "from_name": "label"
      },
      {
-      "id": "gD3OfgeH6M",
-      "type": "labels",
-      "score": 0.9889,
-      "value": {
-       "end": 31,
-       "text": "constitué",
-       "start": 22,
-       "labels": [
-        "legal_act"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
       "id": "SYkX2FUdbd",
       "type": "labels",
       "score": 0.9985,
@@ -15477,26 +15306,10 @@
        "text": "8 et 16 septembre courant",
        "start": 205,
        "labels": [
-        "time_period"
+        "date"
        ]
       },
       "origin": "prediction-changed",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
-      "id": "oG1wVCA0NI",
-      "type": "labels",
-      "score": 0.8914,
-      "value": {
-       "end": 260,
-       "text": "convocation",
-       "start": 249,
-       "labels": [
-        "legal_act"
-       ]
-      },
-      "origin": "prediction",
       "to_name": "text",
       "from_name": "label"
      },
@@ -15682,7 +15495,7 @@
      "mislabeling": 0.0,
      "model_version": "fastino/gliner2.5-multi-v1+date+organisation+legal+person+share+location"
     },
-    "result_count": 9,
+    "result_count": 7,
     "unique_id": "057c90c4-e1ec-433d-a3bf-90f41cf0fab6",
     "import_id": null,
     "last_action": null,
@@ -15909,7 +15722,7 @@
        "text": "actions",
        "start": 408,
        "labels": [
-        "share_class"
+        "security"
        ]
       },
       "origin": "prediction",
@@ -15931,6 +15744,21 @@
       "origin": "prediction",
       "to_name": "text",
       "from_name": "label"
+     },
+     {
+      "id": "32fa00d642",
+      "type": "labels",
+      "origin": "manual",
+      "from_name": "label",
+      "to_name": "text",
+      "value": {
+       "start": 642,
+       "end": 649,
+       "text": "capital",
+       "labels": [
+        "capital_category"
+       ]
+      }
      }
     ],
     "was_cancelled": false,
@@ -16138,7 +15966,7 @@
      "mislabeling": 0.0,
      "model_version": "fastino/gliner2.5-multi-v1+date+organisation+legal+person+share+location"
     },
-    "result_count": 12,
+    "result_count": 13,
     "unique_id": "a14abfeb-1250-4744-94b5-6bf9e70b5a29",
     "import_id": null,
     "last_action": null,
@@ -16945,7 +16773,7 @@
        "text": "actions",
        "start": 91,
        "labels": [
-        "share_class"
+        "security"
        ]
       },
       "origin": "prediction",
@@ -17000,7 +16828,7 @@
       "from_name": "label"
      },
      {
-      "id": "57f9ba7a96",
+      "id": "03aa05fa28",
       "type": "labels",
       "origin": "manual",
       "from_name": "label",
@@ -17725,7 +17553,7 @@
        "text": "actions",
        "start": 35,
        "labels": [
-        "share_class"
+        "security"
        ]
       },
       "origin": "prediction",
@@ -17741,7 +17569,7 @@
        "text": "obligations",
        "start": 44,
        "labels": [
-        "share_class"
+        "security"
        ]
       },
       "origin": "prediction",
@@ -18086,7 +17914,7 @@
        "text": "actions",
        "start": 304,
        "labels": [
-        "share_class"
+        "security"
        ]
       },
       "origin": "prediction",
@@ -18311,7 +18139,7 @@
        "text": "actions",
        "start": 12,
        "labels": [
-        "share_class"
+        "security"
        ]
       },
       "origin": "prediction-changed",
@@ -18327,7 +18155,7 @@
        "text": "actions",
        "start": 12,
        "labels": [
-        "share_class"
+        "security"
        ]
       },
       "origin": "prediction",
@@ -19171,12 +18999,15 @@
        "text": "5,400 frank",
        "start": 144,
        "labels": [
-        "capital_nominal_value"
+        "amount"
        ]
       },
       "origin": "prediction-changed",
       "to_name": "text",
-      "from_name": "label"
+      "from_name": "label",
+      "meta": {
+       "money_kind": "capital_nominal_value"
+      }
      },
      {
       "id": "ziocT38FxW",
@@ -19267,12 +19098,15 @@
        "text": "1,000 frank",
        "start": 405,
        "labels": [
-        "capital_nominal_value"
+        "amount"
        ]
       },
       "origin": "prediction-changed",
       "to_name": "text",
-      "from_name": "label"
+      "from_name": "label",
+      "meta": {
+       "money_kind": "capital_nominal_value"
+      }
      },
      {
       "id": "tiXxw-zFOu",
@@ -19312,12 +19146,15 @@
        "text": "4 t. h.",
        "start": 455,
        "labels": [
-        "capital_nominal_value"
+        "amount"
        ]
       },
       "origin": "manual",
       "to_name": "text",
-      "from_name": "label"
+      "from_name": "label",
+      "meta": {
+       "money_kind": "capital_nominal_value"
+      }
      }
     ],
     "was_cancelled": false,
@@ -19622,7 +19459,7 @@
        "text": "1,000 frank",
        "start": 76,
        "labels": [
-        "share_nominal_value"
+        "amount"
        ]
       },
       "origin": "prediction",
@@ -19638,7 +19475,7 @@
        "text": "20 September",
        "start": 115,
        "labels": [
-        "time_period"
+        "date"
        ]
       },
       "origin": "prediction-changed",
@@ -19839,12 +19676,15 @@
        "text": "5,400 frank",
        "start": 114,
        "labels": [
-        "capital_nominal_value"
+        "amount"
        ]
       },
       "origin": "prediction-changed",
       "to_name": "text",
-      "from_name": "label"
+      "from_name": "label",
+      "meta": {
+       "money_kind": "capital_nominal_value"
+      }
      },
      {
       "id": "VpEd4nQb4N",
@@ -20915,6 +20755,36 @@
       "origin": "manual",
       "to_name": "text",
       "from_name": "label"
+     },
+     {
+      "id": "91f4e1d8b7",
+      "type": "labels",
+      "origin": "manual",
+      "from_name": "label",
+      "to_name": "text",
+      "value": {
+       "start": 135,
+       "end": 147,
+       "text": "16 fr. 20 c.",
+       "labels": [
+        "amount"
+       ]
+      }
+     },
+     {
+      "id": "6c93ac5fd0",
+      "type": "labels",
+      "origin": "manual",
+      "from_name": "label",
+      "to_name": "text",
+      "value": {
+       "start": 166,
+       "end": 178,
+       "text": "68 fr. 60 c.",
+       "labels": [
+        "amount"
+       ]
+      }
      }
     ],
     "was_cancelled": false,
@@ -21024,7 +20894,7 @@
      "mislabeling": 0.0,
      "model_version": "fastino/gliner2.5-multi-v1+date+organisation+legal+person+share+location"
     },
-    "result_count": 6,
+    "result_count": 8,
     "unique_id": "4e837a89-decd-44ca-b036-3bbbb6051847",
     "import_id": null,
     "last_action": null,
@@ -21470,8 +21340,8 @@
       "id": "_rgIqxwl7w",
       "type": "labels",
       "value": {
-       "end": 5,
-       "text": "3824.",
+       "end": 4,
+       "text": "3824",
        "start": 0,
        "labels": [
         "deed_number"
@@ -21632,7 +21502,7 @@
        "text": "cinquième nombre",
        "start": 135,
        "labels": [
-        "number_of_shares"
+        "quantity"
        ]
       },
       "origin": "prediction",
@@ -21648,7 +21518,7 @@
        "text": "actions",
        "start": 162,
        "labels": [
-        "share_class"
+        "security"
        ]
       },
       "origin": "prediction",
@@ -21697,22 +21567,6 @@
        "start": 246,
        "labels": [
         "corporate_body"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
-      "id": "K4H92l0XtM",
-      "type": "labels",
-      "score": 0.6956,
-      "value": {
-       "end": 310,
-       "text": "convocations",
-       "start": 298,
-       "labels": [
-        "legal_act"
        ]
       },
       "origin": "prediction",
@@ -21855,7 +21709,7 @@
      "mislabeling": 0.0,
      "model_version": "fastino/gliner2.5-multi-v1+date+organisation+legal+person+share+location"
     },
-    "result_count": 8,
+    "result_count": 7,
     "unique_id": "5acbabfb-96d9-4c93-a368-38f3b9105278",
     "import_id": null,
     "last_action": null,
@@ -21928,6 +21782,36 @@
       "origin": "prediction",
       "to_name": "text",
       "from_name": "label"
+     },
+     {
+      "id": "efaed20c2f",
+      "type": "labels",
+      "origin": "manual",
+      "from_name": "label",
+      "to_name": "text",
+      "value": {
+       "start": 144,
+       "end": 151,
+       "text": "capital",
+       "labels": [
+        "capital_category"
+       ]
+      }
+     },
+     {
+      "id": "9f5cf8c1dd",
+      "type": "labels",
+      "origin": "manual",
+      "from_name": "label",
+      "to_name": "text",
+      "value": {
+       "start": 348,
+       "end": 355,
+       "text": "capital",
+       "labels": [
+        "capital_category"
+       ]
+      }
      }
     ],
     "was_cancelled": false,
@@ -21981,7 +21865,7 @@
      "mislabeling": 0.0,
      "model_version": "fastino/gliner2.5-multi-v1+date+organisation+legal+person+share+location"
     },
-    "result_count": 1,
+    "result_count": 3,
     "unique_id": "364dbe96-9509-4e64-8f9f-d7ddbe506711",
     "import_id": null,
     "last_action": null,
@@ -22500,7 +22384,7 @@
        "text": "actions de capital",
        "start": 117,
        "labels": [
-        "share_class"
+        "security"
        ]
       },
       "origin": "prediction",
@@ -22516,7 +22400,7 @@
        "text": "actions",
        "start": 211,
        "labels": [
-        "share_class"
+        "security"
        ]
       },
       "origin": "prediction",
@@ -22532,7 +22416,7 @@
        "text": "actions ordinaires",
        "start": 237,
        "labels": [
-        "share_class"
+        "security"
        ]
       },
       "origin": "prediction",
@@ -23338,22 +23222,6 @@
       "from_name": "label"
      },
      {
-      "id": "5SiL1ZQEY4",
-      "type": "labels",
-      "score": 0.9972,
-      "value": {
-       "end": 141,
-       "text": "constituer",
-       "start": 131,
-       "labels": [
-        "legal_act"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
       "id": "biwNkaGiQw",
       "type": "labels",
       "score": 0.9956,
@@ -23502,11 +23370,11 @@
       "type": "labels",
       "score": 0.7013,
       "value": {
-       "end": 509,
-       "text": "50 actions",
+       "end": 520,
+       "text": "50 actions de capital",
        "start": 499,
        "labels": [
-        "number_of_shares"
+        "quantity"
        ]
       },
       "origin": "prediction",
@@ -23522,12 +23390,15 @@
        "text": "100 francs",
        "start": 524,
        "labels": [
-        "share_nominal_value"
+        "amount"
        ]
       },
       "origin": "prediction",
       "to_name": "text",
-      "from_name": "label"
+      "from_name": "label",
+      "meta": {
+       "money_kind": "share_nominal_value"
+      }
      },
      {
       "id": "oPz4uGo5ac",
@@ -23538,7 +23409,7 @@
        "text": "actions",
        "start": 559,
        "labels": [
-        "share_class"
+        "security"
        ]
       },
       "origin": "prediction",
@@ -23642,7 +23513,7 @@
       "from_name": "label"
      },
      {
-      "id": "34a8274c77",
+      "id": "ed77b63280",
       "type": "labels",
       "origin": "manual",
       "from_name": "label",
@@ -24044,7 +23915,7 @@
      "mislabeling": 0.0,
      "model_version": "fastino/gliner2.5-multi-v1+date+organisation+legal+person+share+location"
     },
-    "result_count": 24,
+    "result_count": 23,
     "unique_id": "bd4abbf2-a9f5-4953-a774-ebb1509f8a5b",
     "import_id": null,
     "last_action": null,
@@ -24160,22 +24031,6 @@
        "start": 71,
        "labels": [
         "street_address"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
-      "id": "FeMqlCabUv",
-      "type": "labels",
-      "score": 0.9973,
-      "value": {
-       "end": 131,
-       "text": "constituer",
-       "start": 121,
-       "labels": [
-        "legal_act"
        ]
       },
       "origin": "prediction",
@@ -24331,11 +24186,11 @@
       "type": "labels",
       "score": 0.6776,
       "value": {
-       "end": 496,
-       "text": "50 actions",
+       "end": 507,
+       "text": "50 actions de capital",
        "start": 486,
        "labels": [
-        "number_of_shares"
+        "quantity"
        ]
       },
       "origin": "prediction",
@@ -24351,12 +24206,15 @@
        "text": "100 francs",
        "start": 511,
        "labels": [
-        "share_nominal_value"
+        "amount"
        ]
       },
       "origin": "prediction",
       "to_name": "text",
-      "from_name": "label"
+      "from_name": "label",
+      "meta": {
+       "money_kind": "share_nominal_value"
+      }
      },
      {
       "id": "gDxs16QlIV",
@@ -24367,7 +24225,7 @@
        "text": "actions",
        "start": 545,
        "labels": [
-        "share_class"
+        "security"
        ]
       },
       "origin": "prediction",
@@ -24487,7 +24345,7 @@
       "from_name": "label"
      },
      {
-      "id": "72cfe6b04b",
+      "id": "4fc8fff3c6",
       "type": "labels",
       "origin": "manual",
       "from_name": "label",
@@ -24903,7 +24761,7 @@
      "mislabeling": 0.0,
      "model_version": "fastino/gliner2.5-multi-v1+date+organisation+legal+person+share+location"
     },
-    "result_count": 25,
+    "result_count": 24,
     "unique_id": "076113f3-80a7-489d-b414-d73444d85590",
     "import_id": null,
     "last_action": null,
@@ -25138,22 +24996,6 @@
       "from_name": "label"
      },
      {
-      "id": "pddRA0R7Xj",
-      "type": "labels",
-      "score": 0.9885,
-      "value": {
-       "end": 395,
-       "text": "4 heures",
-       "start": 387,
-       "labels": [
-        "time_period"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
       "id": "GnfHenFxsw",
       "type": "labels",
       "score": 0.9997,
@@ -25201,7 +25043,7 @@
       "from_name": "label"
      },
      {
-      "id": "c41c791be6",
+      "id": "92c7302e7e",
       "type": "labels",
       "origin": "manual",
       "from_name": "label",
@@ -25449,7 +25291,7 @@
      "mislabeling": 0.0,
      "model_version": "fastino/gliner2.5-multi-v1+date+organisation+legal+person+share+location"
     },
-    "result_count": 16,
+    "result_count": 15,
     "unique_id": "5c05ad83-035f-475a-a1df-b70ba9572a77",
     "import_id": null,
     "last_action": null,
@@ -25858,22 +25700,6 @@
       "from_name": "label"
      },
      {
-      "id": "VKNb6Wu8n5",
-      "type": "labels",
-      "score": 0.9884,
-      "value": {
-       "end": 385,
-       "text": "4 heures",
-       "start": 377,
-       "labels": [
-        "time_period"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
       "id": "dG7PfpobdT",
       "type": "labels",
       "score": 0.9996,
@@ -25921,7 +25747,7 @@
       "from_name": "label"
      },
      {
-      "id": "0f4b475424",
+      "id": "68a54a225e",
       "type": "labels",
       "origin": "manual",
       "from_name": "label",
@@ -26197,7 +26023,7 @@
      "mislabeling": 0.0,
      "model_version": "fastino/gliner2.5-multi-v1+date+organisation+legal+person+share+location"
     },
-    "result_count": 18,
+    "result_count": 17,
     "unique_id": "1409575d-df95-40d6-a17e-c5b13d45e563",
     "import_id": null,
     "last_action": null,
@@ -26590,22 +26416,6 @@
       "from_name": "label"
      },
      {
-      "id": "XsNBOiBKYF",
-      "type": "labels",
-      "score": 0.9854,
-      "value": {
-       "end": 397,
-       "text": "4 heures",
-       "start": 389,
-       "labels": [
-        "time_period"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
       "id": "wVm7pmuLn0",
       "type": "labels",
       "score": 0.9995,
@@ -26653,7 +26463,7 @@
       "from_name": "label"
      },
      {
-      "id": "d493130bab",
+      "id": "b111d3aea7",
       "type": "labels",
       "origin": "manual",
       "from_name": "label",
@@ -26915,7 +26725,7 @@
      "mislabeling": 0.0,
      "model_version": "fastino/gliner2.5-multi-v1+date+organisation+legal+person+share+location"
     },
-    "result_count": 17,
+    "result_count": 16,
     "unique_id": "3ee0a823-d686-4626-be6b-e2a94dd4a7d2",
     "import_id": null,
     "last_action": null,
@@ -27434,22 +27244,6 @@
       "from_name": "label"
      },
      {
-      "id": "jZNlW7yCWK",
-      "type": "labels",
-      "score": 0.9887,
-      "value": {
-       "end": 415,
-       "text": "4 heures",
-       "start": 407,
-       "labels": [
-        "time_period"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
       "id": "P3s2vLCD5A",
       "type": "labels",
       "score": 0.9997,
@@ -27497,7 +27291,7 @@
       "from_name": "label"
      },
      {
-      "id": "65e627da90",
+      "id": "a5498e341f",
       "type": "labels",
       "origin": "manual",
       "from_name": "label",
@@ -27745,7 +27539,7 @@
      "mislabeling": 0.0,
      "model_version": "fastino/gliner2.5-multi-v1+date+organisation+legal+person+share+location"
     },
-    "result_count": 16,
+    "result_count": 15,
     "unique_id": "63e6ab14-a275-4ea2-80ca-646a4166d10f",
     "import_id": null,
     "last_action": null,
@@ -28138,22 +27932,6 @@
       "from_name": "label"
      },
      {
-      "id": "-sQeERy4O3",
-      "type": "labels",
-      "score": 0.9878,
-      "value": {
-       "end": 407,
-       "text": "4 heures",
-       "start": 399,
-       "labels": [
-        "time_period"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
       "id": "kjST6kLhRI",
       "type": "labels",
       "score": 0.9999,
@@ -28201,7 +27979,7 @@
       "from_name": "label"
      },
      {
-      "id": "d360d54691",
+      "id": "2712e287ba",
       "type": "labels",
       "origin": "manual",
       "from_name": "label",
@@ -28463,7 +28241,7 @@
      "mislabeling": 0.0,
      "model_version": "fastino/gliner2.5-multi-v1+date+organisation+legal+person+share+location"
     },
-    "result_count": 17,
+    "result_count": 16,
     "unique_id": "92ecd477-4a15-479a-99c2-6683192abd2f",
     "import_id": null,
     "last_action": null,
@@ -28562,39 +28340,26 @@
        "text": "cent mille francs",
        "start": 98,
        "labels": [
-        "capital_nominal_value"
+        "amount"
        ]
       },
       "origin": "prediction-changed",
       "to_name": "text",
-      "from_name": "label"
+      "from_name": "label",
+      "meta": {
+       "money_kind": "capital_nominal_value"
+      }
      },
      {
       "id": "qnoNgU61Jj",
       "type": "labels",
       "score": 0.8981,
       "value": {
-       "end": 148,
-       "text": "deux cents",
+       "end": 156,
+       "text": "deux cents actions",
        "start": 138,
        "labels": [
-        "number_of_shares"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
-      "id": "d-Rs6w86Zn",
-      "type": "labels",
-      "score": 0.9765,
-      "value": {
-       "end": 156,
-       "text": "actions",
-       "start": 149,
-       "labels": [
-        "share_class"
+        "quantity"
        ]
       },
       "origin": "prediction",
@@ -28610,12 +28375,30 @@
        "text": "cinq cents francs",
        "start": 160,
        "labels": [
-        "share_nominal_value"
+        "amount"
        ]
       },
       "origin": "prediction",
       "to_name": "text",
-      "from_name": "label"
+      "from_name": "label",
+      "meta": {
+       "money_kind": "share_nominal_value"
+      }
+     },
+     {
+      "id": "d2522f5a10",
+      "type": "labels",
+      "origin": "manual",
+      "from_name": "label",
+      "to_name": "text",
+      "value": {
+       "start": 27,
+       "end": 34,
+       "text": "capital",
+       "labels": [
+        "capital_category"
+       ]
+      }
      }
     ],
     "was_cancelled": false,
@@ -29046,22 +28829,6 @@
     "completed_by": 2,
     "result": [
      {
-      "id": "xb28TTbpS1",
-      "type": "labels",
-      "score": 0.9958,
-      "value": {
-       "end": 10,
-       "text": "Enregistré",
-       "start": 0,
-       "labels": [
-        "legal_act"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
       "id": "lBmVJpmehZ",
       "type": "labels",
       "score": 0.9985,
@@ -29139,6 +28906,21 @@
       "origin": "manual",
       "to_name": "text",
       "from_name": "label"
+     },
+     {
+      "id": "df8454e860",
+      "type": "labels",
+      "origin": "manual",
+      "from_name": "label",
+      "to_name": "text",
+      "value": {
+       "start": 108,
+       "end": 116,
+       "text": "7 francs",
+       "labels": [
+        "amount"
+       ]
+      }
      }
     ],
     "was_cancelled": false,
@@ -29613,12 +29395,15 @@
        "text": "100,000 francs",
        "start": 315,
        "labels": [
-        "share_nominal_value"
+        "amount"
        ]
       },
       "origin": "prediction",
       "to_name": "text",
-      "from_name": "label"
+      "from_name": "label",
+      "meta": {
+       "money_kind": "capital_nominal_value"
+      }
      },
      {
       "id": "s2o0NwWRQB",
@@ -29628,12 +29413,30 @@
        "text": "50,000 fr.",
        "start": 274,
        "labels": [
-        "capital_nominal_value"
+        "amount"
        ]
       },
       "origin": "manual",
       "to_name": "text",
-      "from_name": "label"
+      "from_name": "label",
+      "meta": {
+       "money_kind": "capital_nominal_value"
+      }
+     },
+     {
+      "id": "e545096886",
+      "type": "labels",
+      "origin": "manual",
+      "from_name": "label",
+      "to_name": "text",
+      "value": {
+       "start": 288,
+       "end": 295,
+       "text": "capital",
+       "labels": [
+        "capital_category"
+       ]
+      }
      }
     ],
     "was_cancelled": false,
@@ -29785,7 +29588,7 @@
      "mislabeling": 0.0,
      "model_version": "fastino/gliner2.5-multi-v1+date+organisation+legal+person+share+location"
     },
-    "result_count": 10,
+    "result_count": 11,
     "unique_id": "ae6880c3-7314-49f7-a7ec-4ffed2f50176",
     "import_id": null,
     "last_action": null,
@@ -29843,22 +29646,6 @@
     "id": 17368,
     "completed_by": 2,
     "result": [
-     {
-      "id": "pfGvFMEMFF",
-      "type": "labels",
-      "score": 0.9954,
-      "value": {
-       "end": 10,
-       "text": "Enregistré",
-       "start": 0,
-       "labels": [
-        "legal_act"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
      {
       "id": "XKknuhtjjw",
       "type": "labels",
@@ -29937,6 +29724,21 @@
       "origin": "manual",
       "to_name": "text",
       "from_name": "label"
+     },
+     {
+      "id": "d2e177e47d",
+      "type": "labels",
+      "origin": "manual",
+      "from_name": "label",
+      "to_name": "text",
+      "value": {
+       "start": 102,
+       "end": 113,
+       "text": "2 fr. 40 c.",
+       "labels": [
+        "amount"
+       ]
+      }
      }
     ],
     "was_cancelled": false,
@@ -30143,12 +29945,15 @@
        "text": "cinquante mille à cent mille francs",
        "start": 129,
        "labels": [
-        "capital_nominal_value"
+        "amount"
        ]
       },
       "origin": "prediction-changed",
       "to_name": "text",
-      "from_name": "label"
+      "from_name": "label",
+      "meta": {
+       "money_kind": "share_nominal_value"
+      }
      },
      {
       "id": "HOoA4c1dkA",
@@ -30175,7 +29980,7 @@
        "text": "actions",
        "start": 189,
        "labels": [
-        "share_class"
+        "security"
        ]
       },
       "origin": "prediction",
@@ -30191,12 +29996,30 @@
        "text": "cinq cents francs",
        "start": 210,
        "labels": [
-        "share_nominal_value"
+        "amount"
        ]
       },
       "origin": "prediction",
       "to_name": "text",
-      "from_name": "label"
+      "from_name": "label",
+      "meta": {
+       "money_kind": "share_nominal_value"
+      }
+     },
+     {
+      "id": "022e0846ec",
+      "type": "labels",
+      "origin": "manual",
+      "from_name": "label",
+      "to_name": "text",
+      "value": {
+       "start": 106,
+       "end": 113,
+       "text": "capital",
+       "labels": [
+        "capital_category"
+       ]
+      }
      }
     ],
     "was_cancelled": false,
@@ -30306,7 +30129,7 @@
      "mislabeling": 0.0,
      "model_version": "fastino/gliner2.5-multi-v1+date+organisation+legal+person+share+location"
     },
-    "result_count": 5,
+    "result_count": 6,
     "unique_id": "d151c06c-fda5-49b8-81ca-6d40f23d80f2",
     "import_id": null,
     "last_action": null,
@@ -30364,22 +30187,6 @@
     "id": 17370,
     "completed_by": 2,
     "result": [
-     {
-      "id": "dlOkpXUrD9",
-      "type": "labels",
-      "score": 0.9951,
-      "value": {
-       "end": 10,
-       "text": "Enregistré",
-       "start": 0,
-       "labels": [
-        "legal_act"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
      {
       "id": "6BZ5XQVyQF",
       "type": "labels",
@@ -30458,6 +30265,21 @@
       "origin": "manual",
       "to_name": "text",
       "from_name": "label"
+     },
+     {
+      "id": "6d3e21ef03",
+      "type": "labels",
+      "origin": "manual",
+      "from_name": "label",
+      "to_name": "text",
+      "value": {
+       "start": 102,
+       "end": 113,
+       "text": "2 fr. 40 c.",
+       "labels": [
+        "amount"
+       ]
+      }
      }
     ],
     "was_cancelled": false,
@@ -30755,8 +30577,8 @@
       "id": "vXjJ4ZnZmF",
       "type": "labels",
       "value": {
-       "end": 5,
-       "text": "3080.",
+       "end": 4,
+       "text": "3080",
        "start": 0,
        "labels": [
         "deed_number"
@@ -31428,7 +31250,7 @@
       "from_name": "label"
      },
      {
-      "id": "d927eb6a0d",
+      "id": "352fa13763",
       "type": "labels",
       "origin": "manual",
       "from_name": "label",
@@ -31987,22 +31809,6 @@
       "from_name": "label"
      },
      {
-      "id": "zwZGt1ucgR",
-      "type": "labels",
-      "score": 0.9766,
-      "value": {
-       "end": 26,
-       "text": "publié",
-       "start": 20,
-       "labels": [
-        "legal_act"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
       "id": "mp3w9dtgDW",
       "type": "labels",
       "score": 0.9986,
@@ -32028,22 +31834,6 @@
        "start": 74,
        "labels": [
         "date"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
-      "id": "jtXP9HVRMf",
-      "type": "labels",
-      "score": 0.9543,
-      "value": {
-       "end": 97,
-       "text": "publié",
-       "start": 91,
-       "labels": [
-        "legal_act"
        ]
       },
       "origin": "prediction",
@@ -32083,22 +31873,6 @@
       "from_name": "label"
      },
      {
-      "id": "7hkzyrSFTc",
-      "type": "labels",
-      "score": 0.9573,
-      "value": {
-       "end": 164,
-       "text": "publié",
-       "start": 158,
-       "labels": [
-        "legal_act"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
       "id": "y1gOmLl1Yq",
       "type": "labels",
       "score": 0.9989,
@@ -32124,22 +31898,6 @@
        "start": 205,
        "labels": [
         "date"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
-      "id": "LUrnlf_4gp",
-      "type": "labels",
-      "score": 0.9551,
-      "value": {
-       "end": 228,
-       "text": "publié",
-       "start": 222,
-       "labels": [
-        "legal_act"
        ]
       },
       "origin": "prediction",
@@ -32179,22 +31937,6 @@
       "from_name": "label"
      },
      {
-      "id": "kczweYDzaN",
-      "type": "labels",
-      "score": 0.9501,
-      "value": {
-       "end": 293,
-       "text": "publié",
-       "start": 287,
-       "labels": [
-        "legal_act"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
       "id": "JFmyrczsPD",
       "type": "labels",
       "score": 0.9991,
@@ -32220,22 +31962,6 @@
        "start": 336,
        "labels": [
         "date"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
-      "id": "o92l9MFLy7",
-      "type": "labels",
-      "score": 0.968,
-      "value": {
-       "end": 359,
-       "text": "publié",
-       "start": 353,
-       "labels": [
-        "legal_act"
        ]
       },
       "origin": "prediction",
@@ -32275,22 +32001,6 @@
       "from_name": "label"
      },
      {
-      "id": "ZFyeUyckwd",
-      "type": "labels",
-      "score": 0.9738,
-      "value": {
-       "end": 428,
-       "text": "publié",
-       "start": 422,
-       "labels": [
-        "legal_act"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
       "id": "SbHaZkUZX5",
       "type": "labels",
       "score": 0.9992,
@@ -32316,22 +32026,6 @@
        "start": 474,
        "labels": [
         "date"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
-      "id": "WXxmMPEyJe",
-      "type": "labels",
-      "score": 0.9752,
-      "value": {
-       "end": 496,
-       "text": "publié",
-       "start": 490,
-       "labels": [
-        "legal_act"
        ]
       },
       "origin": "prediction",
@@ -32371,22 +32065,6 @@
       "from_name": "label"
      },
      {
-      "id": "tzGPSZJzV6",
-      "type": "labels",
-      "score": 0.9846,
-      "value": {
-       "end": 563,
-       "text": "publié",
-       "start": 557,
-       "labels": [
-        "legal_act"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
       "id": "nkbU4AQYuj",
       "type": "labels",
       "score": 0.9992,
@@ -32412,22 +32090,6 @@
        "start": 606,
        "labels": [
         "date"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
-      "id": "sH-ge7KfGn",
-      "type": "labels",
-      "score": 0.9942,
-      "value": {
-       "end": 629,
-       "text": "publié",
-       "start": 623,
-       "labels": [
-        "legal_act"
        ]
       },
       "origin": "prediction",
@@ -32864,7 +32526,7 @@
      "mislabeling": 0.0,
      "model_version": "fastino/gliner2.5-multi-v1+date+organisation+legal+person+share+location"
     },
-    "result_count": 29,
+    "result_count": 19,
     "unique_id": "715aa593-c67e-46bf-8912-850fff1f44e9",
     "import_id": null,
     "last_action": null,
@@ -33528,22 +33190,6 @@
       "from_name": "label"
      },
      {
-      "id": "KApcQ2B_ZQ",
-      "type": "labels",
-      "score": 0.9961,
-      "value": {
-       "end": 55,
-       "text": "nommé",
-       "start": 50,
-       "labels": [
-        "legal_act"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
       "id": "RykPjCJ2pO",
       "type": "labels",
       "score": 0.9869,
@@ -33771,7 +33417,7 @@
      "mislabeling": 0.0,
      "model_version": "fastino/gliner2.5-multi-v1+date+organisation+legal+person+share+location"
     },
-    "result_count": 8,
+    "result_count": 7,
     "unique_id": "63f4c2e6-4abd-492c-8c75-dfa830b839af",
     "import_id": null,
     "last_action": null,
@@ -33887,22 +33533,6 @@
        "start": 43,
        "labels": [
         "city"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
-      "id": "QEpwADqrmV",
-      "type": "labels",
-      "score": 0.9889,
-      "value": {
-       "end": 60,
-       "text": "nommé",
-       "start": 55,
-       "labels": [
-        "legal_act"
        ]
       },
       "origin": "prediction",
@@ -34106,7 +33736,7 @@
      "mislabeling": 0.0,
      "model_version": "fastino/gliner2.5-multi-v1+date+organisation+legal+person+share+location"
     },
-    "result_count": 8,
+    "result_count": 7,
     "unique_id": "3cbe58db-24fe-4e23-a521-21f6c5d6e901",
     "import_id": null,
     "last_action": null,
@@ -34232,8 +33862,8 @@
       "id": "w1N-DdJAS_",
       "type": "labels",
       "value": {
-       "end": 6,
-       "text": "10638.",
+       "end": 5,
+       "text": "10638",
        "start": 0,
        "labels": [
         "deed_number"
@@ -34397,22 +34027,6 @@
     "completed_by": 2,
     "result": [
      {
-      "id": "fFUjlM59xS",
-      "type": "labels",
-      "score": 0.9875,
-      "value": {
-       "end": 27,
-       "text": "constituée",
-       "start": 17,
-       "labels": [
-        "legal_act"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
       "id": "8u2Nn6aEUI",
       "type": "labels",
       "score": 0.5999,
@@ -34502,22 +34116,6 @@
        "start": 125,
        "labels": [
         "date"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
-      "id": "gpv9qfxTEd",
-      "type": "labels",
-      "score": 0.6253,
-      "value": {
-       "end": 146,
-       "text": "publié",
-       "start": 140,
-       "labels": [
-        "legal_act"
        ]
       },
       "origin": "prediction",
@@ -34734,7 +34332,7 @@
      "mislabeling": 0.0,
      "model_version": "fastino/gliner2.5-multi-v1+date+organisation+legal+person+share+location"
     },
-    "result_count": 10,
+    "result_count": 8,
     "unique_id": "a617c68c-9dfb-4039-8404-154d33a12c97",
     "import_id": null,
     "last_action": null,
@@ -35849,7 +35447,7 @@
        "text": "actions",
        "start": 12,
        "labels": [
-        "share_class"
+        "security"
        ]
       },
       "origin": "prediction",
@@ -35881,7 +35479,7 @@
        "text": "actions",
        "start": 162,
        "labels": [
-        "share_class"
+        "security"
        ]
       },
       "origin": "prediction",
@@ -35903,6 +35501,21 @@
       "origin": "prediction",
       "to_name": "text",
       "from_name": "label"
+     },
+     {
+      "id": "0d6c8b2a3d",
+      "type": "labels",
+      "origin": "manual",
+      "from_name": "label",
+      "to_name": "text",
+      "value": {
+       "start": 88,
+       "end": 94,
+       "text": "action",
+       "labels": [
+        "security"
+       ]
+      }
      }
     ],
     "was_cancelled": false,
@@ -36012,7 +35625,7 @@
      "mislabeling": 0.0,
      "model_version": "fastino/gliner2.5-multi-v1+date+organisation+legal+person+share+location"
     },
-    "result_count": 4,
+    "result_count": 5,
     "unique_id": "ce22c3bd-9188-4f9c-8a69-ab10df92a93f",
     "import_id": null,
     "last_action": null,
@@ -36117,22 +35730,6 @@
       "origin": "prediction",
       "to_name": "text",
       "from_name": "label"
-     },
-     {
-      "id": "wtHJwzpCIK",
-      "type": "labels",
-      "score": 0.873,
-      "value": {
-       "end": 87,
-       "text": "déclare apporter",
-       "start": 71,
-       "labels": [
-        "legal_act"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
      }
     ],
     "was_cancelled": false,
@@ -36228,7 +35825,7 @@
      "mislabeling": 0.0,
      "model_version": "fastino/gliner2.5-multi-v1+date+organisation+legal+person+share+location"
     },
-    "result_count": 4,
+    "result_count": 3,
     "unique_id": "18fed875-3477-46b3-a3c9-79ad7575d44f",
     "import_id": null,
     "last_action": null,
@@ -36537,22 +36134,6 @@
       "origin": "prediction",
       "to_name": "text",
       "from_name": "label"
-     },
-     {
-      "id": "zM-aZ44qbb",
-      "type": "labels",
-      "score": 0.8333,
-      "value": {
-       "end": 216,
-       "text": "enregistré",
-       "start": 206,
-       "labels": [
-        "legal_act"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
      }
     ],
     "was_cancelled": false,
@@ -36662,7 +36243,7 @@
      "mislabeling": 0.0,
      "model_version": "fastino/gliner2.5-multi-v1+date+organisation+legal+person+share+location"
     },
-    "result_count": 6,
+    "result_count": 5,
     "unique_id": "b2560281-3b5e-49bb-9c22-7a5965112498",
     "import_id": null,
     "last_action": null,
@@ -38774,6 +38355,36 @@
       "origin": "manual",
       "to_name": "text",
       "from_name": "label"
+     },
+     {
+      "id": "a05bdb1b04",
+      "type": "labels",
+      "origin": "manual",
+      "from_name": "label",
+      "to_name": "text",
+      "value": {
+       "start": 11,
+       "end": 20,
+       "text": "aandeelen",
+       "labels": [
+        "security"
+       ]
+      }
+     },
+     {
+      "id": "ef5b81e786",
+      "type": "labels",
+      "origin": "manual",
+      "from_name": "label",
+      "to_name": "text",
+      "value": {
+       "start": 175,
+       "end": 184,
+       "text": "aandeelen",
+       "labels": [
+        "security"
+       ]
+      }
      }
     ],
     "was_cancelled": false,
@@ -38855,7 +38466,7 @@
      "mislabeling": 0.0,
      "model_version": "fastino/gliner2.5-multi-v1+date+organisation+legal+person+share+location"
     },
-    "result_count": 6,
+    "result_count": 8,
     "unique_id": "d55da86b-5ca1-4b1d-b085-96a5a56ef9ae",
     "import_id": null,
     "last_action": null,
@@ -39169,7 +38780,7 @@
        "text": "driehonderd",
        "start": 27,
        "labels": [
-        "number_of_shares"
+        "quantity"
        ]
       },
       "origin": "prediction",
@@ -39185,12 +38796,15 @@
        "text": "duizend franken",
        "start": 62,
        "labels": [
-        "share_nominal_value"
+        "amount"
        ]
       },
       "origin": "prediction",
       "to_name": "text",
-      "from_name": "label"
+      "from_name": "label",
+      "meta": {
+       "money_kind": "capital_nominal_value"
+      }
      },
      {
       "id": "plZDVZtOlM",
@@ -39201,7 +38815,7 @@
        "text": "driehonderd",
        "start": 87,
        "labels": [
-        "number_of_shares"
+        "quantity"
        ]
       },
       "origin": "prediction",
@@ -39232,7 +38846,7 @@
        "text": "kapitaalsaandeelen",
        "start": 39,
        "labels": [
-        "share_class"
+        "security"
        ]
       },
       "origin": "manual",
@@ -39247,7 +38861,7 @@
        "text": "stichtersaandeelen",
        "start": 99,
        "labels": [
-        "share_class"
+        "security"
        ]
       },
       "origin": "manual",
@@ -39439,6 +39053,21 @@
       "origin": "prediction-changed",
       "to_name": "text",
       "from_name": "label"
+     },
+     {
+      "id": "b0b28efd96",
+      "type": "labels",
+      "origin": "manual",
+      "from_name": "label",
+      "to_name": "text",
+      "value": {
+       "start": 33,
+       "end": 40,
+       "text": "aandeel",
+       "labels": [
+        "security"
+       ]
+      }
      }
     ],
     "was_cancelled": false,
@@ -39506,7 +39135,7 @@
      "mislabeling": 0.0,
      "model_version": "fastino/gliner2.5-multi-v1+date+organisation+legal+person+share+location"
     },
-    "result_count": 3,
+    "result_count": 4,
     "unique_id": "82537c5e-1745-4c9e-b96e-fdd368d2da6d",
     "import_id": null,
     "last_action": null,
@@ -41190,22 +40819,6 @@
       "from_name": "label"
      },
      {
-      "id": "AhADAvz08V",
-      "type": "labels",
-      "score": 0.9612,
-      "value": {
-       "end": 87,
-       "text": "désigne",
-       "start": 80,
-       "labels": [
-        "legal_act"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
       "id": "pXfP6acgi4",
       "type": "labels",
       "score": 0.8834,
@@ -41685,7 +41298,7 @@
      "mislabeling": 0.0,
      "model_version": "fastino/gliner2.5-multi-v1+date+organisation+legal+person+share+location"
     },
-    "result_count": 20,
+    "result_count": 19,
     "unique_id": "3a1b7f61-2061-410a-b4d2-7102c70d607a",
     "import_id": null,
     "last_action": null,
@@ -41776,7 +41389,7 @@
       "from_name": "label"
      },
      {
-      "id": "6ec66e31f7",
+      "id": "160d3db097",
       "type": "labels",
       "origin": "manual",
       "from_name": "label",
@@ -41925,7 +41538,7 @@
        "text": "actions",
        "start": 127,
        "labels": [
-        "share_class"
+        "security"
        ]
       },
       "origin": "prediction",
@@ -42067,7 +41680,7 @@
        "text": "actions",
        "start": 114,
        "labels": [
-        "share_class"
+        "security"
        ]
       },
       "origin": "prediction",
@@ -42083,7 +41696,7 @@
        "text": "actions",
        "start": 293,
        "labels": [
-        "share_class"
+        "security"
        ]
       },
       "origin": "prediction",
@@ -42105,6 +41718,21 @@
       "origin": "prediction",
       "to_name": "text",
       "from_name": "label"
+     },
+     {
+      "id": "3adc06ba39",
+      "type": "labels",
+      "origin": "manual",
+      "from_name": "label",
+      "to_name": "text",
+      "value": {
+       "start": 229,
+       "end": 236,
+       "text": "capital",
+       "labels": [
+        "capital_category"
+       ]
+      }
      }
     ],
     "was_cancelled": false,
@@ -42186,7 +41814,7 @@
      "mislabeling": 0.0,
      "model_version": "fastino/gliner2.5-multi-v1+date+organisation+legal+person+share+location"
     },
-    "result_count": 4,
+    "result_count": 5,
     "unique_id": "388c48a9-c5f4-46f3-99ba-0ab4155e11de",
     "import_id": null,
     "last_action": null,
@@ -42275,21 +41903,6 @@
       "origin": "prediction",
       "to_name": "text",
       "from_name": "label"
-     },
-     {
-      "id": "nfO1TIBYgt",
-      "type": "labels",
-      "value": {
-       "end": 48,
-       "text": "Compte de profits et pertes de l'exercice social",
-       "start": 0,
-       "labels": [
-        "legal_act"
-       ]
-      },
-      "origin": "manual",
-      "to_name": "text",
-      "from_name": "label"
      }
     ],
     "was_cancelled": false,
@@ -42371,7 +41984,7 @@
      "mislabeling": 0.0,
      "model_version": "fastino/gliner2.5-multi-v1+date+organisation+legal+person+share+location"
     },
-    "result_count": 3,
+    "result_count": 2,
     "unique_id": "6a00f97a-29f1-4865-945f-ccf8fccad7ec",
     "import_id": null,
     "last_action": null,
@@ -42490,21 +42103,6 @@
        ]
       },
       "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
-      "id": "GeWaUqdtHG",
-      "type": "labels",
-      "value": {
-       "end": 19,
-       "text": "Constituée par acte",
-       "start": 0,
-       "labels": [
-        "legal_act"
-       ]
-      },
-      "origin": "manual",
       "to_name": "text",
       "from_name": "label"
      },
@@ -42660,7 +42258,7 @@
      "mislabeling": 0.0,
      "model_version": "fastino/gliner2.5-multi-v1+date+organisation+legal+person+share+location"
     },
-    "result_count": 7,
+    "result_count": 6,
     "unique_id": "78684716-b08f-4cb8-bbba-5dd8476bf362",
     "import_id": null,
     "last_action": null,
@@ -43096,7 +42694,7 @@
        "text": "actions",
        "start": 115,
        "labels": [
-        "share_class"
+        "security"
        ]
       },
       "origin": "prediction",
@@ -43228,38 +42826,6 @@
     "completed_by": 2,
     "result": [
      {
-      "id": "c47WQwjSEi",
-      "type": "labels",
-      "score": 0.9901,
-      "value": {
-       "end": 8,
-       "text": "bilan",
-       "start": 3,
-       "labels": [
-        "legal_act"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
-      "id": "mEGxIBfhA8",
-      "type": "labels",
-      "score": 0.9714,
-      "value": {
-       "end": 42,
-       "text": "compte de profits et pertes",
-       "start": 15,
-       "labels": [
-        "legal_act"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
       "id": "VIEOWTTWuC",
       "type": "labels",
       "score": 0.9989,
@@ -43300,7 +42866,7 @@
        "text": "obligations",
        "start": 107,
        "labels": [
-        "share_class"
+        "security"
        ]
       },
       "origin": "prediction",
@@ -43316,7 +42882,7 @@
        "text": "30 francs",
        "start": 136,
        "labels": [
-        "share_nominal_value"
+        "amount"
        ]
       },
       "origin": "prediction",
@@ -43461,7 +43027,7 @@
      "mislabeling": 0.0,
      "model_version": "fastino/gliner2.5-multi-v1+date+organisation+legal+person+share+location"
     },
-    "result_count": 7,
+    "result_count": 5,
     "unique_id": "9046a8ba-d483-4338-b7ef-55c7c691931b",
     "import_id": null,
     "last_action": null,
@@ -43577,22 +43143,6 @@
        "start": 66,
        "labels": [
         "corporate_position"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
-      "id": "TAMT34MyeI",
-      "type": "labels",
-      "score": 0.927,
-      "value": {
-       "end": 88,
-       "text": "réélit",
-       "start": 82,
-       "labels": [
-        "legal_act"
        ]
       },
       "origin": "prediction",
@@ -44158,7 +43708,7 @@
      "mislabeling": 0.0,
      "model_version": "fastino/gliner2.5-multi-v1+date+organisation+legal+person+share+location"
     },
-    "result_count": 21,
+    "result_count": 20,
     "unique_id": "89e89a89-8648-48ac-afde-8a3ec65b0ba7",
     "import_id": null,
     "last_action": null,
@@ -44779,22 +44329,6 @@
     "completed_by": 2,
     "result": [
      {
-      "id": "LgSQNcCjiC",
-      "type": "labels",
-      "score": 0.9972,
-      "value": {
-       "end": 10,
-       "text": "Enregistré",
-       "start": 0,
-       "labels": [
-        "legal_act"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
       "id": "IkABaLXgdU",
       "type": "labels",
       "score": 0.9989,
@@ -44873,6 +44407,21 @@
       "origin": "prediction",
       "to_name": "text",
       "from_name": "label"
+     },
+     {
+      "id": "84646fde4a",
+      "type": "labels",
+      "origin": "manual",
+      "from_name": "label",
+      "to_name": "text",
+      "value": {
+       "start": 99,
+       "end": 111,
+       "text": "12 fr. 50 c.",
+       "labels": [
+        "amount"
+       ]
+      }
      }
     ],
     "was_cancelled": false,
@@ -45898,22 +45447,6 @@
       "from_name": "label"
      },
      {
-      "id": "iVFce5rZNB",
-      "type": "labels",
-      "score": 0.7102,
-      "value": {
-       "end": 402,
-       "text": "publiés",
-       "start": 395,
-       "labels": [
-        "legal_act"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
       "id": "H-xKljUlsu",
       "type": "labels",
       "score": 0.9937,
@@ -46208,7 +45741,7 @@
      "mislabeling": 0.0,
      "model_version": "fastino/gliner2.5-multi-v1+date+organisation+legal+person+share+location"
     },
-    "result_count": 17,
+    "result_count": 16,
     "unique_id": "3b0f19f3-424a-4df4-b43f-575e6e84a240",
     "import_id": null,
     "last_action": null,
@@ -46339,7 +45872,7 @@
        "text": "titres",
        "start": 146,
        "labels": [
-        "share_class"
+        "security"
        ]
       },
       "origin": "prediction",
@@ -46356,22 +45889,6 @@
        "start": 223,
        "labels": [
         "corporate_body"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
-      "id": "Lr0HvvkhYr",
-      "type": "labels",
-      "score": 0.952,
-      "value": {
-       "end": 404,
-       "text": "convocations",
-       "start": 392,
-       "labels": [
-        "legal_act"
        ]
       },
       "origin": "prediction",
@@ -46514,7 +46031,7 @@
      "mislabeling": 0.0,
      "model_version": "fastino/gliner2.5-multi-v1+date+organisation+legal+person+share+location"
     },
-    "result_count": 7,
+    "result_count": 6,
     "unique_id": "03d63bb4-a170-414a-963a-0d07169e8d97",
     "import_id": null,
     "last_action": null,
@@ -46597,7 +46114,7 @@
        "text": "action privilégiée",
        "start": 137,
        "labels": [
-        "share_class"
+        "security"
        ]
       },
       "origin": "prediction",
@@ -46613,7 +46130,7 @@
        "text": "soixante-cinq francs bruts",
        "start": 176,
        "labels": [
-        "share_nominal_value"
+        "amount"
        ]
       },
       "origin": "prediction",
@@ -47117,6 +46634,21 @@
       "origin": "prediction",
       "to_name": "text",
       "from_name": "label"
+     },
+     {
+      "id": "4e9c8a1902",
+      "type": "labels",
+      "origin": "manual",
+      "from_name": "label",
+      "to_name": "text",
+      "value": {
+       "start": 118,
+       "end": 134,
+       "text": "fonds de réserve",
+       "labels": [
+        "capital_category"
+       ]
+      }
      }
     ],
     "was_cancelled": false,
@@ -47170,7 +46702,7 @@
      "mislabeling": 0.0,
      "model_version": "fastino/gliner2.5-multi-v1+date+organisation+legal+person+share+location"
     },
-    "result_count": 2,
+    "result_count": 3,
     "unique_id": "b18a26a6-c5fd-4173-aa0d-3e12ea75a0fa",
     "import_id": null,
     "last_action": null,
@@ -47261,20 +46793,19 @@
       "from_name": "label"
      },
      {
-      "id": "12fpTNT6Wm",
+      "id": "da11ea18ec",
       "type": "labels",
-      "score": 0.6233,
-      "value": {
-       "end": 213,
-       "text": "reporté",
-       "start": 206,
-       "labels": [
-        "legal_act"
-       ]
-      },
-      "origin": "prediction",
+      "origin": "manual",
+      "from_name": "label",
       "to_name": "text",
-      "from_name": "label"
+      "value": {
+       "start": 150,
+       "end": 166,
+       "text": "fonds de réserve",
+       "labels": [
+        "capital_category"
+       ]
+      }
      }
     ],
     "was_cancelled": false,
@@ -47607,27 +47138,11 @@
       "type": "labels",
       "score": 0.889,
       "value": {
-       "end": 58,
-       "text": "seize cents",
+       "end": 83,
+       "text": "seize cents parts sociales nouvelles",
        "start": 47,
        "labels": [
-        "number_of_shares"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
-      "id": "HU7KzPhO40",
-      "type": "labels",
-      "score": 0.855,
-      "value": {
-       "end": 73,
-       "text": "parts sociales",
-       "start": 59,
-       "labels": [
-        "share_class"
+        "quantity"
        ]
       },
       "origin": "prediction",
@@ -47643,7 +47158,7 @@
        "text": "deux mille quatre cents",
        "start": 125,
        "labels": [
-        "number_of_shares"
+        "quantity"
        ]
       },
       "origin": "prediction",
@@ -47691,7 +47206,7 @@
        "text": "parts sociales",
        "start": 321,
        "labels": [
-        "share_class"
+        "security"
        ]
       },
       "origin": "prediction",
@@ -47834,7 +47349,7 @@
      "mislabeling": 0.0,
      "model_version": "fastino/gliner2.5-multi-v1+date+organisation+legal+person+share+location"
     },
-    "result_count": 8,
+    "result_count": 7,
     "unique_id": "e064a6aa-8508-40b2-a36b-c733f81882b3",
     "import_id": null,
     "last_action": null,
@@ -47913,27 +47428,11 @@
       "type": "labels",
       "score": 0.9136,
       "value": {
-       "end": 26,
-       "text": "seize cents",
+       "end": 46,
+       "text": "seize cents parts bénéficiaires",
        "start": 15,
        "labels": [
-        "number_of_shares"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
-      "id": "k4b3B-s3ZV",
-      "type": "labels",
-      "score": 0.9574,
-      "value": {
-       "end": 46,
-       "text": "parts bénéficiaires",
-       "start": 27,
-       "labels": [
-        "share_class"
+        "quantity"
        ]
       },
       "origin": "prediction",
@@ -47949,7 +47448,7 @@
        "text": "valeur nominale",
        "start": 53,
        "labels": [
-        "share_nominal_value"
+        "amount"
        ]
       },
       "origin": "prediction",
@@ -47965,7 +47464,7 @@
        "text": "une voix",
        "start": 89,
        "labels": [
-        "number_of_votes"
+        "quantity"
        ]
       },
       "origin": "prediction",
@@ -47981,7 +47480,7 @@
        "text": "parts sociales",
        "start": 109,
        "labels": [
-        "share_class"
+        "security"
        ]
       },
       "origin": "prediction",
@@ -48061,7 +47560,7 @@
        "text": "parts sociales",
        "start": 284,
        "labels": [
-        "share_class"
+        "security"
        ]
       },
       "origin": "prediction",
@@ -48260,7 +47759,7 @@
      "mislabeling": 0.0,
      "model_version": "fastino/gliner2.5-multi-v1+date+organisation+legal+person+share+location"
     },
-    "result_count": 11,
+    "result_count": 10,
     "unique_id": "db93304c-3f93-4df3-84be-d98fb6d220d1",
     "import_id": null,
     "last_action": null,
@@ -48343,39 +47842,26 @@
        "text": "un million de francs",
        "start": 39,
        "labels": [
-        "capital_nominal_value"
+        "amount"
        ]
       },
       "origin": "prediction-changed",
       "to_name": "text",
-      "from_name": "label"
+      "from_name": "label",
+      "meta": {
+       "money_kind": "capital_nominal_value"
+      }
      },
      {
       "id": "iY1pGT4UKx",
       "type": "labels",
       "score": 0.9428,
       "value": {
-       "end": 76,
-       "text": "seize cents",
+       "end": 101,
+       "text": "seize cents parts sociales nouvelles",
        "start": 65,
        "labels": [
-        "number_of_shares"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
-      "id": "YUE2_louYy",
-      "type": "labels",
-      "score": 0.8682,
-      "value": {
-       "end": 91,
-       "text": "parts sociales",
-       "start": 77,
-       "labels": [
-        "share_class"
+        "quantity"
        ]
       },
       "origin": "prediction",
@@ -48387,27 +47873,11 @@
       "type": "labels",
       "score": 0.5699,
       "value": {
-       "end": 114,
-       "text": "mille",
+       "end": 134,
+       "text": "mille parts bénéficiaires",
        "start": 109,
        "labels": [
-        "number_of_shares"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
-      "id": "wFwrZ6T2-b",
-      "type": "labels",
-      "score": 0.6983,
-      "value": {
-       "end": 134,
-       "text": "parts bénéficiaires",
-       "start": 115,
-       "labels": [
-        "share_class"
+        "quantity"
        ]
       },
       "origin": "prediction",
@@ -48471,7 +47941,7 @@
        "text": "douze cents",
        "start": 284,
        "labels": [
-        "number_of_shares"
+        "quantity"
        ]
       },
       "origin": "prediction",
@@ -48483,27 +47953,11 @@
       "type": "labels",
       "score": 0.956,
       "value": {
-       "end": 314,
-       "text": "seize cents",
+       "end": 339,
+       "text": "seize cents parts sociales nouvelles",
        "start": 303,
        "labels": [
-        "number_of_shares"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
-      "id": "itCojXzrjF",
-      "type": "labels",
-      "score": 0.8495,
-      "value": {
-       "end": 329,
-       "text": "parts sociales",
-       "start": 315,
-       "labels": [
-        "share_class"
+        "quantity"
        ]
       },
       "origin": "prediction",
@@ -48519,7 +47973,7 @@
        "text": "six cents",
        "start": 344,
        "labels": [
-        "number_of_shares"
+        "quantity"
        ]
       },
       "origin": "prediction",
@@ -48535,7 +47989,7 @@
        "text": "parts bénéficiaires",
        "start": 361,
        "labels": [
-        "share_class"
+        "security"
        ]
       },
       "origin": "prediction",
@@ -48547,11 +48001,11 @@
       "type": "labels",
       "score": 0.8059,
       "value": {
-       "end": 388,
-       "text": "quatre",
+       "end": 406,
+       "text": "quatre actions anciennes",
        "start": 382,
        "labels": [
-        "number_of_shares"
+        "quantity"
        ]
       },
       "origin": "prediction",
@@ -48567,7 +48021,7 @@
        "text": "parts sociales",
        "start": 421,
        "labels": [
-        "share_class"
+        "security"
        ]
       },
       "origin": "prediction",
@@ -48595,27 +48049,11 @@
       "type": "labels",
       "score": 0.7931,
       "value": {
-       "end": 475,
-       "text": "deux",
+       "end": 500,
+       "text": "deux parts sociales nouvelles",
        "start": 471,
        "labels": [
-        "number_of_shares"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
-      "id": "tA2GTP82Y1",
-      "type": "labels",
-      "score": 0.8036,
-      "value": {
-       "end": 490,
-       "text": "parts sociales",
-       "start": 476,
-       "labels": [
-        "share_class"
+        "quantity"
        ]
       },
       "origin": "prediction",
@@ -48627,11 +48065,11 @@
       "type": "labels",
       "score": 0.5038,
       "value": {
-       "end": 507,
-       "text": "une",
+       "end": 525,
+       "text": "une part bénéficiaire",
        "start": 504,
        "labels": [
-        "number_of_shares"
+        "quantity"
        ]
       },
       "origin": "prediction",
@@ -48646,7 +48084,7 @@
        "text": "part bénéficiaire.",
        "start": 508,
        "labels": [
-        "share_class"
+        "security"
        ]
       },
       "origin": "manual",
@@ -48957,7 +48395,7 @@
      "mislabeling": 0.0,
      "model_version": "fastino/gliner2.5-multi-v1+date+organisation+legal+person+share+location"
     },
-    "result_count": 21,
+    "result_count": 17,
     "unique_id": "8a190156-798a-4993-8f83-ef53fedb652b",
     "import_id": null,
     "last_action": null,
@@ -49024,12 +48462,15 @@
        "text": "deux cent cinquante mille francs",
        "start": 158,
        "labels": [
-        "capital_nominal_value"
+        "amount"
        ]
       },
       "origin": "prediction-changed",
       "to_name": "text",
-      "from_name": "label"
+      "from_name": "label",
+      "meta": {
+       "money_kind": "capital_nominal_value"
+      }
      },
      {
       "id": "cXCPXZ6Uob",
@@ -49040,7 +48481,7 @@
        "text": "quarante francs",
        "start": 255,
        "labels": [
-        "share_nominal_value"
+        "amount"
        ]
       },
       "origin": "prediction",
@@ -49052,27 +48493,11 @@
       "type": "labels",
       "score": 0.9612,
       "value": {
-       "end": 297,
-       "text": "quatre mille",
+       "end": 312,
+       "text": "quatre mille parts sociales",
        "start": 285,
        "labels": [
-        "number_of_shares"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
-      "id": "lAYUgf34N1",
-      "type": "labels",
-      "score": 0.972,
-      "value": {
-       "end": 312,
-       "text": "parts sociales",
-       "start": 298,
-       "labels": [
-        "share_class"
+        "quantity"
        ]
       },
       "origin": "prediction",
@@ -49158,6 +48583,21 @@
       "origin": "prediction",
       "to_name": "text",
       "from_name": "label"
+     },
+     {
+      "id": "f00c9fb706",
+      "type": "labels",
+      "origin": "manual",
+      "from_name": "label",
+      "to_name": "text",
+      "value": {
+       "start": 70,
+       "end": 84,
+       "text": "réserve légale",
+       "labels": [
+        "capital_category"
+       ]
+      }
      }
     ],
     "was_cancelled": false,
@@ -49392,7 +48832,7 @@
        "text": "six cent vingt-cinq francs",
        "start": 145,
        "labels": [
-        "share_nominal_value"
+        "amount"
        ]
       },
       "origin": "prediction",
@@ -49408,7 +48848,7 @@
        "text": "parts sociales",
        "start": 197,
        "labels": [
-        "share_class"
+        "security"
        ]
       },
       "origin": "prediction",
@@ -49424,7 +48864,7 @@
        "text": "six cent vingt-cinq francs",
        "start": 284,
        "labels": [
-        "share_nominal_value"
+        "amount"
        ]
       },
       "origin": "prediction",
@@ -49440,7 +48880,7 @@
        "text": "parts sociales",
        "start": 471,
        "labels": [
-        "share_class"
+        "security"
        ]
       },
       "origin": "prediction",
@@ -49456,7 +48896,7 @@
        "text": "parts bénéficiaires",
        "start": 505,
        "labels": [
-        "share_class"
+        "security"
        ]
       },
       "origin": "prediction",
@@ -49471,7 +48911,7 @@
        "text": "un quart",
        "start": 492,
        "labels": [
-        "number_of_shares"
+        "quantity"
        ]
       },
       "origin": "manual",
@@ -49486,7 +48926,7 @@
        "text": "trois quarts",
        "start": 453,
        "labels": [
-        "number_of_shares"
+        "quantity"
        ]
       },
       "origin": "manual",
@@ -49902,7 +49342,7 @@
        "text": "actions",
        "start": 226,
        "labels": [
-        "share_class"
+        "security"
        ]
       },
       "origin": "prediction",
@@ -49950,7 +49390,7 @@
        "text": "deux mille deux cent vingt-six",
        "start": 271,
        "labels": [
-        "number_of_shares"
+        "quantity"
        ]
       },
       "origin": "prediction",
@@ -50531,27 +49971,11 @@
       "type": "labels",
       "score": 0.7474,
       "value": {
-       "end": 72,
-       "text": "deux mille quatre cents",
+       "end": 87,
+       "text": "deux mille quatre cents parts sociales",
        "start": 49,
        "labels": [
-        "number_of_shares"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
-      "id": "UIFDe536L-",
-      "type": "labels",
-      "score": 0.977,
-      "value": {
-       "end": 87,
-       "text": "parts sociales",
-       "start": 73,
-       "labels": [
-        "share_class"
+        "quantity"
        ]
       },
       "origin": "prediction",
@@ -50579,27 +50003,11 @@
       "type": "labels",
       "score": 0.829,
       "value": {
-       "end": 160,
-       "text": "seize cents",
+       "end": 185,
+       "text": "seize cents parts sociales nouvelles",
        "start": 149,
        "labels": [
-        "number_of_shares"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
-      "id": "pKPgoOKQ9W",
-      "type": "labels",
-      "score": 0.9202,
-      "value": {
-       "end": 175,
-       "text": "parts sociales",
-       "start": 161,
-       "labels": [
-        "share_class"
+        "quantity"
        ]
       },
       "origin": "prediction",
@@ -50611,27 +50019,11 @@
       "type": "labels",
       "score": 0.8206,
       "value": {
-       "end": 286,
-       "text": "deux mille quatre cents",
+       "end": 301,
+       "text": "deux mille quatre cents parts sociales",
        "start": 263,
        "labels": [
-        "number_of_shares"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
-      "id": "l3qdQ_T7V4",
-      "type": "labels",
-      "score": 0.9806,
-      "value": {
-       "end": 301,
-       "text": "parts sociales",
-       "start": 287,
-       "labels": [
-        "share_class"
+        "quantity"
        ]
       },
       "origin": "prediction",
@@ -50679,7 +50071,7 @@
        "text": "parts sociales",
        "start": 454,
        "labels": [
-        "share_class"
+        "security"
        ]
       },
       "origin": "prediction",
@@ -50864,7 +50256,7 @@
      "mislabeling": 0.0,
      "model_version": "fastino/gliner2.5-multi-v1+date+organisation+legal+person+share+location"
     },
-    "result_count": 11,
+    "result_count": 8,
     "unique_id": "a37727ed-8d1b-43f2-b8f4-95b15dab8958",
     "import_id": null,
     "last_action": null,
@@ -50927,27 +50319,11 @@
       "type": "labels",
       "score": 0.7008,
       "value": {
-       "end": 5,
-       "text": "cents",
+       "end": 30,
+       "text": "cents parts sociales nouvelles",
        "start": 0,
        "labels": [
-        "number_of_shares"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
-      "id": "OH6zIEMfgt",
-      "type": "labels",
-      "score": 0.8078,
-      "value": {
-       "end": 20,
-       "text": "parts sociales",
-       "start": 6,
-       "labels": [
-        "share_class"
+        "quantity"
        ]
       },
       "origin": "prediction",
@@ -50959,27 +50335,11 @@
       "type": "labels",
       "score": 0.6018,
       "value": {
-       "end": 43,
-       "text": "mille",
+       "end": 63,
+       "text": "mille parts bénéficiaires",
        "start": 38,
        "labels": [
-        "number_of_shares"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
-      "id": "bI3wYV6tRw",
-      "type": "labels",
-      "score": 0.5873,
-      "value": {
-       "end": 63,
-       "text": "parts bénéficiaires",
-       "start": 44,
-       "labels": [
-        "share_class"
+        "quantity"
        ]
       },
       "origin": "prediction",
@@ -51043,7 +50403,7 @@
        "text": "douze cents",
        "start": 175,
        "labels": [
-        "number_of_shares"
+        "quantity"
        ]
       },
       "origin": "prediction",
@@ -51055,27 +50415,11 @@
       "type": "labels",
       "score": 0.7082,
       "value": {
-       "end": 205,
-       "text": "seize cents",
+       "end": 230,
+       "text": "seize cents parts sociales nouvelles",
        "start": 194,
        "labels": [
-        "number_of_shares"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
-      "id": "jUexbTQ6-A",
-      "type": "labels",
-      "score": 0.8102,
-      "value": {
-       "end": 220,
-       "text": "parts sociales",
-       "start": 206,
-       "labels": [
-        "share_class"
+        "quantity"
        ]
       },
       "origin": "prediction",
@@ -51091,7 +50435,7 @@
        "text": "six cents",
        "start": 235,
        "labels": [
-        "number_of_shares"
+        "quantity"
        ]
       },
       "origin": "prediction",
@@ -51103,27 +50447,11 @@
       "type": "labels",
       "score": 0.5478,
       "value": {
-       "end": 257,
-       "text": "mille",
+       "end": 277,
+       "text": "mille parts bénéficiaires",
        "start": 252,
        "labels": [
-        "number_of_shares"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
-      "id": "1lD5OKBJ_O",
-      "type": "labels",
-      "score": 0.55,
-      "value": {
-       "end": 277,
-       "text": "parts bénéficiaires",
-       "start": 258,
-       "labels": [
-        "share_class"
+        "quantity"
        ]
       },
       "origin": "prediction",
@@ -51135,11 +50463,11 @@
       "type": "labels",
       "score": 0.77,
       "value": {
-       "end": 285,
-       "text": "quatre",
+       "end": 303,
+       "text": "quatre actions anciennes",
        "start": 279,
        "labels": [
-        "number_of_shares"
+        "quantity"
        ]
       },
       "origin": "prediction",
@@ -51155,7 +50483,7 @@
        "text": "parts sociales",
        "start": 318,
        "labels": [
-        "share_class"
+        "security"
        ]
       },
       "origin": "prediction",
@@ -51167,45 +50495,14 @@
       "type": "labels",
       "score": 0.7433,
       "value": {
-       "end": 373,
-       "text": "deux",
+       "end": 398,
+       "text": "deux parts sociales nouvelles",
        "start": 369,
        "labels": [
-        "number_of_shares"
+        "quantity"
        ]
       },
       "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
-      "id": "aICSskPm9Y",
-      "type": "labels",
-      "score": 0.8118,
-      "value": {
-       "end": 388,
-       "text": "parts sociales",
-       "start": 374,
-       "labels": [
-        "share_class"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
-      "id": "2oPXiQVqt1",
-      "type": "labels",
-      "value": {
-       "end": 425,
-       "text": "part bénéficiaire",
-       "start": 408,
-       "labels": [
-        "share_class"
-       ]
-      },
-      "origin": "manual",
       "to_name": "text",
       "from_name": "label"
      },
@@ -51213,11 +50510,11 @@
       "id": "6TYg5r-g6O",
       "type": "labels",
       "value": {
-       "end": 407,
-       "text": "d'une",
+       "end": 425,
+       "text": "d'une part bénéficiaire",
        "start": 402,
        "labels": [
-        "number_of_shares"
+        "quantity"
        ]
       },
       "origin": "manual",
@@ -51500,7 +50797,7 @@
      "mislabeling": 0.0,
      "model_version": "fastino/gliner2.5-multi-v1+date+organisation+legal+person+share+location"
     },
-    "result_count": 19,
+    "result_count": 13,
     "unique_id": "49e0586e-a7a5-49f8-9372-df7c7c8e63c5",
     "import_id": null,
     "last_action": null,
@@ -51921,7 +51218,7 @@
        "text": "seize cent septante-quatre voix",
        "start": 86,
        "labels": [
-        "number_of_votes"
+        "quantity"
        ]
       },
       "origin": "prediction",
@@ -51937,7 +51234,7 @@
        "text": "cinq cent cinquante-deux voix",
        "start": 125,
        "labels": [
-        "number_of_votes"
+        "quantity"
        ]
       },
       "origin": "prediction",
@@ -51981,27 +51278,11 @@
       "type": "labels",
       "score": 0.9605,
       "value": {
-       "end": 284,
-       "text": "seize cents",
+       "end": 309,
+       "text": "seize cents parts sociales nouvelles",
        "start": 273,
        "labels": [
-        "number_of_shares"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
-      "id": "zXK9xT-LyC",
-      "type": "labels",
-      "score": 0.9285,
-      "value": {
-       "end": 299,
-       "text": "parts sociales",
-       "start": 285,
-       "labels": [
-        "share_class"
+        "quantity"
        ]
       },
       "origin": "prediction",
@@ -52013,27 +51294,11 @@
       "type": "labels",
       "score": 0.9477,
       "value": {
-       "end": 380,
-       "text": "seize cents",
+       "end": 400,
+       "text": "seize cents parts bénéficiaires",
        "start": 369,
        "labels": [
-        "number_of_shares"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
-      "id": "rU2xT6eBVL",
-      "type": "labels",
-      "score": 0.9277,
-      "value": {
-       "end": 400,
-       "text": "parts bénéficiaires",
-       "start": 381,
-       "labels": [
-        "share_class"
+        "quantity"
        ]
       },
       "origin": "prediction",
@@ -52234,7 +51499,7 @@
      "mislabeling": 0.0,
      "model_version": "fastino/gliner2.5-multi-v1+date+organisation+legal+person+share+location"
     },
-    "result_count": 11,
+    "result_count": 9,
     "unique_id": "2960ed0d-16ea-4613-8618-167a8ebc2fc3",
     "import_id": null,
     "last_action": null,
@@ -52389,7 +51654,7 @@
       "from_name": "label"
      },
      {
-      "id": "bebe20f22d",
+      "id": "72e616e931",
       "type": "labels",
       "origin": "manual",
       "from_name": "label",
@@ -52918,7 +52183,7 @@
        "text": "douze cents",
        "start": 120,
        "labels": [
-        "number_of_shares"
+        "quantity"
        ]
       },
       "origin": "prediction",
@@ -52930,27 +52195,11 @@
       "type": "labels",
       "score": 0.7963,
       "value": {
-       "end": 147,
-       "text": "seize cents",
+       "end": 172,
+       "text": "seize cents parts sociales nouvelles",
        "start": 136,
        "labels": [
-        "number_of_shares"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
-      "id": "5DyR-DD-L4",
-      "type": "labels",
-      "score": 0.7856,
-      "value": {
-       "end": 172,
-       "text": "parts sociales nouvelles",
-       "start": 148,
-       "labels": [
-        "share_class"
+        "quantity"
        ]
       },
       "origin": "prediction",
@@ -52966,7 +52215,7 @@
        "text": "six cents",
        "start": 176,
        "labels": [
-        "number_of_shares"
+        "quantity"
        ]
       },
       "origin": "prediction",
@@ -52982,7 +52231,7 @@
        "text": "parts bénéficiaires",
        "start": 190,
        "labels": [
-        "share_class"
+        "security"
        ]
       },
       "origin": "prediction",
@@ -52994,27 +52243,11 @@
       "type": "labels",
       "score": 0.8727,
       "value": {
-       "end": 237,
-       "text": "quatre",
+       "end": 255,
+       "text": "quatre actions anciennes",
        "start": 231,
        "labels": [
-        "number_of_shares"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
-      "id": "Qa08kMvX7b",
-      "type": "labels",
-      "score": 0.5744,
-      "value": {
-       "end": 255,
-       "text": "actions anciennes",
-       "start": 238,
-       "labels": [
-        "share_class"
+        "quantity"
        ]
       },
       "origin": "prediction",
@@ -53030,7 +52263,7 @@
        "text": "parts sociales",
        "start": 270,
        "labels": [
-        "share_class"
+        "security"
        ]
       },
       "origin": "prediction",
@@ -53042,27 +52275,11 @@
       "type": "labels",
       "score": 0.8369,
       "value": {
-       "end": 324,
-       "text": "deux",
+       "end": 349,
+       "text": "deux parts sociales nouvelles",
        "start": 320,
        "labels": [
-        "number_of_shares"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
-      "id": "q4zgMOwyGn",
-      "type": "labels",
-      "score": 0.7708,
-      "value": {
-       "end": 339,
-       "text": "parts sociales",
-       "start": 325,
-       "labels": [
-        "share_class"
+        "quantity"
        ]
       },
       "origin": "prediction",
@@ -53074,27 +52291,11 @@
       "type": "labels",
       "score": 0.6143,
       "value": {
-       "end": 358,
-       "text": "une",
+       "end": 376,
+       "text": "une part bénéficiaire",
        "start": 355,
        "labels": [
-        "number_of_shares"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
-      "id": "noaDMLJjZ9",
-      "type": "labels",
-      "score": 0.5898,
-      "value": {
-       "end": 376,
-       "text": "part bénéficiaire",
-       "start": 359,
-       "labels": [
-        "share_class"
+        "quantity"
        ]
       },
       "origin": "prediction",
@@ -53122,27 +52323,11 @@
       "type": "labels",
       "score": 0.8671,
       "value": {
-       "end": 413,
-       "text": "deux",
+       "end": 438,
+       "text": "deux parts sociales nouvelles",
        "start": 409,
        "labels": [
-        "number_of_shares"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
-      "id": "TQ0aOsX4iP",
-      "type": "labels",
-      "score": 0.8247,
-      "value": {
-       "end": 428,
-       "text": "parts sociales",
-       "start": 414,
-       "labels": [
-        "share_class"
+        "quantity"
        ]
       },
       "origin": "prediction",
@@ -53154,27 +52339,11 @@
       "type": "labels",
       "score": 0.5533,
       "value": {
-       "end": 445,
-       "text": "une",
+       "end": 463,
+       "text": "une part bénéficiaire",
        "start": 442,
        "labels": [
-        "number_of_shares"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
-      "id": "F3x2FLEESl",
-      "type": "labels",
-      "score": 0.6092,
-      "value": {
-       "end": 463,
-       "text": "part bénéficiaire",
-       "start": 446,
-       "labels": [
-        "share_class"
+        "quantity"
        ]
       },
       "origin": "prediction",
@@ -53190,7 +52359,7 @@
        "text": "douze cent cinquante francs",
        "start": 504,
        "labels": [
-        "share_nominal_value"
+        "amount"
        ]
       },
       "origin": "prediction",
@@ -53560,7 +52729,7 @@
      "mislabeling": 0.0,
      "model_version": "fastino/gliner2.5-multi-v1+date+organisation+legal+person+share+location"
     },
-    "result_count": 23,
+    "result_count": 17,
     "unique_id": "c8e5b8d8-7c4d-4e05-8e86-b7b7e8e73121",
     "import_id": null,
     "last_action": null,
@@ -53834,12 +53003,15 @@
        "text": "deux cent cinquante mille francs",
        "start": 157,
        "labels": [
-        "capital_nominal_value"
+        "amount"
        ]
       },
       "origin": "prediction-changed",
       "to_name": "text",
-      "from_name": "label"
+      "from_name": "label",
+      "meta": {
+       "money_kind": "capital_nominal_value"
+      }
      },
      {
       "id": "w1KbjGPmOi",
@@ -53850,7 +53022,7 @@
        "text": "quarante francs",
        "start": 254,
        "labels": [
-        "share_nominal_value"
+        "amount"
        ]
       },
       "origin": "prediction",
@@ -53862,27 +53034,11 @@
       "type": "labels",
       "score": 0.9574,
       "value": {
-       "end": 296,
-       "text": "quatre mille",
+       "end": 311,
+       "text": "quatre mille parts sociales",
        "start": 284,
        "labels": [
-        "number_of_shares"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
-      "id": "fIoC6TYlcu",
-      "type": "labels",
-      "score": 0.9719,
-      "value": {
-       "end": 311,
-       "text": "parts sociales",
-       "start": 297,
-       "labels": [
-        "share_class"
+        "quantity"
        ]
       },
       "origin": "prediction",
@@ -53968,6 +53124,21 @@
       "origin": "prediction",
       "to_name": "text",
       "from_name": "label"
+     },
+     {
+      "id": "a240c1db3b",
+      "type": "labels",
+      "origin": "manual",
+      "from_name": "label",
+      "to_name": "text",
+      "value": {
+       "start": 69,
+       "end": 83,
+       "text": "réserve légale",
+       "labels": [
+        "capital_category"
+       ]
+      }
      }
     ],
     "was_cancelled": false,
@@ -54202,7 +53373,7 @@
        "text": "six cent vingt-cinq francs",
        "start": 125,
        "labels": [
-        "share_nominal_value"
+        "amount"
        ]
       },
       "origin": "prediction",
@@ -54218,7 +53389,7 @@
        "text": "parts sociales",
        "start": 177,
        "labels": [
-        "share_class"
+        "security"
        ]
       },
       "origin": "prediction",
@@ -54234,7 +53405,7 @@
        "text": "six cent vingt-cinq francs",
        "start": 264,
        "labels": [
-        "share_nominal_value"
+        "amount"
        ]
       },
       "origin": "prediction",
@@ -54250,7 +53421,7 @@
        "text": "parts sociales",
        "start": 449,
        "labels": [
-        "share_class"
+        "security"
        ]
       },
       "origin": "prediction",
@@ -54266,7 +53437,7 @@
        "text": "parts bénéficiaires",
        "start": 482,
        "labels": [
-        "share_class"
+        "security"
        ]
       },
       "origin": "prediction",
@@ -54281,7 +53452,7 @@
        "text": "des trois quarts",
        "start": 428,
        "labels": [
-        "number_of_shares"
+        "quantity"
        ]
       },
       "origin": "manual",
@@ -54296,7 +53467,7 @@
        "text": "un quart",
        "start": 469,
        "labels": [
-        "number_of_shares"
+        "quantity"
        ]
       },
       "origin": "manual",
@@ -54494,7 +53665,7 @@
        "text": "cinq cent cinquante-deux voix",
        "start": 162,
        "labels": [
-        "number_of_votes"
+        "quantity"
        ]
       },
       "origin": "prediction",
@@ -55084,7 +54255,7 @@
        "text": "vingt-cinq mille francs",
        "start": 229,
        "labels": [
-        "share_nominal_value"
+        "amount"
        ]
       },
       "origin": "prediction",
@@ -55880,22 +55051,6 @@
     "completed_by": 2,
     "result": [
      {
-      "id": "4kcmrS8m6H",
-      "type": "labels",
-      "score": 0.9945,
-      "value": {
-       "end": 10,
-       "text": "Enregistré",
-       "start": 0,
-       "labels": [
-        "legal_act"
-       ]
-      },
-      "origin": "prediction",
-      "to_name": "text",
-      "from_name": "label"
-     },
-     {
       "id": "PYiOVEdcHG",
       "type": "labels",
       "score": 0.8358,
@@ -55904,7 +55059,7 @@
        "text": "cinq",
        "start": 11,
        "labels": [
-        "number_of_shares"
+        "quantity"
        ]
       },
       "origin": "prediction",
@@ -55990,6 +55145,21 @@
       "origin": "prediction",
       "to_name": "text",
       "from_name": "label"
+     },
+     {
+      "id": "df403d97d4",
+      "type": "labels",
+      "origin": "manual",
+      "from_name": "label",
+      "to_name": "text",
+      "value": {
+       "start": 114,
+       "end": 127,
+       "text": "12,000 francs",
+       "labels": [
+        "amount"
+       ]
+      }
      }
     ],
     "was_cancelled": false,

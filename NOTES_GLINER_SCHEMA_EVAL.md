@@ -377,10 +377,26 @@ reviewed decision relabels a same-span label, replaces labels inside it and drop
 their convention (`Le docteur` as security, `Bouillet` as city, `administrateurs` as body, `Liquidator` as act).
 Also by rule: a lexicon role word labelled as corporate_body → corporate_position (`administrateurs`).
 
-### Swap-in after the running person/location CV
+### Swap-in — done 2026-12-01 17:00, after the location CV
 `experiments/*.clean.next.json` → `*.clean.json`, `output/gold_audit/*_review.next.md` → `*_review.md`,
-`IEschema.next.json` → `IEschema.json`. Then the pending CVs: organisation, legal, date, securities (and location
-re-check if wanted).
+`IEschema.next.json` → `IEschema.json`; the previous files are kept as `*.prev.*`. The person and location CVs ran on
+the previous gold (`*.clean.prev.json`). Pending CVs (not started, user decides): organisation, legal, date,
+securities; learning curve per domain to decide (it adds 3 adapters per fold).
+
+### Location CV (3-fold, held-out project-45 dev tasks, F1)
+| config | ALL | country | city | street_address | folds |
+|---|---|---|---|---|---|
+| v2_zeroshot | 0.949 | 0.955 | 0.960 | 0.915 | 0.968, 0.955, 0.931 |
+| v25_zeroshot | 0.873 | 0.889 | 0.883 | 0.839 | 0.881, 0.852, 0.880 |
+| v2_gold | 0.947 | 0.955 | 0.951 | 0.931 | 0.930, 0.970, 0.945 |
+| v25_gold | 0.949 | 0.955 | 0.945 | 0.959 | 0.943, 0.964, 0.943 |
+| v2_aug | 0.943 | 0.977 | 0.944 | 0.936 | 0.937, 0.929, 0.958 |
+| v2_silver | 0.958 | 0.977 | 0.956 | 0.959 | 0.948, 0.970, 0.957 |
+| v2_both | 0.961 | 0.977 | 0.963 | 0.952 | 0.957, 0.970, 0.958 |
+
+GLiNER2 zero-shot with the rules is already 0.949; a gold adapter alone adds nothing (0.947), silver + augmentation
++1.2 (0.961), within the fold spread (±0.02). The gain is in street_address (0.915 → 0.95). Choice: v2_both if one
+adapter per domain is wanted anyway, else zero-shot is good enough for location.
 
 ## Structuring: deeds → company + party records (2026-12-01, `src/processors/text_processor/structure/`)
 Decisions (user): rules first for linking (GLiNER relations later, only for what rules get wrong); JSON per deed +
@@ -429,3 +445,135 @@ persons.csv / companies.csv; input = OCR paragraph folders (page folders now, de
   grabs the shared memory; rerun, finished configs are cached), falling back to 1 on CUDA OOM. On the Spark (GB10, unified memory) the
   process is OOM-killed (exit 137) before torch raises, so do not raise it much; a root vLLM server on the Spark can
   take most of the memory. Export path on the Spark: `--export experiments/project-120-at-2026-11-30-13-35-72c5955f.json`.
+
+### Linker v3 (2026-12-01): widow alias, ambiguous same-name persons, place-as-person
+- Widow: `X, … veuve de M. Y` gives X `married_name` (Y's surname) and `widow_of` Y; a female mention without given
+  names, or with `veuve` before it (`Veuve GUIL. GALLER`), with surname = married name (or married-own, `Choisy-
+  Eyckholt`) joins her. `veuve de` is required (a bare `Veuve` in a signature list is not), `épouse X` names the
+  husband (no gender from it), daughters with a first name never join. Men and women never merge.
+- Ambiguity: a full name without city compatible with ≥2 full-name persons is held apart, then resolved in a share
+  subscription list by the order of the comparants (neighbours adjacent among the comparants), père/fils by
+  elimination; else `possible_persons`. Large deed: Charles Delcourt père = 4° (Ath, 20 shares), fils = D. (Malines,
+  49 shares); `Charles-Henri Delcourt prénommé` and the `Ch. Delcourt` signatures stay possible-both.
+- `Malines` as person is an NER error (clean text, `tribunal … de Malines`, conf 0.82): dropped when a one-word
+  untitled person is a place elsewhere in the deed or follows a court/district word. Model fix: negatives in the
+  person gold at the next retrain.
+- Project-45 gold run: 6 widow links, 2 held apart (`Ar. Simonet`, `J. Goethals`, both truly ambiguous).
+
+### Linker v4 (2026-12-02): review of persons.csv against the deed texts
+GLiNER found the entities; the errors were the linker's. Changes (`structure/linker.py`, `merge.py`, `export.py`):
+- Sections: a deed is followed by annexes (procurations before other notaries, with their own witnesses,
+  registration, legalisation). A section opens at a paragraph `Par-devant / Devant Me X, notaire`; the first (or the
+  text start of a private deed) is the deed, `Pour expédition` / `Déposé au greffe` close it; the deed must hold the
+  statutes. `section` per mention, `sections` per person (CSV), `sections` in the deed JSON. Large deed: deed + 5
+  procurations (Van Oudenhove, Grosemans, Despret, Van Schoote, Parmentier).
+- Roles: `party` (listed comparant of the deed) + `founder` only when the deed founds the company; `liquidator`
+  (`chargés de la liquidation`, by mention or a party's surname); appointments `sont nommés <role> … :` lists →
+  administrator / auditor / liquidator / director (`à ces fonctions` refers back; `Et commissaires:` continues);
+  witnesses from `en présence de X, occ, et Y, …, témoins`; officials also for legalisation (`(Signé) X, juge`) and
+  `aux droits de … par M. X`; `Le receveur, (signé) NAME` recalled by rule when NER missed it (DE LANGE).
+- Firms take no role from before their name; `des actionnaires` attaches to no one; `directeur du collège royal`
+  is an occupation (a position at an outside institution).
+- Merging: notaries by surname + compatible initials (`D.` ⊂ `F.-D.`); OCR comma inside a word (`Jean-Bap, tisse`);
+  surname edit distance 2 with the same full first name (`François Decamp` ~ `Descamps`); display name with written-out
+  given names (`Alphonse Volant`, `Max Leroy`), all-caps signatures title-cased in the CSV. `Volant fils` = Alphonse
+  Volant (user). CSV values listed once.
+- Project-45 gold: party 97, founder 7 (paragraph tasks rarely hold the founding sentence), administrator 15,
+  auditor 7, liquidator 8, witness 57 → 77, official 168 → 177.
+- Gold issue seen: surname-first list names (`M. Masson, Adolphe-Joseph`) annotated as two persons; should be one span.
+- Still NER: upper-case signatures missed (`V. COENRAETS`, `Sleyp et Conraets`) → person gold at the next retrain.
+
+### Deed-centred output (2026-12-02): one JSON + one CSV per deed
+User: per deed what company is founded / dissolved / … , by whom (persons or companies), by which act, when, where,
+before which notary, with the Moniteur act number (from the header; absent in the two examples). Not one table of
+all deeds; the deed's topic must not drown in the acts the statutes mention.
+- `<out>/<deed_id>/<deed_id>.json` + `.csv`; `entities.json` and `labelstudio_tasks.json` stay at `<out>/`;
+  persons.csv / companies.csv are gone. CSV: one row per actor (persons, firms, and the company the deed is about:
+  `founded company` / `dissolved company` / `company`), the deed columns repeated on every row.
+- `structure/acts.py`: main act from the header when given, else from operative sentences of the deed section
+  (conditional statute clauses such as `en cas de`, `pourra`, `sera` do not count): constitution, dissolution, merger,
+  modification of statutes, capital increase / reduction, prorogation, closure of liquidation, resignation (a named
+  person), appointment (someone named); secondary acts (other matches + apport, liquidator appointment); the deed's
+  date and place from its closing formula (French date parser: digits and words, `l'an …, le … du mois de …`), form
+  notarial / private, the deed's own registration and deposit, cited earlier acts (date, notary).
+- Linker: role `contributor` (`Les comparants sub n° 1 font apport`); the company record keeps only the company
+  (name, form, seat, capital, shares, duration); dates / acts / numbers named elsewhere stay in `unlinked`.
+- Large deed: constitution (+ appointment, apport), 1880-02-24 Malines, notary F.-D. De Keersmaecker, registration
+  Malines 1880-03-02 vol. 58 fol. 42 v° case 2, deposit tribunal de première instance de Malines 1880-03-10, cited
+  acts 1864-09-27 and 1872-03-30 (Me Michiels). Small deed: dissolution (+ liquidator appointment), private,
+  1880-03-02 Bruxelles, deposit tribunal de commerce de Bruxelles 1880-03-12; company not named (no header).
+- Project-45 (paragraph tasks): 50 of 615 get an act (19 constitution, 9 dissolution, 8 closure, 6 modification,
+  4 appointment, 3 resignation, 1 merger); most paragraphs hold no operative sentence. Spot checks correct after
+  tightening appointment / resignation (statute rules like `Tout associé démissionnaire …` no longer count).
+- Registrations and OCR gaps (2026-12-02): the small deed's own registration (3 mars 1880, Bruxelles (Centre), vol.
+  197 fol. 48 recto case 7, Gombert; seen on the scan by the user) is not in the OCR text: the layout model left a
+  ~300 px band of page_001 without a box (between box 7 and the signatures). `input.layout_gaps` flags such bands
+  (gap > 3 single-line heights, per page and column, from index.json bboxes) → `deed.warnings` / CSV `warnings`, plus
+  "no registration of the deed found". Large deed: 14 gaps, by their neighbours mostly missing chapter headings
+  (before Art. 1, 12, 25) and inventory lines. Re-OCR of the gaps (src/checks/uncovered_ink.py on the page images)
+  is left for later (user). `acts.registration()` parses place (with `(Centre)`), date, volume/folio/case, fee and
+  receveur, for the deed and for every cited act (small deed: the 1878 constitution registered 1878-12-21, receveur
+  Gombert); CSV `cited_acts` column.
+- Leftovers and annexes (2026-12-02): `unlinked` is gone. Entities whose information a structured field holds
+  (deed date, registration, deposit, cited acts, procuration references, annex records) are dropped; the rest:
+  `statutes` (in the articles, grouped by label with counts), `inventory` (after the closing formula: signatures,
+  inventories), `deed.annexes[k].other`, and `review` (large deed 22: cities tagged as organisations, inventory
+  numbers as deed numbers, a few roles; small deed 0). Each annex is a record: type, notary, date and place, grantor
+  → mandatary (`constitue pour son mandataire …`, `donner procuration à …`), witnesses, registration (with receveur),
+  legalisation (function, by, date). Large deed: Van Oudenhove 1880-02-20 Gand (Josse → Auguste Hooreman),
+  Grosemans 1880-02-21 Bruxelles (Kelecom → Charles Delcourt fils), Despret 1880-02-22 Ath (Descamps → Michel),
+  Van Schoote 1880-02-21 Gand (De le Croix → Auguste Hooreman-Driessen), Parmentier 1880-02-23 Gand (Eyckholt →
+  Callier). Date parser: `l'an … le vingt et un février` (no comma), the day after the last `le`/`ce`.
+
+### Input = OCR JSON per deed (2026-12-02)
+The deeds now come as one OCR JSON per record (`experiments/company_deeds/241_OCR.json`, `243_OCR.json`: record with
+record_id, record_title = the Moniteur header, internal_record_number = act number; pages with layout elements in
+reading order, `ocr.text` or `ocr_skipped`). The text-box folders and their outputs are deleted.
+- `structure/input.py` rewritten: text = elements in reading order without page headers/footers and unread elements
+  (one element per paragraph), hyphenation repaired (`confor- mément`, `Gom-BERT` → `Gombert`), evidence per offset
+  (page, scan, element id, layout label, bbox); act number, title and header from the record; publication date and
+  Moniteur pages from the page headers; warnings for unread tables and layout gaps (none left in 241/243: the new
+  layout found the blocks missing before). The folder / page-splitting input is removed.
+- CLI: `cli ocr <*_OCR.json or folders> --out …`; per deed `<id>/<id>_NER.json` (deed, company, actors, mentions,
+  entities with evidence, statutes, inventory, review), `<id>.csv`, and the NER cache `<id>.entities.json`
+  (`--reuse-entities`).
+- 241 (act 343, published 1880-03-20, pp. 211–216): constitution of 1880-02-24 at Malines; its own registration is
+  Malines 1880-03-02, vol. 303 fol. 14 recto case 8, "pour société 7 francs, et à titre de marché 147 francs",
+  receveur De Lange (the vol. 58 ones are the annexed inventories'); 3 tables not read (Annexe A, inventories).
+  Actors and roles as before (20 subscribers, 5 administrators, 3 auditors, 5 procurations).
+- 243 (act 347): dissolution of 1880-03-02, private, registered Bruxelles (Centre) 1880-03-03, vol. 197 fol. 48
+  recto case 7, 7 francs, receveur Gombert (the text the old layout had lost); company not named (the header is the
+  act, "Dissolution de Société."). No page header on its page, so no publication date.
+- One job per file (2026-12-02): `<id>_NER.json` = the structured record (deed, company, actors, statutes, inventory,
+  review); each actor's `mentions` are its occurrences (name with page/element/bbox, section, roles, only the
+  attributes found at that spot, resolved_by / possible_persons), no separate mention list. `<id>.entities.json` =
+  the complete NER output (every entity with page, scan, element, layout label, bbox); the entity text is re-read
+  from the deed text on reuse. 241_NER.json 603 → 292 kB.
+- Readable `<file_id>_NER.json` (2026-12-02): top-down `file` (file_id = the OCR record, ocr_file, entities_file,
+  pages, scans), `deed` (deed_number = the Moniteur number, title, publication, act {type, secondary}, form, date,
+  place, notary, registration, deposit), `company` (with its role: founded / dissolved company), `actors` (id, type,
+  name, variants, roles, honorific, merged attributes as plain text, relations as {id, name}; `occurrences` hold the
+  evidence), `cited_acts`, `annexes`, `statutes` / `inventory` / `review`, `elements` (page, scan, layout, bbox once
+  per element), `processing` (sections, warnings). Evidence = {text, start, end, confidence (3 decimals), element};
+  dates {text, iso}; empty fields omitted; `role` → `position`, actor `title` → `honorific`. CSV: `file_id`,
+  `deed_number`, `deed_title`, `honorific`. Coverage check against the previous JSON: every text/offset is still
+  there except the header string (now deed_number + title) and the old company `header_city`. 241: 292 → 159 kB.
+
+### Organisation CV, best epoch by validation F1 (2026-12-02, 3 folds, held-out project-45 dev tasks)
+| config | ALL | organization_name | corporate_body | legal_structure | office_type | folds | old (loss) |
+|---|---|---|---|---|---|---|---|
+| v2_zeroshot | 0.785 | 0.723 | 0.818 | 0.756 | 0.901 | 0.765, 0.800, 0.790 | 0.785 |
+| v25_zeroshot | 0.722 | 0.702 | 0.788 | 0.575 | 0.684 | 0.695, 0.749, 0.724 | 0.726 |
+| v2_gold | 0.829 | 0.752 | 0.888 | 0.755 | 0.897 | 0.812, 0.825, 0.848 | 0.806 |
+| v25_gold | 0.837 | 0.742 | 0.904 | 0.760 | 0.906 | 0.813, 0.841, 0.853 | 0.816 |
+| v2_frac0.25 | 0.787 | 0.742 | 0.816 | 0.744 | 0.868 | 0.835, 0.792, 0.737 | 0.752 |
+| v2_frac0.5 | 0.826 | 0.723 | 0.901 | 0.772 | 0.829 | 0.806, 0.840, 0.833 | 0.672 |
+| v2_aug | 0.832 | 0.770 | 0.885 | 0.747 | 0.898 | 0.814, 0.829, 0.849 | 0.742 |
+| v2_silver | 0.833 | 0.767 | 0.898 | 0.723 | 0.868 | 0.823, 0.842, 0.835 | 0.788 |
+| v2_both | 0.836 | 0.784 | 0.887 | 0.747 | 0.874 | 0.830, 0.824, 0.850 | 0.807 |
+Selection by F1 (+ 12 validation texts, min 3 epochs) removed the collapses: every adapter now 0.826–0.837 against
+0.785 zero-shot (+4–5 points), folds within ±0.02. Learning curve 0.787 (25%) → 0.826 (50%) → 0.829 (100%): flat
+after half the gold, more annotation of the same kind helps little. organization_name stays the weak type
+(0.72–0.78); augmentation + silver help it most (0.784). Recommendation: GLiNER2.5 + gold (0.837, best
+corporate_body / office_type) or GLiNER2 + both (0.836, best organization_name) — equal within noise; GLiNER2 keeps
+one base model for all domains. The old loss-selected run is in `*_loss10`.
