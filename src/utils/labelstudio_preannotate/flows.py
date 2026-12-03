@@ -55,12 +55,12 @@ def find_yolo_models() -> list[Path]:
 
 
 def find_glm_checkpoints() -> list[tuple[str, str]]:
-    """ (prompt, value) options for the GLM-OCR checkpoint: the GLM checkpoints under model/, the pipeline's
-        default first, then the base model. """
+    """ (prompt, value) options for the GLM-OCR checkpoint: the pipeline's default (the fine-tuned model on the
+        Hugging Face Hub) first, then the GLM checkpoints under model/, then the base model. """
     found = sorted(path.parent.relative_to(REPO_ROOT) for path in (REPO_ROOT / "model").glob("*/config.json")
                    if "glm" in path.parent.name.lower())
-    found.sort(key=lambda path: path != DEFAULT_GLM_CHECKPOINT)
-    return [(str(path), str(path)) for path in found] + [("base GLM-OCR (zai-org/GLM-OCR)", BASE_GLM_CHECKPOINT)]
+    return ([(f"{DEFAULT_GLM_CHECKPOINT} (Hugging Face)", DEFAULT_GLM_CHECKPOINT)]
+            + [(str(path), str(path)) for path in found] + [("base GLM-OCR (zai-org/GLM-OCR)", BASE_GLM_CHECKPOINT)])
 
 
 def weights_select(widget_id: str) -> Select:

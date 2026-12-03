@@ -95,7 +95,7 @@ uv run belhishaai --headless --stages tables ocr --output output/pipeline-test/2
 | `--glm-url URL` | GLM-OCR server URL | `http://localhost:8100/v1` | The GLM-OCR server that reads record headers, tables and body text, many crops at once (start it with `src/utils/start_glm_ocr_vllm.sh`). When it can't be reached, GLM-OCR runs in-process instead, about 7x slower, with a warning |
 | `--glm-local` | GLM-OCR server URL left blank | off | Run GLM-OCR in-process (transformers, with `--glm-checkpoint`) instead of on its server |
 | `--keep-glm-server` | (the dashboard keeps it until you quit) | off | Leave the GLM-OCR server running after the run when `belhishaai` started it, so the next run doesn't wait for it |
-| `--glm-checkpoint PATH` | GLM-OCR checkpoint | `model/glm-ocr` if present, else the base GLM-OCR model | Fine-tuned GLM-OCR checkpoint for the header, body and table transcription |
+| `--glm-checkpoint PATH` | GLM-OCR checkpoint | `GhentCDH/GLM-BelHisFirm-OCR-Tabular` (Hugging Face) | GLM-OCR checkpoint for the header, body and table transcription: a merged checkpoint folder or a Hugging Face id |
 | `--concurrency N` | Structuring concurrency | `8` | Structuring calls in flight against the vLLM server at once |
 | `--focus-shareholders` | Focus shareholders only | off | Only keep an image copy next to the JSON of tables that are shareholder registers |
 | `--correct-bbox` / `--no-correct-bbox` | Correct layout boxes | on | Extend layout boxes with the text around them that belongs to them: a line a box cuts through or that sticks out of it, or a single missed line right against it |
@@ -178,7 +178,7 @@ nothing above it, like a Crédit that starts a new column or page, takes the hea
 Tables under another kind of header (an act's title, a "Procès-verbal") get none.
 
 The `transcribe` sub-stage reads every table twice with GLM-OCR: as plain text (`tables/_transcriptions/<stem>.txt`)
-and cell by cell with its "Table Recognition:" prompt (`<stem>.html`). The checkpoint in `model/glm-ocr` is fine-tuned
+and cell by cell with its "Table Recognition:" prompt (`<stem>.html`). The default checkpoint, `GhentCDH/GLM-BelHisFirm-OCR-Tabular`, is fine-tuned
 on the table annotator's corrections for that second read (`src/utils/glm_training`): on held-out tables it puts 78%
 of the cells in the right row and column. The `structure` sub-stage gives the model both: the words and numbers come
 from the plain text, which value is in which row and column from the cells. A grid read without a table, with the
@@ -307,7 +307,7 @@ uv run python -m src.processors.record_processor.cli --stage records --pages /pa
 | `--table-steps STEP [STEP ...]` | all but `parse` | Sub-stages of `tables`: `crop transcribe structure parse excel` |
 | `--glm-url URL` | `http://localhost:8100/v1` | GLM-OCR server, falls back to in-process when unreachable |
 | `--glm-local` | off | Run GLM-OCR in-process instead of on its server |
-| `--glm-checkpoint PATH` | `model/glm-ocr` if present, else the base model | Fine-tuned GLM-OCR checkpoint (in-process; the server serves the checkpoint it was started with) |
+| `--glm-checkpoint PATH` | `GhentCDH/GLM-BelHisFirm-OCR-Tabular` | GLM-OCR checkpoint, a folder or Hugging Face id (in-process, and for a server started by the run; a server that already runs serves the checkpoint it was started with) |
 | `--concurrency N` | `8` | Structuring calls in flight against vLLM at once |
 | `--focus-shareholders` | off | Only keep an image copy next to the JSON of shareholder registers |
 | `--no-grid-read` | grid read on | Don't read the tables with "Table Recognition:" as well; structure from the plain text only |

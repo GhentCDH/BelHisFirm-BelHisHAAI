@@ -1,5 +1,5 @@
 """ GLM-OCR's grid read of a table crop: the "Table Recognition:" prompt, answered with an HTML table (one <tr> per
-printed row, one <td> per printed column). The fine-tuned checkpoint (model/glm-ocr, trained on the table annotator's
+printed row, one <td> per printed column). The fine-tuned checkpoint (GhentCDH/GLM-BelHisFirm-OCR-Tabular, trained on the table annotator's
 corrections, see src/utils/glm_training) reads the rows and columns far better than its plain transcription shows
 them (held-out tables: 0.78 of the cells in the right row and column, against 0.39 before), while the plain read is
 still the more exact one for the text itself. The structure sub-stage therefore gets both: the text and numbers from

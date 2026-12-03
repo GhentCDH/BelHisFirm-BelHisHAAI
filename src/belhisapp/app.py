@@ -15,6 +15,7 @@ from textual.widgets import Button, Checkbox, Footer, Input, Label, RichLog, Sta
 
 from src.belhisapp.clipboard import ClipboardInput
 from src.belhisapp.last_paths import load_last_paths, save_last_paths
+from src.belhisapp.glm_checkpoint import DEFAULT_MODEL_ID, resolve_checkpoint
 from src.belhisapp.pipeline_runner import (
     DEFAULT_CONCURRENCY,
     DEFAULT_GLM_URL,
@@ -325,7 +326,7 @@ class BelhisApp(App):
                         yield Button("TEST CONNECTION", id="test-vllm-btn")
                         yield Label("GLM-OCR server URL (blank = in-process, much slower)")
                         yield ClipboardInput(value=DEFAULT_GLM_URL, id="glm-url-input")
-                        yield Label("GLM-OCR checkpoint (blank = model/glm-ocr, else base model)")
+                        yield Label(f"GLM-OCR checkpoint, folder or Hugging Face id (blank = {DEFAULT_MODEL_ID})")
                         yield ClipboardInput(value="", id="checkpoint-input")
                         yield Label("Structuring concurrency")
                         yield ClipboardInput(value=str(DEFAULT_CONCURRENCY), id="concurrency-input")
@@ -429,6 +430,11 @@ class BelhisApp(App):
             if value.strip("0") and not self.stages[0].checkbox.value:
                 self._log(f"[ FAIL ] {name} only applies when RECORD SPLITTING is enabled.", "fail")
                 return
+        try:
+            resolve_checkpoint(self.query_one("#checkpoint-input", Input).value.strip())
+        except ValueError as e:
+            self._log(f"[ FAIL ] {e}", "fail")
+            return
         concurrency_value = self.query_one("#concurrency-input", Input).value.strip()
         if concurrency_value and not (concurrency_value.isdigit() and int(concurrency_value) > 0):
             self._log(f"[ FAIL ] Structuring concurrency must be a positive number: {concurrency_value}", "fail")
@@ -480,7 +486,7 @@ class BelhisApp(App):
         vllm_model = self.query_one("#model-input", Input).value.strip()
 
         checkpoint_text = self.query_one("#checkpoint-input", Input).value.strip()
-        checkpoint = Path(checkpoint_text) if checkpoint_text else None
+        checkpoint = resolve_checkpoint(checkpoint_text)
         concurrency = int(self.query_one("#concurrency-input", Input).value.strip() or "8")
         focus_shareholders = self.query_one("#focus-shareholders-check", Checkbox).value
         correct_bbox = self.query_one("#correct-bbox-check", Checkbox).value
@@ -513,7 +519,8 @@ class BelhisApp(App):
                 # The GLM-OCR server: started here when it is local and not running yet, stopped when the dashboard quits
                 if needs_glm([stage.key for stage in selected], [step.step for step in selected_steps]):
                     self._glm_server_started |= ensure_glm_server(glm_url, lambda text: self.call_from_thread(
-                        self._log, text, "ok" if text.startswith("[ OK ]") else "warn" if "WARN" in text else None))
+                        self._log, text, "ok" if text.startswith("[ OK ]") else "warn" if "WARN" in text else None),
+                        checkpoint)
 
                 try:
                     command = build_pipeline_command(

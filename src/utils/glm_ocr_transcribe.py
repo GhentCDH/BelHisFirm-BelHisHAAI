@@ -1,8 +1,8 @@
 """Transcribe images with GLM-OCR only: no layout detection, no records, every image read as a whole.
 
-Uses the pipeline's own GLM-OCR engine (src/processors/record_processor/utils/glm_ocr_engine.py) with the fine-tuned
-checkpoint at model/glm-ocr when it is there (else the base zai-org/GLM-OCR), and by default the prompt the pipeline
-reads text blocks with. Runs on the GPU. For the text of every layout region in its own file, use the pipeline
+Uses the pipeline's own GLM-OCR engine (src/processors/record_processor/utils/glm_ocr_engine.py) with the pipeline's
+fine-tuned model from the Hugging Face Hub (GhentCDH/GLM-BelHisFirm-OCR-Tabular), and by default the prompt the
+pipeline reads text blocks with. Runs on the GPU. For the text of every layout region in its own file, use the pipeline
 (belhishaai --headless ... --text-output, see HEADLESS.md).
 
 Input: image files and/or folders of images (.jpg .jpeg .png .tif .tiff .jp2), in file-name order.
@@ -33,7 +33,6 @@ from pathlib import Path
 from PIL import Image
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_CHECKPOINT = REPO_ROOT / "model" / "glm-ocr"
 DEFAULT_OUTPUT = REPO_ROOT / "output" / "glm-ocr"
 # The pipeline's prompt for a text block (OCRProcessor.BLOCK_OCR_PROMPT)
 DEFAULT_PROMPT = "Transcribe all text in this image exactly as printed, preserving line breaks."
@@ -80,10 +79,10 @@ def main() -> None:
     parser.add_argument("--output", type=Path, default=None,
                         help="Folder to write the transcriptions to (default: a new output/glm-ocr/<datetime> in the repo)")
     parser.add_argument("--original", action="store_true",
-                        help=f"The original model and settings: {ORIGINAL_MODEL} (not model/glm-ocr) with its model card's "
+                        help=f"The original model and settings: {ORIGINAL_MODEL} (not the fine-tuned model) with its model card's "
                              f"prompt \"{ORIGINAL_PROMPT}\", output in a <datetime>_original folder")
     parser.add_argument("--checkpoint", default=None,
-                        help="GLM-OCR checkpoint folder or Hugging Face id (default: model/glm-ocr if present, else zai-org/GLM-OCR)")
+                        help="GLM-OCR checkpoint folder or Hugging Face id (default: GhentCDH/GLM-BelHisFirm-OCR-Tabular)")
     parser.add_argument("--prompt", default=None, help="Prompt sent with every image (default: the pipeline's text-block prompt)")
     parser.add_argument("--max-new-tokens", type=int, default=DEFAULT_MAX_NEW_TOKENS,
                         help="Most tokens to generate per image, a transcription ending mid-sentence ran out of them (default: %(default)s)")
@@ -111,17 +110,20 @@ def main() -> None:
 
     if args.original:
         args.checkpoint, args.prompt = ORIGINAL_MODEL, ORIGINAL_PROMPT
-    if args.checkpoint is None:
-        args.checkpoint = str(DEFAULT_CHECKPOINT) if DEFAULT_CHECKPOINT.exists() else None
     args.prompt = args.prompt or DEFAULT_PROMPT
     output = args.output or DEFAULT_OUTPUT / f"{datetime.now():%Y%m%d_%H%M%S}{'_original' if args.original else ''}"
     output.mkdir(parents=True, exist_ok=True)
 
     # Imported here so --help and argument errors don't wait for torch
-    from src.processors.record_processor.utils.glm_ocr_engine import MODEL_ID, GLMOCREngine
+    from src.belhisapp.glm_checkpoint import resolve_checkpoint
+    from src.processors.record_processor.utils.glm_ocr_engine import GLMOCREngine
 
-    engine = GLMOCREngine(args.checkpoint) if args.checkpoint else GLMOCREngine()
-    logger.info(f"GLM-OCR: {args.checkpoint or MODEL_ID}, prompt \"{args.prompt}\", at most {args.max_new_tokens} "
+    try:
+        args.checkpoint = resolve_checkpoint(args.checkpoint)
+    except ValueError as e:
+        parser.error(str(e))
+    engine = GLMOCREngine(args.checkpoint)
+    logger.info(f"GLM-OCR: {args.checkpoint}, prompt \"{args.prompt}\", at most {args.max_new_tokens} "
                 f"tokens per image, writing to {output}")
 
     combined = []

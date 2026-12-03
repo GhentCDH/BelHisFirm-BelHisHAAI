@@ -33,7 +33,7 @@ class TableConfig:
     steps: list[str] = field(default_factory=lambda: list(DEFAULT_TABLE_STEPS))
     # GLM-OCR server (src/utils/start_glm_ocr_vllm.sh), None = GLM-OCR in-process (also the fallback when unreachable)
     glm_url: str | None = "http://localhost:8100/v1"
-    glm_checkpoint: str | None = None   # fine-tuned GLM-OCR checkpoint for headers, body OCR and tables, None = the base model
+    glm_checkpoint: str | None = None   # GLM-OCR checkpoint (folder or Hugging Face id) for headers, body OCR and tables, None = DEFAULT_MODEL_ID (src/belhisapp/glm_checkpoint.py)
     structuring_concurrency: int = 8    # structuring calls in flight against the vLLM server at once
     focus_shareholders: bool = False    # only keep an image copy next to the JSON of shareholder registers
     # Also read every table crop with GLM-OCR's "Table Recognition:" (HTML cells, see pipeline/tables/grid_read.py):

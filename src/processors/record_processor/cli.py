@@ -21,6 +21,7 @@ from pathlib import Path
 from src.belhisapp.pipeline_runner import DEFAULT_OUTPUT_NEEDS_RECORDS, run_folder
 from src.processors.record_processor.data.table_config import DEFAULT_TABLE_STEPS, TABLE_STEPS
 from src.processors.record_processor.record_processor import RecordProcessor
+from src.belhisapp.glm_checkpoint import DEFAULT_MODEL_ID, resolve_checkpoint
 from src.processors.record_processor.utils.log_stage import StageFilter, stage as log_stage
 
 PIPELINE_STAGES = ["records", "tables", "ocr"]
@@ -28,8 +29,6 @@ PIPELINE_STAGES = ["records", "tables", "ocr"]
 # layout and its tables (see RecordProcessor.run_text and run_tables_only)
 SOLO_STAGES = ["text", "tables-only"]
 STAGES = PIPELINE_STAGES + ["all"] + SOLO_STAGES
-# Used instead of the base GLM-OCR model when it is there, like the YOLO weights it is not part of the repo
-DEFAULT_GLM_CHECKPOINT = Path("model/glm-ocr")
 
 
 def announce_stage(stage: str, event: str) -> None:
@@ -72,9 +71,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--table-steps", nargs="+", choices=TABLE_STEPS, default=DEFAULT_TABLE_STEPS,
                         help="Sub-stages of the tables stage to run, always in pipeline order (default: all but parse, the "
                              "post-processing of addresses, gender and counts in words, which runs only when asked)")
-    parser.add_argument("--glm-checkpoint", type=Path, default=None,
-                        help="Fine-tuned GLM-OCR checkpoint for the header, body and table transcription "
-                             f"(default: {DEFAULT_GLM_CHECKPOINT} if present, else the base GLM-OCR model)")
+    parser.add_argument("--glm-checkpoint", default=None,
+                        help="GLM-OCR checkpoint for the header, body and table transcription: a merged checkpoint "
+                             f"folder or a Hugging Face id (default: {DEFAULT_MODEL_ID})")
     parser.add_argument("--glm-url", default="http://localhost:8100/v1",
                         help="GLM-OCR server (src/utils/start_glm_ocr_vllm.sh); when it can't be reached GLM-OCR runs "
                              "in-process instead, which is several times slower (default: %(default)s)")
@@ -128,10 +127,10 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--skip-pages and --sample can't be negative")
     if not args.weights.exists():
         parser.error(f"YOLO weights not found: {args.weights}")
-    if args.glm_checkpoint is None and DEFAULT_GLM_CHECKPOINT.exists():
-        args.glm_checkpoint = DEFAULT_GLM_CHECKPOINT
-    if args.glm_checkpoint is not None and not args.glm_checkpoint.exists():
-        parser.error(f"GLM-OCR checkpoint not found: {args.glm_checkpoint}")
+    try:
+        args.glm_checkpoint = resolve_checkpoint(args.glm_checkpoint)
+    except ValueError as e:
+        parser.error(str(e))
 
     handler = logging.StreamHandler(sys.stdout)
     handler.setFormatter(LevelPrefixFormatter("%(message)s"))
@@ -154,7 +153,7 @@ def main(argv: list[str] | None = None) -> int:
             vllm_base_url=args.vllm_url,
             vllm_model=args.vllm_model,
             table_steps=args.table_steps,
-            glm_checkpoint=str(args.glm_checkpoint) if args.glm_checkpoint else None,
+            glm_checkpoint=args.glm_checkpoint,
             structuring_concurrency=args.concurrency,
             focus_shareholders=args.focus_shareholders,
             correct_bbox=args.correct_bbox,

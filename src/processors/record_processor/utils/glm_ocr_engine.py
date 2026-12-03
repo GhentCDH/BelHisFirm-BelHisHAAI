@@ -6,8 +6,9 @@
     in-process  the model loaded here with transformers, one crop at a time: with base_url None, or automatically
                 when the server can't be reached (with a warning), so a run never fails on it
 
-Which checkpoint the server serves is decided where it starts (model/glm-ocr in the script); model_id is the
-checkpoint for in-process use.
+Which checkpoint the server serves is decided where it starts (src/utils/start_glm_ocr_vllm.sh, by default the same
+Hugging Face model); model_id is the checkpoint for in-process use, by default the fine-tuned model on the Hugging Face
+Hub (DEFAULT_MODEL_ID in src/belhisapp/glm_checkpoint.py), downloaded into the Hugging Face cache on first use.
 """
 
 import base64
@@ -21,7 +22,9 @@ import requests
 import torch
 from PIL import Image
 
-MODEL_ID = "zai-org/GLM-OCR"
+from src.belhisapp.glm_checkpoint import BASE_MODEL_ID, DEFAULT_MODEL_ID
+
+MODEL_ID = BASE_MODEL_ID  # the base model, for comparisons; the pipeline reads with DEFAULT_MODEL_ID
 DEFAULT_MAX_NEW_TOKENS = 2048
 DEFAULT_SERVER_URL = "http://localhost:8100/v1"
 SERVER_CONCURRENCY = 32  # crops in flight at once against the server
@@ -34,7 +37,7 @@ class GLMOCREngine:
     transcription. Nothing is loaded or checked until the first ocr() call, so a run that never transcribes needs
     neither the model nor the server."""
 
-    def __init__(self, model_id: str = MODEL_ID, base_url: str | None = None):
+    def __init__(self, model_id: str = DEFAULT_MODEL_ID, base_url: str | None = None):
         self.model_id = model_id
         self.base_url = base_url.rstrip("/") if base_url else None
         self.processor = None

@@ -58,7 +58,7 @@ WARNING_PREFIX = "[ WARN ]"
 
 
 def build_pipeline_command(stages: list[str], output: Path, pages: Path | None, weights: Path, vllm_url: str, vllm_model: str,
-                           table_steps: list[str], glm_checkpoint: Path | None, concurrency: int,
+                           table_steps: list[str], glm_checkpoint: str | None, concurrency: int,
                            focus_shareholders: bool, correct_bbox: bool = True, missing_bbox: bool = True,
                            output_layout: bool = False, skip_pages: int = 0, sample: int = 0,
                            glm_url: str | None = DEFAULT_GLM_URL) -> list[str]:
@@ -72,7 +72,7 @@ def build_pipeline_command(stages: list[str], output: Path, pages: Path | None, 
         if sample:
             command += ["--sample", str(sample)]
     if glm_checkpoint is not None:
-        command += ["--glm-checkpoint", str(glm_checkpoint)]
+        command += ["--glm-checkpoint", glm_checkpoint]
     command += ["--glm-url", glm_url] if glm_url else ["--glm-local"]
     if "tables" in stages or "tables-only" in stages:
         command += ["--table-steps", *table_steps, "--concurrency", str(concurrency)]
@@ -90,7 +90,7 @@ def build_pipeline_command(stages: list[str], output: Path, pages: Path | None, 
 
 GLM_SERVER_SCRIPT = REPO_ROOT / "src" / "utils" / "start_glm_ocr_vllm.sh"
 GLM_SERVER_CONTAINER = "glm-ocr-vllm"
-GLM_SERVER_STARTUP_TIMEOUT = 300  # seconds; it is usually ready after about a minute
+GLM_SERVER_STARTUP_TIMEOUT = 600  # seconds; it is usually ready after about a minute, the first start also downloads the model (2.2 GB)
 
 
 def glm_server_reachable(url: str) -> bool:
@@ -104,8 +104,9 @@ def is_local_url(url: str) -> bool:
     return urlparse(url).hostname in ("localhost", "127.0.0.1", "0.0.0.0")
 
 
-def start_glm_server(url: str, say) -> bool:
-    """ Starts the GLM-OCR vLLM server (GLM_SERVER_SCRIPT, Docker) on the port of URL and waits until it answers.
+def start_glm_server(url: str, say, checkpoint: str | None = None) -> bool:
+    """ Starts the GLM-OCR vLLM server (GLM_SERVER_SCRIPT, Docker) on the port of URL, serving CHECKPOINT (a folder
+        or Hugging Face id, None = the script's default, the pipeline's Hugging Face model), and waits until it answers.
         SAY(text) reports progress. Returns whether it is up; on failure the pipeline falls back to GLM-OCR
         in-process (GLMOCREngine), so a run never fails on it. """
 
@@ -115,7 +116,8 @@ def start_glm_server(url: str, say) -> bool:
     if running.stdout.strip() != "true":
         say(f"Starting the GLM-OCR server on port {port} (Docker, about a minute)...")
         try:
-            result = subprocess.run([str(GLM_SERVER_SCRIPT)], env={**os.environ, "GLM_OCR_PORT": str(port)},
+            result = subprocess.run([str(GLM_SERVER_SCRIPT), *([checkpoint] if checkpoint else [])],
+                                    env={**os.environ, "GLM_OCR_PORT": str(port)},
                                     capture_output=True, text=True, timeout=120)
         except (OSError, subprocess.TimeoutExpired) as e:
             say(f"[ WARN ]  Could not start the GLM-OCR server: {type(e).__name__}: {e} - GLM-OCR runs in-process instead")
@@ -147,9 +149,10 @@ def stop_glm_server(say) -> None:
     say("GLM-OCR server stopped.")
 
 
-def ensure_glm_server(url: str | None, say) -> bool:
+def ensure_glm_server(url: str | None, say, checkpoint: str | None = None) -> bool:
     """ Makes sure the GLM-OCR server at URL runs when the pipeline will use it: starts it when it is a local URL
-        that doesn't answer yet. Returns True when it was started here (so the caller stops it again), False when it
+        that doesn't answer yet, serving CHECKPOINT (see start_glm_server; a server that already runs is used as it
+        is, whatever it serves). Returns True when it was started here (so the caller stops it again), False when it
         was already running, is remote, or URL is None (GLM-OCR in-process). """
 
     if not url or glm_server_reachable(url):
@@ -157,7 +160,7 @@ def ensure_glm_server(url: str | None, say) -> bool:
     if not is_local_url(url):
         say(f"[ WARN ]  GLM-OCR server not reachable at {url} - GLM-OCR runs in-process instead")
         return False
-    return start_glm_server(url, say)
+    return start_glm_server(url, say, checkpoint)
 
 
 def needs_glm(stages: list[str], table_steps: list[str]) -> bool:

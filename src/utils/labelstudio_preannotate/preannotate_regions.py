@@ -52,13 +52,16 @@ from src.utils.labelstudio_preannotate.convert_ocr import text_to_prediction
 from src.utils.labelstudio_preannotate.stage_markers import announce_stage
 
 # The pipeline is imported where it is used, so the dashboard can read DEFAULT_LABELS from here without loading torch
+from src.belhisapp.glm_checkpoint import BASE_MODEL_ID, DEFAULT_MODEL_ID, resolve_checkpoint
+
 if TYPE_CHECKING:
     from src.processors.record_processor.record_processor import RecordProcessor
 
 _LS_URL_DEFAULT = "http://localhost:8080"
 
-# Same default as the pipeline CLI (src/processors/record_processor/cli.py), "base" forces the base GLM-OCR model
-DEFAULT_GLM_CHECKPOINT = Path("model/glm-ocr")
+# Same default as the pipeline (src/belhisapp/glm_checkpoint.py): the fine-tuned model on the Hugging Face Hub.
+# "base" forces the base GLM-OCR model
+DEFAULT_GLM_CHECKPOINT = DEFAULT_MODEL_ID
 BASE_GLM_CHECKPOINT = "base"
 
 RECORD_HEADER_LABEL = "Record-header"
@@ -168,8 +171,8 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=0, help="Random seed for the sample")
     parser.add_argument("--weights", type=Path, default=Path("model/best.pt"), help="YOLO layout model weights")
     parser.add_argument("--glm-checkpoint", default=None,
-                        help=f"GLM-OCR checkpoint for the OCR guess, '{BASE_GLM_CHECKPOINT}' for the base GLM-OCR model "
-                             f"(default: {DEFAULT_GLM_CHECKPOINT} if present, else the base model)")
+                        help=f"GLM-OCR checkpoint for the OCR guess, a folder or Hugging Face id, '{BASE_GLM_CHECKPOINT}' for "
+                             f"the base GLM-OCR model (default: {DEFAULT_GLM_CHECKPOINT})")
     parser.add_argument("--crops-dir", type=Path, default=Path("ocr_preanno_crops"), help="Local directory to save the sampled crops to")
     parser.add_argument("--exclude-dir", type=Path,
                         help="Directory of crops from a previous round, matched by filename suffix so they are never sampled again")
@@ -184,19 +187,16 @@ def main() -> None:
     parser.add_argument("--commit", action="store_true", help="Actually upload images and import into Label Studio. Default: dry-run, only writes --tasks-json")
     args = parser.parse_args()
 
-    if args.glm_checkpoint is None:
-        args.glm_checkpoint = DEFAULT_GLM_CHECKPOINT if DEFAULT_GLM_CHECKPOINT.exists() else None
-    elif args.glm_checkpoint == BASE_GLM_CHECKPOINT:
-        args.glm_checkpoint = None
-    else:
-        args.glm_checkpoint = Path(args.glm_checkpoint)
+    try:
+        args.glm_checkpoint = (BASE_MODEL_ID if args.glm_checkpoint == BASE_GLM_CHECKPOINT
+                               else resolve_checkpoint(args.glm_checkpoint))
+    except ValueError as e:
+        raise SystemExit(str(e))
 
     if not args.pages.exists():
         raise SystemExit(f"{args.pages} not found")
     if not args.weights.exists():
         raise SystemExit(f"YOLO weights not found: {args.weights}")
-    if args.glm_checkpoint is not None and not args.glm_checkpoint.exists():
-        raise SystemExit(f"GLM-OCR checkpoint not found: {args.glm_checkpoint}")
     if args.exclude_dir and not args.exclude_dir.exists():
         raise SystemExit(f"{args.exclude_dir} not found")
     if args.commit and not args.project_id:
@@ -207,7 +207,7 @@ def main() -> None:
     from src.processors.record_processor.pipeline import IOManager
     from src.processors.record_processor.record_processor import RecordProcessor
 
-    model_version = args.model_version or f"{args.glm_checkpoint.name if args.glm_checkpoint else 'glm-ocr-base'}-preanno"
+    model_version = args.model_version or f"{'glm-ocr-base' if args.glm_checkpoint == BASE_MODEL_ID else Path(args.glm_checkpoint).name}-preanno"
     excluded_names = [p.name for p in args.exclude_dir.glob("*.png")] if args.exclude_dir else []
 
     page_paths = IOManager.collect_image_files(args.pages)
@@ -218,10 +218,10 @@ def main() -> None:
     page_paths = page_paths[:args.max_pages]
 
     processor = RecordProcessor(skip_ocr=True, skip_tables=True, yolo_model_path=str(args.weights),
-                                glm_checkpoint=str(args.glm_checkpoint) if args.glm_checkpoint else None)
+                                glm_checkpoint=args.glm_checkpoint)
 
     announce_stage("sample", "start")
-    print(f"Sampling {', '.join(args.labels)} from {len(page_paths)} page(s), GLM-OCR: {args.glm_checkpoint or 'base model'}...")
+    print(f"Sampling {', '.join(args.labels)} from {len(page_paths)} page(s), GLM-OCR: {args.glm_checkpoint}...")
     args.crops_dir.mkdir(parents=True, exist_ok=True)
     crops = sample_regions(processor, page_paths, args.labels, args.per_label, args.per_page,
                            args.crops_dir, excluded_names, rng)

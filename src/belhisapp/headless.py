@@ -19,6 +19,7 @@ import sys
 import time
 from pathlib import Path
 
+from src.belhisapp.glm_checkpoint import DEFAULT_MODEL_ID, resolve_checkpoint
 from src.belhisapp.pipeline_runner import (
     DEFAULT_CONCURRENCY,
     DEFAULT_GLM_URL,
@@ -85,8 +86,8 @@ def build_parser() -> argparse.ArgumentParser:
     advanced.add_argument("--vllm-model", default=DEFAULT_VLLM_MODEL, help="Model served by vLLM for STRUCTURING (default: %(default)s)")
     advanced.add_argument("--vllm-url", default=DEFAULT_VLLM_URL, help="vLLM OpenAI-compatible base URL (default: %(default)s)")
     advanced.add_argument("--test-connection", action="store_true", help="Only check whether vLLM is reachable at --vllm-url, then exit")
-    advanced.add_argument("--glm-checkpoint", type=Path, default=None,
-                          help="Fine-tuned GLM-OCR checkpoint (default: model/glm-ocr if present, else the base model)")
+    advanced.add_argument("--glm-checkpoint", default=None,
+                          help=f"GLM-OCR checkpoint: a merged checkpoint folder or a Hugging Face id (default: {DEFAULT_MODEL_ID})")
     advanced.add_argument("--glm-url", default=DEFAULT_GLM_URL,
                           help="GLM-OCR server (src/utils/start_glm_ocr_vllm.sh); when it can't be reached GLM-OCR runs "
                                "in-process instead, several times slower (default: %(default)s)")
@@ -184,6 +185,11 @@ def run_headless(args: argparse.Namespace) -> int:
     if problem:
         say(f"[ FAIL ] {problem}")
         return EXIT_FAILED
+    try:
+        checkpoint = resolve_checkpoint(args.glm_checkpoint)
+    except ValueError as e:
+        say(f"[ FAIL ] {e}")
+        return EXIT_FAILED
 
     if args.text_output:  # its own short run instead of the stages
         stages, steps = ["text"], []
@@ -211,14 +217,14 @@ def run_headless(args: argparse.Namespace) -> int:
                                  f", from page {args.skip_pages + 1}" if args.skip_pages else ""))
     command = build_pipeline_command(stages, output, args.pages.resolve() if args.pages else None, args.weights.resolve(),
                                      args.vllm_url, args.vllm_model, steps,
-                                     args.glm_checkpoint.resolve() if args.glm_checkpoint else None, args.concurrency,
+                                     checkpoint, args.concurrency,
                                      args.focus_shareholders, args.correct_bbox, args.missing_bbox, args.output_layout,
                                      args.skip_pages, args.sample, None if args.glm_local else args.glm_url)
     say(f"$ {' '.join(command)}")
 
     # The GLM-OCR server: started here when it is local and not running yet, and stopped again afterwards
     glm_url = None if args.glm_local else args.glm_url
-    started = ensure_glm_server(glm_url, say) if needs_glm(stages, steps) else False
+    started = ensure_glm_server(glm_url, say, checkpoint) if needs_glm(stages, steps) else False
     try:
         return HeadlessRun(selected).execute(command)
     finally:
