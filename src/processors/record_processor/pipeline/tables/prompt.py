@@ -228,12 +228,22 @@ Doit/Avoir) or a répartition. Fill in the JSON schema for it.
 - "title": the OUTER heading that names the whole statement, printed directly
   above the table (e.g. "Bilan au 31 décembre 1914", "Profits et pertes");
   otherwise null. "Actif", "Passif", "Débit", "Crédit", "Doit", "Avoir" are NOT
-  the title: they are "section" rows (3.2).
+  the title: they are "section" rows (3.2), or "columns" when they head amount
+  columns printed side by side.
 - "table_type": "financial_statement" for a bilan-style table of labels and
   amount columns, "grid_table" for a plain table with a printed column-header
   row, "other" for anything else.
-- "columns": the printed column headers, left to right; an empty array if none
-  are printed (the common case for financial statements).
+- "columns": the headings of the AMOUNT columns, left to right, when the table
+  prints two or more amount columns side by side, each under its own heading:
+  "Actif." | "Passif.", "Débit" | "Crédit", "Soldes débiteurs." | "Soldes
+  créditeurs.", "Fr. c." | "Marks pf.". The label column is not one of them,
+  and the heading line is not a row. An empty array when there is one amount
+  column (the common case): a heading above a single amount column ("Doit.",
+  "Actif.") is a "section" row. An amount printed further right than the items
+  above it, under a rule, is NOT a second column: it is a subtotal or total in
+  the same column (3.2). When every cell of the rows is an amount (the labels
+  are not in the table), every column is an amount column: keep all of them,
+  and give the rows an empty label.
 - "rows": every row, top to bottom, in reading order - do not skip, merge,
   reorder or summarize rows (3.2 - 3.4).
 - "footnotes": text printed below the table; otherwise null.
@@ -249,6 +259,8 @@ Every row has "row_type", "label", "values" and "parent". In the OCR text a line
   section      a label-only row that opens a top-level part     none
                of the table: "Actif", "Passif", "Débit",
                "Crédit", "Doit", "Avoir", "Envers la société :"
+               (printed as a line above its rows; side by side
+               as amount headings they are "columns", 3.1)
   subsection   a label-only row that opens a part INSIDE a      none
                section or subsection: "Immobilisé :",
                "Disponible :", "Réalisable :"
@@ -278,7 +290,9 @@ copied verbatim, or "" for none. The rules are strict:
 A new "section" closes every section and subsection before it. A "subsection"
 closes the subsections at its own level or deeper.
 
-Every printed amount is exactly ONE row. A table (or one part of a statement,
+Every printed amount is exactly ONE row. A subtotal printed on the same line as
+the last item it adds up (in the column further right) is still its own
+"subtotal" row, right after that item: the item keeps only its own amount. A table (or one part of a statement,
 e.g. its Actif or its Débit) ends in one printed final amount, usually between
 rules and with "Fr.": that line is the "total" - one row, never also a
 "subtotal" before it. A "subtotal" is only a line printed as its own amount in
@@ -286,7 +300,10 @@ the middle of the table; never add one that is not printed.
 
 3.4 Amounts and currency
 -------------------------
-"values" holds the row's amounts, left to right, matching "columns". Each
+"values" holds the row's amounts, left to right. With "columns", every row
+with amounts has exactly ONE value per column, in the order of "columns": the
+amount printed in that column, "»" where a "»" is printed there, "" where
+nothing is printed there. Never move an amount to another column. Each
 amount is {"amount", "currency"}:
 - "amount": exactly as printed, with thousands separators, the centime part and
   placeholder marks ("2,232 60", "26,000 »", "»"), without the currency.
@@ -333,6 +350,18 @@ rows:
     {"row_type": "subsection", "label": "Disponible :", "values": [], "parent": "ACTIF."}
     {"row_type": "item",       "label": "Caisse", "values": [{"amount": "32,220 91", "currency": ""}], "parent": "Disponible :"}
     {"row_type": "total",      "label": "", "values": [{"amount": "163,032 72", "currency": "Fr."}], "parent": ""}
+
+Two amount columns side by side (cells separated by " | "):
+    | ACTIF. | PASSIF.
+    Argent en caisse. fr. | 121 » | »
+    Capital | » | 200,000 »
+    ---
+    Fr. | 226,350 65 | 226,350 65
+"columns": ["ACTIF.", "PASSIF."]
+rows:
+    {"row_type": "item",  "label": "Argent en caisse.", "values": [{"amount": "121 »", "currency": "fr."}, {"amount": "»", "currency": ""}], "parent": ""}
+    {"row_type": "item",  "label": "Capital", "values": [{"amount": "»", "currency": ""}, {"amount": "200,000 »", "currency": ""}], "parent": ""}
+    {"row_type": "total", "label": "", "values": [{"amount": "226,350 65", "currency": "Fr."}, {"amount": "226,350 65", "currency": ""}], "parent": ""}
 
 """
 
@@ -431,7 +460,9 @@ USER_PROMPT_FROM_TEXT = (
 )
 
 # The same, with the table's grid read next to the plain transcription (see pipeline/tables/grid_read.py): the
-# fine-tuned GLM-OCR puts values in their rows and columns well, the plain read has the text more exactly
+# fine-tuned GLM-OCR puts values in their rows and columns well, the plain read has the text more exactly. For a
+# financial statement this is the fallback, when the grid read lost or misplaced values (merge.py): {problems} says
+# what was wrong with it, so the plain read leads
 USER_PROMPT_FROM_TEXT_AND_GRID = (
     "Structure the following table into the JSON schema you were given, matching every field. You get two reads "
     "of the same printed table:\n"
@@ -440,9 +471,24 @@ USER_PROMPT_FROM_TEXT_AND_GRID = (
     "2. CELLS: the same table read cell by cell, one printed row per line, cells separated by \" | \", empty cells "
     "kept. Use it to tell which values belong to the same row and in which column each value stands (which amount "
     "is a subtotal, which column a count or an amount is in). Where its words or numbers differ from the OCR text, "
-    "the OCR text is right.\n"
+    "the OCR text is right.{problems}\n"
     "Return only the JSON object, written compactly on a single line, without indentation or line breaks.\n\n"
     "OCR TEXT:\n{text}\n\nCELLS:\n{grid}"
+)
+GRID_PROBLEMS_NOTE = (
+    " The CELLS read of this table lost or misplaced values ({problems}): take the rows and every value from the "
+    "OCR TEXT, the CELLS only show the columns where they agree with it."
+)
+
+# A financial statement whose grid read can lead (merge.py): the two reads merged into one table, the grid's rows and
+# columns with the plain read's text and printed rules
+USER_PROMPT_FROM_CELLS = (
+    "Structure the following table into the JSON schema you were given, matching every field. It was read cell by "
+    "cell: one printed row per line, cells separated by \" | \", empty cells kept, so every value stands in its own "
+    "column - count the cells. A line \"---\" is a printed rule (a line across the amount column), not a row. The "
+    "words and numbers are as printed - do not re-read or second-guess them. Keep every amount in its row and in "
+    "its column. Return only the JSON object, written compactly on a single line, without indentation or line "
+    "breaks.\n\n{cells}"
 )
 
 USER_PROMPT_CLASSIFY = "Title printed above the table: {title}\n\nOCR text of the table:\n\n{text}"

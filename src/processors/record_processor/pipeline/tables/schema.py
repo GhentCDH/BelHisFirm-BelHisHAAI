@@ -274,7 +274,8 @@ GENERIC_TABLE_SCHEMA: dict[str, Any] = {
                 "this same table's rows (e.g. 'Actif'/'Passif' under a "
                 "'Bilan' title, or 'Débit'/'Crédit' under a 'Profits et "
                 "pertes' title) is NOT this table's title - it belongs in "
-                "'rows' instead, as its own 'section' row."
+                "'rows' instead, as its own 'section' row, or in 'columns' "
+                "when it heads an amount column printed side by side."
             ),
         },
         "table_type": {
@@ -287,10 +288,13 @@ GENERIC_TABLE_SCHEMA: dict[str, Any] = {
             "items": {"type": "string"},
             "description": (
                 "Column headers, left to right, matching the order of each "
-                "row's 'values'. Use an empty array if the table has no "
-                "printed column headers (common for financial statements, "
-                "which usually just have one or two unlabeled amount "
-                "columns)."
+                "row's 'values'. For a financial statement: the headings of "
+                "amount columns printed side by side (e.g. 'Actif.', "
+                "'Passif.'), not the label column; every row with amounts "
+                "then has one value per column. Use an empty array if the "
+                "table has no printed column headers (common for financial "
+                "statements, which usually have one amount column, with "
+                "subtotals printed further right)."
             ),
         },
         "rows": {

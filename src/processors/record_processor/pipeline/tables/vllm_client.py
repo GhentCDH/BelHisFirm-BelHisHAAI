@@ -17,8 +17,9 @@ from logging import getLogger
 from openai import OpenAI
 from openai.types.shared_params import ResponseFormatJSONSchema
 
-from .prompt import (CLASSIFY_PROMPT, GENERIC_PROMPT, GRID_PROMPT, SHAREHOLDER_PROMPT, USER_PROMPT_CLASSIFY,
-                     USER_PROMPT_FROM_TEXT, USER_PROMPT_FROM_TEXT_AND_GRID)
+from .prompt import (CLASSIFY_PROMPT, GENERIC_PROMPT, GRID_PROBLEMS_NOTE, GRID_PROMPT, SHAREHOLDER_PROMPT,
+                     USER_PROMPT_CLASSIFY, USER_PROMPT_FROM_CELLS, USER_PROMPT_FROM_TEXT,
+                     USER_PROMPT_FROM_TEXT_AND_GRID)
 from .schema import GENERIC_TABLE_SCHEMA, SHAREHOLDER_REGISTER_SCHEMA, TABLE_KIND_SCHEMA
 
 # Output tokens for one table. The JSON is asked compactly (one line), still a full-page grid of ~80 rows needs
@@ -136,18 +137,24 @@ def classify_transcription(client: OpenAI, model: str, ocr_text: str, title: str
 
 
 def structure_transcription(client: OpenAI, model: str, ocr_text: str, source_name: str,
-                            kind: str = "financial_statement", grid_text: str | None = None) -> dict[str, Any]:
+                            kind: str = "financial_statement", grid_text: str | None = None,
+                            cells_text: str | None = None, grid_problems: list[str] | None = None) -> dict[str, Any]:
     """Structure an already-OCR'd table transcription (plain text, from GLMOCREngine) into JSON via schema-
     constrained decoding, with the prompt and schema of its KIND (one of TABLE_KINDS, see routing.py): a shareholder
     register gets SHAREHOLDER_PROMPT and only the register schema, a financial statement GENERIC_PROMPT and any
-    other table GRID_PROMPT, both with only the generic table schema. The model never sees the image, only the already-OCR'd text.
-    With GRID_TEXT (the table's grid read as text, one row per line, cells separated by " | ", see grid_read.py) it
-    gets those cells as well, to put every value of the plain text in its row and column.
+    other table GRID_PROMPT, both with only the generic table schema. The model never sees the image, only text:
+    - CELLS_TEXT (a financial statement whose grid read can lead, see merge.py): that one table only, the grid's
+      rows and columns with the plain read's text and rules
+    - else GRID_TEXT (the table's grid read as text, one row per line, cells separated by " | ", see grid_read.py)
+      next to the plain text, to put every value of the plain text in its row and column; GRID_PROBLEMS (why the
+      grid of a financial statement can't lead) are named in the prompt, so the plain text leads
+    - else the plain text only
 
     The answer is wrapped in the stored TABLE_SCHEMA shape ({"is_shareholder_register", "shareholder_register",
-    "generic_table"}), so the later sub-stages read it as before. The result carries an extra "plain_text" key (the
-    raw ocr_text passed in) so the original OCR transcription is kept alongside the structured JSON, and "grid_used":
-    whether the answer came with GRID_TEXT in the prompt (the retry leaves it out, see _RETRIES).
+    "generic_table"}), so the later sub-stages read it as before. The result carries extra keys: "plain_text" (the
+    raw ocr_text passed in), "grid_used" (whether the answer came with the grid read, as cells or next to the
+    text: the retry of an invalid answer leaves it out, see _RETRIES) and "input" ("cells", "text_and_grid" or
+    "text": what the answer came from).
 
     source_name is used only for logging/error messages.
     """
@@ -156,11 +163,17 @@ def structure_transcription(client: OpenAI, model: str, ocr_text: str, source_na
         system, schema = SHAREHOLDER_PROMPT, SHAREHOLDER_REGISTER_SCHEMA
     else:
         system, schema = (GENERIC_PROMPT if kind == "financial_statement" else GRID_PROMPT), GENERIC_TABLE_SCHEMA
+    has_grid = bool(cells_text or grid_text)
     for attempt in range(_RETRIES + 1):
-        with_grid = bool(grid_text) and not attempt  # the retry leaves the grid read out, see _RETRIES
-        temperature = _RETRY_TEMPERATURE if attempt and not grid_text else 0.0
-        user = (USER_PROMPT_FROM_TEXT_AND_GRID.format(text=ocr_text, grid=grid_text) if with_grid
-                else USER_PROMPT_FROM_TEXT.format(text=ocr_text))
+        with_grid = has_grid and not attempt  # the retry leaves the grid read out, see _RETRIES
+        temperature = _RETRY_TEMPERATURE if attempt and not has_grid else 0.0
+        if with_grid and cells_text:
+            user, source = USER_PROMPT_FROM_CELLS.format(cells=cells_text), "cells"
+        elif with_grid:
+            note = GRID_PROBLEMS_NOTE.format(problems="; ".join(grid_problems)) if grid_problems else ""
+            user, source = USER_PROMPT_FROM_TEXT_AND_GRID.format(text=ocr_text, grid=grid_text, problems=note), "text_and_grid"
+        else:
+            user, source = USER_PROMPT_FROM_TEXT.format(text=ocr_text), "text"
         max_tokens = min(_MAX_TOKENS, _MAX_CONTEXT - (len(system) + len(user)) // _CHARS_PER_TOKEN - 500,
                          _TOKENS_PER_CHAR * len(ocr_text) + 2000)
         try:
@@ -170,12 +183,14 @@ def structure_transcription(client: OpenAI, model: str, ocr_text: str, source_na
             if attempt == _RETRIES:
                 raise
             logger.warning(f"{source_name}: {e} - asking once more"
-                           + (", without the grid read" if grid_text else f", at temperature {_RETRY_TEMPERATURE}"))
-    logger.info(f"{source_name}: model answered ({kind}, {timing}" + (", grid read left out" if grid_text and not with_grid else "") + ")")
+                           + (", without the grid read" if with_grid else f", at temperature {_RETRY_TEMPERATURE}"))
+    logger.info(f"{source_name}: model answered ({kind}, from {source}, {timing}"
+                + (", grid read left out" if has_grid and not with_grid else "") + ")")
     return {
         "is_shareholder_register": register,
         "shareholder_register": part if register else None,
         "generic_table": None if register else part,
         "plain_text": ocr_text,
         "grid_used": with_grid,
+        "input": source,
     }

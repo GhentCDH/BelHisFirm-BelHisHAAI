@@ -35,6 +35,8 @@ def fix_hierarchy(rows: list[dict[str, Any]], text: str | None = None) -> tuple[
         - a subtotal whose amount occurs more often in the rows than in TEXT is a row the page doesn't have (the
           model turned one printed line into a subtotal and a total, or added a subtotal under a single item): it
           is dropped
+        - a total with neither label nor amount is a row the page doesn't have (the model closed the table with an
+          empty one): it is dropped
         Then, with or without TEXT:
         - the last amount of a table without a total is its total, not a subtotal (a table ends in one printed
           final amount, the Actif or Débit of a statement)
@@ -54,6 +56,14 @@ def fix_hierarchy(rows: list[dict[str, Any]], text: str | None = None) -> tuple[
 
     if text is not None:
         rows = _drop_invented_subtotals(rows, text, fixes)
+    # a total row with neither label nor amount is not printed (the model closed the table with an empty one)
+    for index in range(len(rows) - 1, -1, -1):
+        row = rows[index]
+        if row.get("row_type") == "total" and not (row.get("label") or "").strip() \
+                and not any(re.search(r"\d", amount) for amount in _amounts(row)):
+            fixes.append({"row": index, "field": "row", "from": row, "to": None,
+                          "rule": "a total without label or amount is not a printed row"})
+            rows = rows[:index] + rows[index + 1:]
     amount_rows = [index for index, row in enumerate(rows) if row.get("values")]
     if amount_rows and rows[amount_rows[-1]].get("row_type") == "subtotal" and not any(r.get("row_type") == "total" for r in rows):
         fixes.append({"row": amount_rows[-1], "field": "row_type", "from": "subtotal", "to": "total",
@@ -112,7 +122,9 @@ def _amounts(row: dict[str, Any]) -> list[str]:
 def _drop_invented_subtotals(rows: list[dict[str, Any]], text: str, fixes: list) -> list[dict[str, Any]]:
     """ ROWS without the subtotals whose amount occurs more often in the rows than in TEXT, last first. """
 
-    printed = lambda amount: len(re.findall(r"(?<![\d,.])" + re.escape(amount) + r"(?![\d,])", text))
+    # any run of whitespace in the amount matches any run in the text: the plain read prints "1,020,000  »"
+    printed = lambda amount: len(re.findall(r"(?<![\d,.])" + r"\s+".join(map(re.escape, amount.split()))
+                                            + r"(?![\d,])", text))
     for index in range(len(rows) - 1, -1, -1):
         row = rows[index]
         amounts = [amount for amount in _amounts(row) if re.search(r"\d", amount)]

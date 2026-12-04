@@ -28,10 +28,19 @@ The structure sub-stage gets the plain text and, when the grid read is usable (a
 loop), its cells as well: the words and numbers come from the plain text, which value is in which row and column from
 the cells. The cells are kept in the table's JSON under "grid_text" (null without a usable grid read).
 
+A financial statement gets its two reads merged first (merge.py): when its grid read lost or misplaced no value, the
+model gets one table, the grid's rows and columns with the plain read's text and rules; otherwise the plain text
+leads, with the cells as a hint and what was wrong with them. Its structured rows are then checked to add up
+(sums.py): the result is logged and kept, with how the table was structured, in its JSON under "structuring".
+
 A table whose transcription looks read column by column instead of row by row (a layout GLM-OCR has not seen, see
 ocr_check.py) is still structured, but its JSON and tables_index.json carry an "ocr_warning", and the log warns. So
 does a transcription that ends in a repetition loop (the last row again and again until GLM-OCR's token limit): the
 loop is cut back to one copy before structuring (ocr_check.clean_plain_read), the _transcriptions file is kept as read.
+
+When the structuring server fails a request (it crashed, restarts, or is unreachable: see server_gate.py), the
+table processing halts until the server answers again, checked every 30 seconds, and the table is structured again
+instead of failing.
 
 A table that could not be structured ends up under tables/FAILED. The transcribe and structure
 sub-stages skip tables they already have an output for.
@@ -55,9 +64,12 @@ from src.processors.record_processor.utils.log_stage import in_stage
 
 from .grid_read import GRID_MAX_NEW_TOKENS, GRID_OCR_PROMPT, rows_to_text, usable_grid
 from .hierarchy import fix_hierarchy
+from .merge import merge_reads
 from .ocr_check import clean_plain_read, ocr_warning
 from .table_cropper import TableCropper, looks_like_title
 from .routing import STATEMENT_TITLE_WORDS, _has_word, classify_by_rules
+from .server_gate import CHECK_TIMEOUT, MAX_ERRORS_WHILE_UP, ServerGate, is_server_error
+from .sums import check_sums
 from .vllm_client import classify_transcription, make_client, structure_transcription
 
 logger = getLogger(__name__)
@@ -76,6 +88,8 @@ class TablePipeline:
         self.glm_ocr = glm_ocr
         self.table_cropper = TableCropper(table_config)
         self._client = None
+        # halts the structuring (and the transcription of new records) while the vLLM server is down
+        self._server = ServerGate(lambda: self._client.with_options(max_retries=0, timeout=CHECK_TIMEOUT).models.list())
 
     # -- folders and files of one record --
 
@@ -275,6 +289,7 @@ class TablePipeline:
                     f"(up to {max(1, self.table_config.structuring_concurrency)} at once)")
         with ThreadPoolExecutor(max_workers=max(1, self.table_config.structuring_concurrency)) as pool:
             for record_folder in record_folders:
+                self._server.wait()  # no new record while the structuring server is down
                 self._transcribe_record(record_folder, progress)
                 for item in self._structure_todo(record_folder, tally):
                     pool.submit(self._structure_one, *item, tally)
@@ -324,10 +339,27 @@ class TablePipeline:
 
         read_text = plain_text
         plain_text, _ = clean_plain_read(plain_text)  # the loop it cuts is logged with the ocr_warning below
-        try:
-            grid = self.load_grid(record_folder, crop)
-            structured, table_kind = self._route_and_structure(record_folder, crop, plain_text, grid)
-        except Exception as e:
+        name = self._name(record_folder, crop)
+        errors_while_up = 0
+        while True:
+            self._server.wait()
+            try:
+                grid = self.load_grid(record_folder, crop)
+                structured, table_kind, structuring = self._route_and_structure(record_folder, crop, plain_text, grid)
+                error = None
+                break
+            except Exception as e:
+                error = e
+                if not is_server_error(e):
+                    break
+                # the server's fault: wait until it answers again, then structure this table again
+                if not self._server.halt_until_up(name, e):
+                    errors_while_up += 1
+                    if errors_while_up >= MAX_ERRORS_WHILE_UP:
+                        break
+                logger.warning(f"{name}: structured again after the server error")
+        if error is not None:
+            e = error
             with tally["lock"]:
                 tally["finished"] += 1
                 tally["failed"] += 1
@@ -343,17 +375,10 @@ class TablePipeline:
             return
 
         try:
-            structured.pop("plain_text", None)  # stored next to it instead
-            if not structured.pop("grid_used", True):
+            structured, hierarchy_fixes, used_grid = self._check_structured(
+                record_folder, crop, structured, table_kind, structuring, plain_text)
+            if not used_grid:
                 grid = None  # the answer came without it (the retry of a failed answer)
-            # The section/subsection hierarchy of a generic table, checked and repaired (see hierarchy.py)
-            hierarchy_fixes = []
-            if isinstance(structured.get("generic_table"), dict):
-                rows, hierarchy_fixes = fix_hierarchy(structured["generic_table"].get("rows") or [], plain_text)
-                structured["generic_table"]["rows"] = rows
-                if hierarchy_fixes:
-                    logger.info(f"{self._name(record_folder, crop)}: {len(hierarchy_fixes)} hierarchy fix(es): "
-                                + "; ".join(f"row {fix['row']} {fix['field']}: {fix['rule']}" for fix in hierarchy_fixes))
             title = self.load_title(record_folder, crop)
             if title:
                 # The model fills the title from the caption in the crop only, the other titles lie outside it
@@ -375,6 +400,7 @@ class TablePipeline:
                     "table_kind": table_kind,
                     "plain_text": plain_text,
                     "grid_text": rows_to_text(grid) if grid else None,
+                    "structuring": structuring,
                     "structured": structured,
                     "hierarchy_fixes": hierarchy_fixes,
                 }, f, ensure_ascii=False, indent=2)
@@ -466,11 +492,13 @@ class TablePipeline:
     # -- helpers --
 
     def _route_and_structure(self, record_folder: Path, crop: dict, plain_text: str,
-                             grid: list[list[str]] | None = None) -> tuple[dict, dict]:
+                             grid: list[list[str]] | None = None) -> tuple[dict, dict, dict]:
         """ Decides the kind of a table (routing.classify_by_rules, else the model) and structures it with the
             prompt and schema of that kind, from PLAIN_TEXT and, when there is a usable one, the cells of its grid
-            read GRID. Returns the structured table and {"kind", "by" (rules or model), "reason"}. Runs in the
-            structuring thread pool. """
+            read GRID: for a financial statement merged into one table when the grid can lead (merge.py), else next
+            to each other. Returns the structured table, {"kind", "by" (rules or model), "reason"} and how it was
+            structured ({"grid_problems", "corrections", "merged_text"}, see _check_structured for the rest). Runs
+            in the structuring thread pool. """
 
         title = self.load_title(record_folder, crop)
         kind, reason = classify_by_rules(title["text"] if title else None, plain_text)
@@ -482,7 +510,49 @@ class TablePipeline:
         else:
             table_kind = {"kind": kind, "by": "rules", "reason": reason}
         grid_text = rows_to_text(grid) if grid else None
-        return structure_transcription(self._client, model, plain_text, name, kind, grid_text), table_kind
+        structuring = {"grid_problems": [], "corrections": [], "merged_text": None}
+        cells_text, problems = None, None
+        if kind == "financial_statement" and grid:
+            merged = merge_reads(grid, plain_text)
+            structuring["grid_problems"] = merged.problems
+            if merged.usable:
+                cells_text = structuring["merged_text"] = merged.text()
+                structuring["corrections"] = merged.corrections
+            else:
+                problems = merged.problems
+                logger.info(f"{name}: the grid read can't lead ({'; '.join(problems)}), structured from the plain text")
+        structured = structure_transcription(self._client, model, plain_text, name, kind, grid_text,
+                                             cells_text=cells_text, grid_problems=problems)
+        return structured, table_kind, structuring
+
+    def _check_structured(self, record_folder: Path, crop: dict, structured: dict, table_kind: dict,
+                          structuring: dict, plain_text: str) -> tuple[dict, list, bool]:
+        """ The hierarchy of a generic table checked and repaired (hierarchy.py), and a financial statement's sums
+            checked (sums.py). Fills in STRUCTURING: "input" (what the answer came from: cells, text_and_grid or
+            text) and "sum_check" (null for other tables). Returns the structured table, its hierarchy fixes and
+            whether the answer came with the grid read. """
+
+        name = self._name(record_folder, crop)
+        structured.pop("plain_text", None)  # stored next to it instead
+        used_grid = structured.pop("grid_used", True)
+        structuring["input"] = structured.pop("input", None)
+        structuring["sum_check"] = None
+        hierarchy_fixes = []
+        if not isinstance(structured.get("generic_table"), dict):
+            return structured, hierarchy_fixes, used_grid
+
+        # the text the amounts were taken from, to tell a printed subtotal from an invented one
+        text = structuring["merged_text"] if structuring["input"] == "cells" else plain_text
+        rows, hierarchy_fixes = fix_hierarchy(structured["generic_table"].get("rows") or [], text)
+        structured["generic_table"]["rows"] = rows
+        if hierarchy_fixes:
+            logger.info(f"{name}: {len(hierarchy_fixes)} hierarchy fix(es): "
+                        + "; ".join(f"row {fix['row']} {fix['field']}: {fix['rule']}" for fix in hierarchy_fixes))
+        if table_kind["kind"] == "financial_statement":
+            sums = structuring["sum_check"] = check_sums(rows)
+            if sums["result"] == "fail":
+                logger.info(f"{name}: does not add up ({sums['reason']})")
+        return structured, hierarchy_fixes, used_grid
 
     def transcribe_title(self, record_folder: Path, crop: dict) -> dict:
         """ The title of a table, in three steps:
