@@ -11,12 +11,24 @@ import re
 from src.utils.gliner_utils.conventions import AMOUNT, split_amount
 
 MONTHS = {"janvier": 1, "février": 2, "fevrier": 2, "mars": 3, "avril": 4, "mai": 5, "juin": 6, "juillet": 7,
-          "août": 8, "aout": 8, "septembre": 9, "octobre": 10, "novembre": 11, "décembre": 12, "decembre": 12}
-MONTH = r"(?:janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[ûu]t|septembre|octobre|novembre|d[ée]cembre)"
+          "août": 8, "aout": 8, "septembre": 9, "octobre": 10, "novembre": 11, "décembre": 12, "decembre": 12,
+          # Dutch (`den achtsten januari achttien honderd en tachentig`)
+          "januari": 1, "januarij": 1, "februari": 2, "februarij": 2, "maart": 3, "april": 4, "mei": 5, "juni": 6,
+          "junij": 6, "juli": 7, "julij": 7, "augustus": 8, "september": 9, "oktober": 10, "october": 10,
+          "november": 11, "december": 12}
+MONTH = r"(?:janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[ûu]t|septembre|octobre|novembre|d[ée]cembre|" \
+        r"januarij?|februarij?|maart|april|mei|junij?|julij?|augustus|september|o[ck]tober|november|december)"
 UNITS = {"zéro": 0, "un": 1, "une": 1, "premier": 1, "deux": 2, "trois": 3, "quatre": 4, "cinq": 5, "six": 6,
          "sept": 7, "huit": 8, "neuf": 9, "dix": 10, "onze": 11, "douze": 12, "treize": 13, "quatorze": 14,
          "quinze": 15, "seize": 16, "vingt": 20, "vingts": 20, "trente": 30, "quarante": 40, "cinquante": 50,
-         "soixante": 60, "septante": 70, "octante": 80, "huitante": 80, "nonante": 90}
+         "soixante": 60, "septante": 70, "octante": 80, "huitante": 80, "nonante": 90,
+         # Dutch: `negen-en-veertig`, `achttien honderd en tachentig` (honderd / duizend: see number())
+         "een": 1, "één": 1, "twee": 2, "drie": 3, "vier": 4, "vijf": 5, "zes": 6, "zeven": 7, "acht": 8,
+         "negen": 9, "tien": 10, "elf": 11, "twaalf": 12, "dertien": 13, "veertien": 14, "vijftien": 15,
+         "zestien": 16, "zeventien": 17, "achttien": 18, "negentien": 19, "twintig": 20, "dertig": 30,
+         "veertig": 40, "vijftig": 50, "zestig": 60, "zeventig": 70, "tachtig": 80, "tachentig": 80,
+         "negentig": 90, "eerste": 1, "eersten": 1, "tweede": 2, "tweeden": 2, "derde": 3, "derden": 3}
+DUTCH_ORDINAL = re.compile(r"(?:sten|ste|den|de)$")  # `achtsten` -> acht, `twintigsten` -> twintig
 NUMBER_WORDS = r"(?:[a-zéèû]+(?:[\s-]+(?:et[\s-]+)?[a-zéèû]+)*)"
 
 # main act types by priority, with their operative phrases (present tense, not a clause of the statutes)
@@ -26,9 +38,18 @@ ACTS = [
                      r"former)|ont\s+arrêté\s+(?:ainsi\s+qu['’]il\s+suit\s+)?les\s+statuts|"
                      # `Lesquels voulant former entre eux … une société en nom collectif`, `Il a été formé entre : …`
                      r"(?:voulant|veulent|désirant|désirent|ont\s+résolu\s+de|décident\s+de)\s+(?:former|constituer)\b"
-                     r"[^.;]{0,160}?\bsociété|(?:il\s+a\s+été|il\s+est)\s+formée?\s+entre"),
+                     r"[^.;]{0,160}?\bsociété|(?:il\s+a\s+été|il\s+est)\s+formée?\b[^.;]{0,60}?\bentre\b|"
+                     # `ont formé une société en nom collectif`, `ont déclaré avoir constitué entre eux`, `Extrait d'acte
+                     # d'association`, `former entre elles un contrat de société`
+                     r"\bont\s+formé\s+(?:entre\s+(?:eux|elles)\s+)?une\s+société|(?:déclarent|ont\s+déclaré)\s+avoir\s+"
+                     r"(?:constitué|formé)|\bacte\s+d['’]association\b|(?:former|forment|formé)\s+(?:entre\s+(?:eux|elles)\s+)?"
+                     r"un\s+contrat\s+de\s+société|"
+                     # Dutch: `verklaren bij deze aan te gaan eene maatschappij`, `richten op eene vennootschap`
+                     r"\baan\s+te\s+gaan\s+eene?\s+(?:maatschappij|vennootschap)|\b(?:gaan|richten)\s+(?:bij\s+deze\s+)?"
+                     r"(?:onder\s+(?:hen|elkander)\s+)?eene?\s+(?:maatschappij|vennootschap)|\bop\s+te\s+richten\s+eene?\s+"
+                     r"(?:maatschappij|vennootschap)"),
     ("dissolution", r"est\s+dissoute|(?:prononcent|prononce|décident|décide|décidé)\s+(?:la\s+)?dissolution|"
-                    r"déclarent\s+dissoudre"),
+                    r"déclarent\s+dissoudre|\bis\s+ontbonden|\bverklaren\s+(?:te\s+)?ontbinden"),
     ("merger", r"(?:décide|décident|approuve|approuvent)\s+(?:la\s+)?fusion|absorbe\b"),
     ("modification of statutes", r"(?:apporte|apportent|décide\s+d['’]apporter)\s+(?:aux\s+statuts|les\s+modifications)|"
                                  r"(?:sont|est)\s+modifiée?s?\s+comme\s+suit|modifi(?:e|ent)\s+(?:comme\s+suit\s+)?"
@@ -44,8 +65,11 @@ ACTS = [
     ("closure of liquidation", r"clôtur\w+\s+(?:de\s+)?la\s+liquidation|liquidation\s+est\s+(?:close|clôturée)"),
     # someone is named (a title or a `:` list), not the statutes' rule (`Les directeurs sont nommés par le conseil`)
     ("appointment", r"(?:sont|est|ont\s+été|a\s+été)\s+nommée?s?\b[^.:;]{0,60}(?:administrat|commissaire|directeur|"
-                    r"gérant|liquidat)\w*[^.;]{0,40}(?::|\b(?:MM?|Mme)\.?\s+[A-ZÀ-Ý])|(?:nomme|réélit|renomme)\s+"
-                    r"(?:en\s+qualité\s+de\s+)?(?:administrat|commissaire)\w*[^.;]{0,40}\b(?:MM?|Mme)\.?\s+[A-ZÀ-Ý]|"
+                    r"gérant|liquidat)\w*[^.;]{0,40}(?::|\b(?:MM?|Mme)\.?\s+[A-ZÀ-Ý])|(?:nomme|réélit|renomme|désigne)\s+"
+                    r"(?:comme\s+|en\s+qualité\s+de\s+)?(?:administrat|commissaire|gérant|directeur|liquidat)\w*[^.;]{0,40}"
+                    r"\b(?:MM?|Mme)\.?\s+[A-ZÀ-Ý]|"
+                    # minutes: `Sont réélus à l'unanimité : 1° En qualité d'administrateur : M. X`
+                    r"\b(?:sont|est)\s+(?:nommée?s?|réélue?s?|élue?s?|renommée?s?)\s+(?:à\s+l['’]unanimité\s*)?(?:des\s+voix\s*)?:|"
                     r"\b(?:MM?|Mme)\.?\s+[A-ZÀ-Ý][^.;]{0,80}\b(?:est|sont)\s+(?:nommée?s?|réélue?s?|élue?s?)\s+"
                     r"(?:administrat|commissaire)"),
     # an actual resignation, not the statutes' rule (`La démission d'un sociétaire est constatée …`)
@@ -63,25 +87,29 @@ HEADER_ACTS = [("constitution", r"constitution"), ("dissolution", r"dissolution"
                ("closure of liquidation", r"clôture"), ("resignation", r"démission"),
                ("appointment", r"nomination"), ("transformation", r"transformation"), ("liquidation", r"liquidation"),
                ("partner withdrawal", r"retraite\s+d['’]associés?"), ("partner admission", r"admission\s+d['’]associés?")]
-CLOSING_FORMULA = re.compile(r"(?i)dont\s+acte|fait\s+et\s+passé|ainsi\s+fait|fait\s+(?:en\s+[^,.;\n]{1,60}?\s*,?\s*)?"
-                             r"à\s+(?-i:[A-ZÀ-Ý])")
+CLOSING_FORMULA = re.compile(r"(?i)dont\s+acte|fait\s+et\s+passé|ainsi\s+fait|fait\s+(?:(?:en\s+)?(?:double|triple|quadruple)"
+                             r"(?:\s+originaux?)?\s*,?\s*|en\s+[^,.;\n]{1,60}?\s*,?\s*)?"
+                             r"à\s+(?-i:[A-ZÀ-Ý])|waarvan\s+akte|gedaan\s+(?:en\s+(?:verleden|gepasseerd)\s+)?te\s+(?-i:[A-ZÀ-Ý])")
 # an extract: `Par contrat passé devant Me Revelard, notaire à Gosselies, sous la date du 13 mai 1880`
-EXTRACT = re.compile(r"(?i)par\s+(?:acte|contrat)\s+(?:authentique\s+)?(?:passé\s+|reçu\s+)?(?:par-?\s?)?devant\s+"
-                     r"(?:M\s*[ec]?\.?|Maître)\s*[^,]{2,60},\s*notaire\s+(?:à|de\s+résidence\s+à)\s+([^,]{2,40}),?\s*"
+EXTRACT = re.compile(r"(?i)par\s+(?:acte|contrat)\s+(?:authentique\s+)?(?:passé\s+|reçu\s+|avenu\s+|fait\s+)?(?:par-?\s?)?"
+                     r"devant\s+(?:M\s*[ec]?\.?|Maître)\s*[^,]{2,60},\s*not?['’]?aire\s+(?:à|de\s+résidence\s+à|résidant\s+à|"
+                     r"à\s+la\s+résidence\s+de)\s+([^,]{2,40}),?\s*"
                      r"(?:sous\s+la\s+date\s+du|en\s+date\s+du|le)\s+")
 # the deed's own registration opens a paragraph (`Enregistré à Louvain le …`, `N° 516. — Enregistré …`); a cited act's
 # registration is inline (`… sous seing privé, enregistré à Bruxelles …`)
-OWN_REGISTRATION = re.compile(r"(?:^|\n)[ \t]*(?:N[°º]\s*\d+\s*\.?\s*[—–-]\s*)?(?=Enregistr)")
-PLACE = re.compile(r"\bà\s+([A-ZÀ-Ý][\wà-ÿ'’-]+(?:[\s-][A-ZÀ-Ý][\wà-ÿ'’-]+)*)")
-REGISTERED = re.compile(r"(?i)\benregistré\b")
-REFERENCE = re.compile(r"(?i)vol(?:ume)?\.?\s*\d+[^.]*?(?:case|c\.)\s*\d+|vol(?:ume)?\.?\s*\d+,\s*fol(?:io)?\.?\s*\d+\w*")
-REG_PLACE = re.compile(r"\bà\s+([A-ZÀ-Ý][\wà-ÿ'’-]+(?:[\s-][A-ZÀ-Ý][\wà-ÿ'’-]+)*(?:\s*\([A-ZÀ-Ý][^)]{1,30}\))?)")
+OWN_REGISTRATION = re.compile(r"(?:^|\n)[ \t]*(?:N[°º]\s*\d+\s*\.?\s*[—–-]\s*)?(?=Enregistr|Geregistreerd)")
+PLACE = re.compile(r"\b(?:à|te)\s+([A-ZÀ-Ý][\wà-ÿ'’-]+(?:[\s-][A-ZÀ-Ý][\wà-ÿ'’-]+)*)")
+REGISTERED = re.compile(r"(?i)\benregistré\b|\bgeregistreerd\b")
+REFERENCE = re.compile(r"(?i)vol(?:ume)?\.?\s*\d+[^.]*?(?:case|c\.)\s*\d+|vol(?:ume)?\.?\s*\d+,\s*fol(?:io)?\.?\s*\d+\w*|"
+                       r"boek\s*\d+[^.]*?vak\s*\d+")  # Dutch: `boek 130, blad 77 verso, vak 1`
+REG_PLACE = re.compile(r"\b(?:à|te)\s+([A-ZÀ-Ý][\wà-ÿ'’-]+(?:[\s-][A-ZÀ-Ý][\wà-ÿ'’-]+)*(?:\s*\([A-ZÀ-Ý][^)]{1,30}\))?)")
 AMOUNT_FR = AMOUNT  # a sum in any currency (conventions.CURRENCIES), the name kept for its users
 # `Reçu 2 fr. 40 c.`, `aux droits de 6 fr. 60 c.`, `Reçu pour société 7 francs, et à titre de marché 147 francs`
 FEE = re.compile(rf"(?i)(?:reçu|récu|aux\s+droits\s+de)\b,?\s*([^.]{{0,60}}?{AMOUNT_FR}(?:[^.]{{0,60}}?{AMOUNT_FR})?)")
 RECEVEUR = re.compile(r"(?i)(?:le\s+receveur(?:\s+intérimaire|\s+p\.\s*i\.)?,?\s*\(?\s*sign[ée]\s*\)?,?\s*|\bpar\s+(?:M\.|Mr\.?|monsieur)\s*)"
                       r"(?-i:((?:[A-ZÀ-Ý]\.\s*)*[A-ZÀ-Ý][\wà-ÿ'’-]+(?:\s+[A-ZÀ-Ý][\wà-ÿ'’-]+){0,2}))")
-DEPOSIT = re.compile(r"(?i)déposée?\s+au\s+greffe\s+du\s+(tribunal[^,()]*?\b(?:de|d['’]|du)\s*(?-i:[A-ZÀ-Ý])[\wà-ÿ'’-]+)")
+DEPOSIT = re.compile(r"(?i)déposée?\s+au\s+greffe\s+du\s+(tribunal[^,()]*?\b(?:de|d['’]|du)\s*(?-i:[A-ZÀ-Ý])[\wà-ÿ'’-]+)|"
+                     r"neergelegd\s+ter\s+griffie\s+(?:der|van\s+de)\s+(rechtbank[^,()]*?\b(?:te|van)\s+(?-i:[A-ZÀ-Ý])[\wà-ÿ'’-]+)")
 CITED = re.compile(r"(?i)\b(constituée?|modifiée?|prorogée?|dissoute|transformée?|passée?|reçue?)\b,?\s+(?:par\s+)?acte\b")
 
 
@@ -92,15 +120,17 @@ def number(words: str) -> int | None:
         return int(words)
     big, total, current, seen = 0, 0, 0, False
     for w in (x.strip(".,;:") for x in re.split(r"[\s-]+", words)):
-        if w in ("et", "le", "l'an", ""):
+        if w in ("et", "le", "l'an", "", "en", "den", "het"):
             continue
+        if w not in UNITS and DUTCH_ORDINAL.sub("", w) in UNITS:
+            w = DUTCH_ORDINAL.sub("", w)
         if w in ("million", "millions", "milliard", "milliards"):  # `deux millions cinq cent mille` (sums)
             big += (total + current or 1) * (10 ** 9 if w.startswith("milliard") else 10 ** 6)
             total, current, seen = 0, 0, True
-        elif w in ("mil", "mille"):
+        elif w in ("mil", "mille", "duizend"):
             total += (current or 1) * 1000
             current, seen = 0, True
-        elif w in ("cent", "cents"):
+        elif w in ("cent", "cents", "honderd"):
             current, seen = (current or 1) * 100, True
         elif w in ("vingt", "vingts") and current % 100 == 4:
             current, seen = current - 4 + 80, True  # quatre-vingt
@@ -111,7 +141,7 @@ def number(words: str) -> int | None:
     return big + total + current if seen else None
 
 
-DATE = re.compile(rf"(?i)(?:\b(\d{{1,2}})(?:er|e)?|\b({NUMBER_WORDS}?))\s+(?:du\s+mois\s+de\s+|de\s+)?({MONTH})\b"
+DATE = re.compile(rf"(?i)(?:\b(\d{{1,2}})(?:er|e|ste|sten|de|th)?|\b({NUMBER_WORDS}?))\s+(?:du\s+mois\s+de\s+|de\s+)?({MONTH})\b"
                   rf"(?:\s*,?\s*(\d{{4}}|{NUMBER_WORDS}))?")
 
 
@@ -183,7 +213,7 @@ def operative(text: str, spans: list[tuple[int, int]], patterns) -> list[tuple[s
             hit = None
             for a, b in sentences(text, start, end):
                 m = re.search(rf"(?i){pattern}", text[a:b])
-                if m and not CONDITIONAL.search(text[a:b]):
+                if m and not CONDITIONAL.search(text[a:a + m.end()]):
                     hit = (a, b)
                     break
             if hit is not None:
@@ -432,7 +462,10 @@ TITLE_ACT = re.compile(r"(?i)^(?:modifications?|dissolution|constitution|proroga
                        r"nominations?|augmentation\s+de\s+capital|réduction\s+de\s+capital|statuts)\s+(?:aux\s+statuts\s+)?"
                        r"(?:à|de|des|du)\s+(?:la\s+)?")
 LEGAL_FORM_TITLE = re.compile(r"(?i)^(société\s+(?:anonyme|en\s+nom\s+collectif|en\s+commandite(?:\s+(?:simple|par\s+actions))?|"
-                              r"coopérative)|association\s+(?:en\s+participation|momentanée))")
+                              r"coopérative)|association\s+(?:en\s+participation|momentanée)|"
+                              r"vennootschap\s+in\s+(?:samen\w*|gemeene?n?)\s+naam|vennootschap\s+onder\s+firma|"
+                              r"naamlooze\s+(?:vennootschap|maatschappij)|(?:gewone\s+)?commanditaire\s+vennootschap|"
+                              r"vennootschap\s+bij\s+wijze\s+van\s+geldschieting|samenwerkende\s+(?:vennootschap|maatschappij))")
 
 
 def title_company(title: str | None) -> dict:
@@ -446,14 +479,19 @@ def title_company(title: str | None) -> dict:
     main = re.sub(r"-\s+(?=[a-zà-ÿ]['’])", "-", title.split(" — ")[0]).strip(" .")  # `Fontaine- l'Evêque`
     rest = TITLE_ACT.sub("", main)
     form = LEGAL_FORM_TITLE.match(rest)
-    seat = re.search(r",\s*(?:établie?|ayant\s+son\s+siège)\s+à\s+(.+)$", rest)
+    seat = re.search(r",\s*(?:établie?|ayant\s+son\s+siège)\s+à\s+(.+)$", rest) or \
+        re.search(r",\s*(?:gevestigd\s+)?(?:à|te)\s+((?-i:[A-ZÀ-Ý])[^,:]*(?:,\s*(?-i:[A-ZÀ-Ý])[^,:]*)?)$", rest)
     head = rest[:seat.start()] if seat else rest
     out = {"legal_form": form.group(1) if form else None,
            "seats": [x.strip(" .") for x in re.split(r"\s+et\s+(?:à\s+)?|,\s*", seat.group(1))] if seat else []}
     if ":" in head:
-        out["name"] = head.rsplit(":", 1)[1].strip(" .«»\"")
+        name = head.rsplit(":", 1)[1].strip(" .«»\"")
         purpose = re.search(r"(?i)\bpour\s+(.+?)\s+(?:sous\s+la\s+(?:raison|dénomination)|:)", head)
-        out["object"] = purpose.group(1) if purpose else None
+        after = re.search(r"(?i),\s*pour\s+(.+)$", name)  # `Florence Delhaise et sœur, pour l'exploitation de …`
+        if after:
+            name = name[:after.start()].strip()
+        out["name"] = name
+        out["object"] = purpose.group(1) if purpose else (after.group(1).strip(" .") if after else None)
     elif form and re.match(r"(?i)société\s+anonyme|société\s+coopérative", form.group(1)) and len(head) > len(form.group(1)) + 3:
         out["name"] = head.strip()
     return {k: v for k, v in out.items() if v}
@@ -464,6 +502,61 @@ def header_acts(header: str | None) -> list[str]:
         modification of statutes, partner withdrawal); [] for a header that only names the company. """
     found = [(m.start(), act) for act, pattern in HEADER_ACTS for m in [re.search(rf"(?i){pattern}", header or "")] if m]
     return [act for _, act in sorted(found)]
+
+
+# the notary formula opens the deed, possibly after its date (`L'an mil huit cent quatre-vingts, le douze janvier,
+# par-devant nous`); Dutch `Voor Mr Karel de Brouckere, notaris`
+NOTARY_OPENING = re.compile(r"(?i)[\s.—–-]*(?:(?:l['’]an|le|aujourd['’]hui|heden|op\s+den|den)\b[^.;]{3,120}?,\s*)?"
+                            r"(?:(?:par-?\s?devant|pardevant|devant)\s+(?:nous|M\s*[ec]?\.?|Maître)|voor\s+(?:ons|Mr\.?|"
+                            r"meester|M\.)\s)")
+# a private act's own date in an extract: `acte fait double sous seing privé, le 31 décembre 1879`, `Extrait d'acte
+# d'association en date du 14 janvier 1880`, `contrat de société du …`
+PRIVATE_ACT = re.compile(r"(?i)\b(?:acte|contrat|convention|écrit)\s+(?:d['’]association\s+|de\s+société\s+)?"
+                         r"(?:fait\s+(?:double|triple|en\s+\w+(?:\s+originaux)?)\s*,?\s*)?(?:sous\s+seing\s+privé\s*,?\s*)?"
+                         r"(?:fait\s+(?:double|triple)\s*,?\s*)?(?:en\s+date\s+du|daté\s+du|du|le|à\s+(?-i:[A-ZÀ-Ý])[\wà-ÿ'’-]+"
+                         r"\s*,?\s*(?:le|en\s+date\s+du))\s+(?=\S)")
+# a deed that opens with its date: `Le 1er janvier 1880, il a été formé …`, `L'an mil huit cent quatre-vingts, le …`
+OPENING_DATE = re.compile(r"(?i)\s*(?:l['’]an\s+[^,.;]{4,80},\s*le\b|le\s+(?:\d{1,2}(?:er)?|[a-zé]+(?:-[a-zé]+)*)\s+(?:du\s+mois\s+de\s+)?"
+                          + MONTH + r"|aujourd['’]hui\b|heden\b|op\s+den\b|den\s+\w+\s+" + MONTH + r")")
+# the opening of an extract that reproduces an act (not a cited act: `constituée par acte du …`)
+# (`par`, `suivant` only opening a sentence: `La société constituée par acte en date du …` cites an act)
+EXTRACT_OPENING = re.compile(r"(?i)(?:^|(?:^|[.:;\n—–]\s*)(?:par|suivant|aux\s+termes\s+d['’]un)|\b(?:d['’]un|"
+                             r"il\s+(?:résulte|appert)\s+d['’]un|extrait\s+d['’]un?|extrait\s+de\s+l['’]))\s*$")
+# a private deed signed with place and date on a line of its own: `Bruxelles, le 14 janvier 1880.`, `Fait et signé à
+# Battice, le quinze juin 1909.`; the date closes the line
+DATED_LINE = re.compile(r"(?:^|\n)[ \t]*(?:(?:Fait|Donné|Acte\s+dressé|Signé)(?:\s+et\s+signé)?\s+à\s+)?(?-i:[A-ZÀ-Ý])[\wà-ÿ'’-]+"
+                        r"(?:[ -](?:(?-i:[A-ZÀ-Ý])[\wà-ÿ'’-]+|lez|lès|sur|sous|en|le|la))*,\s*(?:le|ce|den)\s+", re.M)
+
+
+def own_date(text: str, a: int, b: int, header: str | None, lines: bool = False):
+    """ ({text, iso}, span) of a deed without a closing formula: the private act an extract reproduces (opening the
+        deed, its date right after: `Par acte sous seing privé, en date du …`), the date the deed opens with; with
+        lines, a signed `<Place>, le <date>.` line (after the meetings' dates: an extract of minutes is dated by its
+        meeting). """
+    start = a + len(header) if header and text[a:a + len(header)] == header else a
+    body = text[start:b].lstrip(" \n.—–-")
+    at = b - len(body) if body else start
+    if not lines:
+        m = PRIVATE_ACT.search(text, at, min(b, at + 400))
+        # the window opens with a line break at the body start, so `^` is a real sentence start
+        window = ("\n" if m and m.start() - 60 <= at else "") + text[max(at, m.start() - 60):m.start()] if m else ""
+        if m and EXTRACT_OPENING.search(window) or m and m.start() - at <= 3:
+            iso, date_text = parse_date(text[m.end():m.end() + 80])
+            if iso and text[m.end():m.end() + 80].find(date_text) <= 3:
+                return {"text": date_text, "iso": iso}, (m.start(), m.end() + len(date_text))
+        if OPENING_DATE.match(body):
+            iso, date_text = parse_date(body[:250])
+            if iso and body.find(date_text) <= 3:
+                return {"text": date_text, "iso": iso}, (at, at + len(date_text))
+        return None, None
+    for m in DATED_LINE.finditer(text, start, b):
+        end = text.find("\n", m.end())
+        line = text[m.end():end if 0 <= end < b else b]
+        iso, date_text = parse_date(line)
+        if iso and line.find(date_text) <= 12 and not line[line.find(date_text) + len(date_text):].strip(" .") and \
+                not re.search(r"(?i)enregistr|déposé|geregistreerd", text[max(a, m.start() - 5):m.end()]):
+            return {"text": date_text, "iso": iso}, (m.start(), m.end() + len(line))
+    return None, None
 
 
 def deed_record(text: str, secs: list[dict], header: str | None, deed_number: str | None, persons: list[dict],
@@ -491,7 +584,7 @@ def deed_record(text: str, secs: list[dict], header: str | None, deed_number: st
     # private otherwise (`Entre les soussignés`, `Fait en double à …`)
     opening = deed_text[len(header or ""):][:400] if header and deed_text.startswith(header or "") else deed_text[:400]
     extract = EXTRACT.search(deed_text[:1500])
-    if re.match(r"(?i)[\s.—–-]*(?:par-?\s?devant|pardevant|devant)\s+(?:nous|M\s*[ec]?\.?|Maître)", opening) or extract:
+    if NOTARY_OPENING.match(opening) or extract:
         record["form"], record["document"] = "public", ("extract" if extract else "deed")
     elif re.search(r"(?i)procès-verbal", opening):
         record["form"], record["document"] = "private", "minutes"
@@ -508,6 +601,10 @@ def deed_record(text: str, secs: list[dict], header: str | None, deed_number: st
     if span:
         consumed.append(span)
     consumed += [m.span() for m in PROCURATION_REF.finditer(text, a, b)]
+    if record["date"] is None:  # a private act, a deed that opens with its date, a `<Place>, le <date>.` line
+        record["date"], own = own_date(text, a, b, header)
+        if own:
+            consumed.append(own)
     if record["date"] is None and header:  # fallback: the header's date
         iso, date_text = parse_date(header)
         if iso:
@@ -523,7 +620,7 @@ def deed_record(text: str, secs: list[dict], header: str | None, deed_number: st
     if dep:
         window = text[dep.start():dep.start() + 250].split(")")[0]
         iso, _ = parse_date(window)
-        record["deposit"] = {"text": window.strip(" ("), "court": dep.group(1), "date": iso}
+        record["deposit"] = {"text": window.strip(" ("), "court": dep.group(1) or dep.group(2), "date": iso}
         consumed.append((dep.start(), dep.start() + len(window)))
 
     record["notary"] = notary_of(persons, text, a)
@@ -534,6 +631,10 @@ def deed_record(text: str, secs: list[dict], header: str | None, deed_number: st
     consumed += spans
     if record["date"] is None and record["meetings"] and record["meetings"][0].get("date"):
         record["date"] = record["meetings"][0]["date"]  # minutes: the meeting's date
+    if record["date"] is None:  # a private deed signed `<Place>, le <date>.`
+        record["date"], own = own_date(text, a, b, header, lines=True)
+        if own:
+            consumed.append(own)
     # minutes of several meetings: each extract has its own registration (`… case 8` / `… case 7`)
     starts = [m.pop("_at") for m in record["meetings"]]  # in text order
     for k, m in enumerate(record["meetings"]):

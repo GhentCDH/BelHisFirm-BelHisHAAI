@@ -241,6 +241,21 @@ LEADING_FORM = re.compile(r"(?i)^(?:la\s+|le\s+|de\s+)?((?:soci[ée]t[ée]|assoc
                           r"\s*[,:]?\s*(?:(?:dite|dénommée|sous\s+la\s+(?:raison|firme|dénomination)(?:\s+sociale)?)\s+)?[«\"“]?\s*")
 
 
+# the company's earlier name, in the act that constituted it (`la Société …, constituée par acte …, sous la firme « X »`)
+# or in the change of name (`la raison sociale sera à l'avenir « Y »` names the new one, the title's)
+FORMER_NAME = re.compile(r"(?i)\bconstituée?\b[^;\n]{0,220}?\bsous\s+la\s+(?:firme|raison(?:\s+sociale)?|dénomination)"
+                         r"(?:\s+de)?\s*:?\s*[«\"“]?\s*$|\b(?:ancienne|précédente)\s+(?:firme|raison\s+sociale|dénomination)"
+                         r"\s*:?\s*[«\"“]?\s*$")
+
+
+OWN_NAME = re.compile(r"(?i)\b(?:prend|prendra|aura|a|porte|portera)\s+(?:pour\s+)?(?:la\s+)?(?:firme|raison(?:\s+sociale)?|"
+                      r"dénomination)\s*:?\s*[«\"“]?\s*")
+
+
+def names_raw(actor: dict) -> str:
+    return split_legal_form(re.sub(r"\s+", " ", actor["name"]["text"]).strip())[1]
+
+
 def split_legal_form(name: str) -> tuple[str | None, str]:
     """ (legal form, name) of a firm: `Société en commandite A. Cabany et Cie` -> (`société en commandite`,
         `A. Cabany et Cie`); the name unchanged when no form leads it or nothing would be left. """
@@ -252,7 +267,7 @@ def split_legal_form(name: str) -> tuple[str | None, str]:
 
 
 # a function in a company is no part played in the deed: it goes to positions_in (with appointed / left / in office)
-FUNCTION_ROLES = {"administrator", "auditor", "director", "liquidator", "partner", "retiring partner",
+FUNCTION_ROLES = {"administrator", "auditor", "director", "manager", "liquidator", "partner", "retiring partner",
                   "incoming partner"}
 
 
@@ -375,7 +390,8 @@ def company_layout(raw: dict, company: dict, d: dict, ev, ref, text: str, own_ro
                                        "to": [ref(i) for i in al["to"]] if isinstance(al["to"], list) else al["to"]}
                                       for al in x.get("allocation", [])]})
     out = {"roles": own_roles, "legal_form": ev(company.get("legal_form")), "name": ev(company.get("name")),
-           "seat": seat, "seats": company.get("seats"), "object": clauses["object"] or company.get("object"), "term": t,
+           "seat": seat, "seats": company.get("seats") or ([seat["city"]] + s["others"] if s.get("others") else None),
+           "object": clauses["object"] or company.get("object"), "term": t,
            "capital": split_amount(value_text(first_capital)), "shares": shares,
            **{k: clauses.get(k) for k in ("financial_year_end", "general_meeting", "profit_distribution", "voting_rights")}}
     known = {"name", "legal_form", "seat", "seat_qualifier", "seats", "object", "duration", "capital", "capital_category",
@@ -428,6 +444,33 @@ def layout(deed, linked: dict, entities_file: str | None = None) -> dict:
     cname = (raw["company"].get("name") or {}).get("text") if isinstance(raw["company"].get("name"), dict) else None
     itself = {a["id"] for a in raw["actors"] if a["type"] == "organisation" and cname
               and firm_key(a["name"]["text"]) == firm_key(cname)}
+    header_end = len(deed.title or "") + 12 if deed.header is None else deed.header[1]
+    for a in raw["actors"]:  # `Société anonyme Ferd. Lousbergs`: a name only in the title is the company's, no actor
+        starts = [(m.get("name") or {}).get("start") for m in a.get("mentions", [])]
+        starts = [x for x in starts if x is not None]
+        if cname and starts and max(starts) < header_end and a["name"]["text"] in cname and not \
+                (set(a.get("roles", [])) - {"mentioned"}):
+            itself.add(a["id"])
+    for a in raw["actors"]:  # `Elle prend la firme Boland, Kupper et Cie`: the company's own name, no other firm
+        if a["type"] != "organisation" or a["id"] in itself or not cname or set(a.get("roles", [])) - {"mentioned"}:
+            continue
+        for m in a.get("mentions", []):
+            at, end = (m.get("name") or {}).get("start"), (m.get("name") or {}).get("end")
+            cue = OWN_NAME.search(deed.text[max(0, at - 80):at]) if at is not None else None
+            if cue and firm_key(cname) in firm_key(deed.text[at - 80 + cue.end() if at >= 80 else cue.end():end]):
+                itself.add(a["id"])
+                break
+    former = []  # `constituée par acte … sous la firme « L. Poncelet-Poncelet et Cie »`: the company's earlier name
+    if cname and (raw["deed"].get("act_type") or "") != "constitution":
+        for a in raw["actors"]:
+            if a["type"] != "organisation" or a["id"] in itself or set(a.get("roles", [])) - {"mentioned"}:
+                continue
+            for m in a.get("mentions", []):
+                at = (m.get("name") or {}).get("start")
+                if at is not None and FORMER_NAME.search(deed.text[max(0, at - 260):at]):
+                    former.append(names_raw(a))
+                    itself.add(a["id"])
+                    break
     ref = lambda i: ({"id": "company", "name": cname} if i in itself else {"id": i, "name": names[i]}) \
         if i in names else None
     date = lambda iso, text: {"text": text, "iso": iso} if iso else None
@@ -483,6 +526,8 @@ def layout(deed, linked: dict, entities_file: str | None = None) -> dict:
     company_part = company_layout(raw, company, d, ev, ref, deed.text, list(dict.fromkeys(own_roles)))  # roles: the company acting in its own deed
     if firm_acts.get("company"):
         company_part["acts"] = firm_acts["company"]
+    if former:
+        company_part["former_names"] = list(dict.fromkeys(former))
 
     def summary(v):
         if isinstance(v, list):

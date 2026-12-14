@@ -1,5 +1,9 @@
 """ Deed input: one OCR JSON per deed (`<record_id>_OCR.json`, one published act of the Moniteur annexes).
 
+    Two formats are read: the OCR JSON described below, and a record folder with `ocr_data.json` (pages of blocks
+    {bbox, text, column, label}, in reading order, cropped to the deed) + `record_meta.json` (the record), which
+    `from_blocks` turns into the same structure (scan index = the header page `start_header_bbox_page` + page).
+
     The OCR JSON has the record (record_id, record_title = the act header, internal_record_number = the Moniteur act
     number `343.`), the pages with their layout elements in reading order (label, bbox, column, `ocr.text`, or
     `ocr_skipped` for what was not read, e.g. tables), and a top-level text that still holds the page headers.
@@ -85,16 +89,93 @@ def layout_gaps(page: dict) -> list[dict]:
     return out
 
 
+MATH_ONLY = re.compile(r"\s*\$[^$]*\$\s*")  # a block that is only a formula
+LINE_COUNT = re.compile(r"(?i)lig")  # `$ \left[=\mathrm{25~lig.}\right] $`: the printer's line count, not text
+
+
+def from_blocks(path: Path) -> dict:
+    """ `<folder>/ocr_data.json` (+ `record_meta.json`) as an OCR JSON: each block an element with an id
+        (`p<page>_b<k>`) and its list position as reading order; a block that is only a formula is a Formula. """
+    path = Path(path)
+    data = json.loads(path.read_text(encoding="utf-8"))
+    meta_file = path.with_name("record_meta.json")
+    record = json.loads(meta_file.read_text(encoding="utf-8")) if meta_file.exists() else {}
+    record = {"record_id": data.get("record_id"), "record_title": data.get("record_title"), **record}
+    first = record.get("start_header_bbox_page")
+    pages = []
+    for i, page in enumerate(data.get("pages", [])):
+        scan = first + i if isinstance(first, int) else i
+        elements = []
+        for k, b in enumerate(page.get("blocks", [])):
+            text = b.get("text") or ""
+            label = b.get("label")
+            if label == "Text" and MATH_ONLY.fullmatch(text):
+                label = "Line-count" if LINE_COUNT.search(text) else "Formula"
+            elements.append({"id": f"p{scan}_b{k}", "label": label, "bbox": b.get("bbox"), "column": b.get("column"),
+                             "reading_order": k, "ocr": {"text": text if label not in ("Formula", "Line-count") else ""}})
+        pages.append({"page": scan, "scan_index": scan, "elements": elements})
+    return {"record": record, "pages": pages, "volume": volume_headers(path.parent.parent)}
+
+
+_VOLUMES: dict = {}
+
+
+def volume_headers(volume: Path) -> dict:
+    """ {scan page: {"publication": header text, "number": Moniteur page}} from the page headers of every record
+        folder of a volume: a folder holds only its own deed's part of a page, so a page's header is often in a
+        neighbouring deed's folder. """
+    volume = Path(volume)
+    if volume not in _VOLUMES:
+        out = {}
+        for f in volume.glob("*/ocr_data.json"):
+            meta = f.with_name("record_meta.json")
+            first = json.loads(meta.read_text(encoding="utf-8")).get("start_header_bbox_page") if meta.exists() else None
+            if not isinstance(first, int):
+                continue
+            for i, page in enumerate(json.loads(f.read_text(encoding="utf-8")).get("pages", [])):
+                for b in page.get("blocks", []):
+                    text = (b.get("text") or "").strip()
+                    if b.get("label") != "Page-header":
+                        continue
+                    if re.fullmatch(r"\d{1,4}", text):
+                        out.setdefault(first + i, {}).setdefault("number", int(text))
+                    elif PUBLICATION.search(text):
+                        out.setdefault(first + i, {}).setdefault("publication", text)
+        _VOLUMES[volume] = out
+    return _VOLUMES[volume]
+
+
+def cropped_column(data: dict) -> str | None:
+    """ The deed starts in the right column but its blocks were cut at a column split right of the deed header's
+        left edge: the first letters of every line are lost (`résent extrait` for `Le présent extrait`). """
+    record = data.get("record", {})
+    meta, header = record.get("start_header_bbox_meta") or {}, record.get("start_header_bbox")
+    if meta.get("side") != "RIGHT" or not header or not data.get("pages"):
+        return None
+    split = meta.get("halfline")
+    texts = [e for e in data["pages"][0]["elements"] if e.get("label") == "Text" and e.get("bbox")]
+    if split and texts and min(e["bbox"][0] for e in texts) >= split > header[0] + 60:
+        return (f"right column cut at x={split}, right of the deed header (x={header[0]}): the first letters of "
+                f"the lines on page {data['pages'][0]['page']} are lost")
+    return None
+
+
 def load(path: Path) -> Deed:
-    """ The deed of one OCR JSON. """
+    """ The deed of one OCR JSON (or of `ocr_data.json`, see from_blocks). """
     from src.processors.text_processor.structure.acts import parse_date
 
-    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    path = Path(path)
+    blocks = path.name == "ocr_data.json"
+    data = from_blocks(path) if blocks else json.loads(path.read_text(encoding="utf-8"))
     record = data.get("record", {})
-    deed = Deed(id=str(record.get("record_id") or Path(path).stem.replace("_OCR", "")),
+    deed = Deed(id=str(record.get("record_id") if record.get("record_id") is not None
+                       else path.stem.replace("_OCR", "")),
                 deed_number=(str(record.get("internal_record_number") or "").strip(" .") or None),
                 title=record.get("record_title"),
-                source_file=f"{Path(path).parent.name}/{Path(path).name}" if Path(path).name == "OCR.json" else Path(path).name)
+                source_file=f"{path.parent.name}/{path.name}" if path.name in ("OCR.json", "ocr_data.json") else path.name)
+    crop = cropped_column(data) if blocks else None
+    if crop:
+        deed.warnings.append(crop)
     headers, numbers, page_numbers = [], [], []
     for page in data.get("pages", []):
         page_numbers.append(None)
@@ -123,12 +204,37 @@ def load(path: Path) -> Deed:
                 continue
             deed.add(dehyphenate(text), page=page.get("page"), scan_index=page.get("scan_index"), element=e.get("id"),
                      layout=e.get("label"), bbox=e.get("bbox"))
-            if deed.header is None and len(deed.pieces) == 1 and deed.deed_number and \
-                    re.match(rf"\s*{re.escape(deed.deed_number)}\s*\.", text):
+            if deed.header is None and len(deed.pieces) == 1 and (e.get("label") == "Section-header" or (
+                    deed.deed_number and re.match(rf"\s*{re.escape(deed.deed_number)}\s*\.", text))):
                 deed.header = (deed.pieces[0]["start"], deed.pieces[0]["end"])
         for gap in layout_gaps(page):
             deed.warnings.append(f"possible missing text on page {gap['page']} ({gap['column']} column) between "
                                  f"{gap['after']} and {gap['before']} (~{gap['est_lines']} lines)")
+    if deed.header:  # the number printed in the act header wins over the record's (OCR of the same header, or wrong)
+        m = re.match(r"\s*(\d{1,4}(?:\s?(?:bis|ter))?)\s*\.\s*[—–-]", deed.text[deed.header[0]:deed.header[1]])
+        if m and m.group(1).replace(" ", "") != (deed.deed_number or ""):
+            deed.warnings.append(f"deed number {m.group(1)} in the act header, {deed.deed_number} in the record: "
+                                 f"the header's is used")
+            deed.deed_number = m.group(1).replace(" ", "")
+        # the record has no title: the one printed in the act header
+        printed = deed.text[deed.header[0] + m.end():deed.header[1]].strip() if m else ""
+        if not deed.title and len(printed) >= 10:
+            deed.title = printed
+    volume = data.get("volume") or {}
+    if volume:  # pages of the deed without their own header: the header of the same scan page in the volume
+        scans = [p.get("page") for p in data.get("pages", [])]
+        for k, scan in enumerate(scans):
+            if page_numbers[k] is None and (volume.get(scan) or {}).get("number"):
+                page_numbers[k] = volume[scan]["number"]
+                numbers.append(str(page_numbers[k]))
+        if not any(PUBLICATION.search(h) for h in headers):
+            near = [v["publication"] for scan in scans for v in [volume.get(scan) or {}] if v.get("publication")]
+            if not near:  # the nearest earlier page with a date (the annexes are in date order)
+                earlier = [scan for scan in volume if scans and scan <= scans[0] and volume[scan].get("publication")]
+                near = [volume[max(earlier)]["publication"]] if earlier else []
+            if near:
+                headers.append(near[0])
+                deed.warnings.append("publication date taken from the page header in a neighbouring record folder")
     pub = next((PUBLICATION.search(h) for h in headers if PUBLICATION.search(h)), None)
     if pub:
         iso, _ = parse_date(pub.group(1))
@@ -177,8 +283,9 @@ def natural_key(path: Path):
 
 
 def ocr_files(paths: list[Path]) -> list[Path]:
-    """ The OCR JSON files of the inputs: files as given; folders searched recursively for `OCR.json` (one folder per
-        record, `<record_id>-<slug>/OCR.json`) or `<id>_OCR.json`; natural order, each file once. """
+    """ The OCR JSON files of the inputs: files as given; folders searched recursively for `OCR.json` or
+        `ocr_data.json` (one folder per record, `<record_id>-<slug>/…`) or `<id>_OCR.json`, without the title pages;
+        natural order, each file once. """
     import logging
 
     found = []
@@ -186,17 +293,36 @@ def ocr_files(paths: list[Path]) -> list[Path]:
         if path.is_file():
             found.append(path)
             continue
-        hits = [p for p in path.rglob("*.json") if p.name == "OCR.json" or p.name.endswith("_OCR.json")]
+        hits = [p for p in path.rglob("*.json") if p.name in ("OCR.json", "ocr_data.json")
+                or p.name.endswith("_OCR.json")]
+        hits = [p for p in hits if not title_pages(p)]
         if not hits:
             logging.getLogger(__name__).warning("no OCR JSON under %s", path)
         found += hits
     return sorted(dict.fromkeys(p.resolve() for p in found), key=natural_key)
 
 
+def title_pages(path: Path) -> bool:
+    """ The folder of the volume's title pages (record 0, `TITLE_PAGES`), not a deed. """
+    meta = Path(path).with_name("record_meta.json")
+    if Path(path).name != "ocr_data.json" or not meta.exists():
+        return False
+    return json.loads(meta.read_text(encoding="utf-8")).get("record_title") == "TITLE_PAGES"
+
+
 def deeds(paths: list[Path]) -> list[Deed]:
     """ The deeds of OCR JSON files or of folders holding them (see ocr_files); the deed id is the record id inside
         the JSON, never the file name. """
-    return [load(f) for f in ocr_files(paths)]
+    out = [load(f) for f in ocr_files(paths)]
+    seen = {}
+    for deed in out:  # the Moniteur numbers are unique within a year
+        if deed.deed_number:
+            seen.setdefault((deed.year, deed.deed_number), []).append(deed)
+    for same in (v for v in seen.values() if len(v) > 1):
+        for deed in same:
+            others = ", ".join(d.id for d in same if d is not deed)
+            deed.warnings.append(f"deed number {deed.deed_number} also given to record {others}: one of them is wrong")
+    return out
 
 
 def apply_corrections(deeds: list[Deed], path: Path) -> None:

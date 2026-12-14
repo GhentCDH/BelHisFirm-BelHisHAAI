@@ -26,7 +26,7 @@ output/logs/ (all logs, cv_blocks.log), output/archive/ (finished experiment out
 | organisation | 0.785 | v25_gold 0.837 (v2_both 0.836) | done |
 | legal | 0.627 | v2_gold 0.690 (v2_silver 0.690) | done |
 | date | 0.769 | v2_both 0.889 (v2_silver 0.887, v2_gold 0.886) | done |
-| securities | — | — | to run (3 folds) |
+| securities | fold 0 of 3 | v25_gold 0.809, v2_gold 0.789 vs v2 zero-shot 0.681 (fold 0 only) | folds 1–2 to run |
 
 GPU only in windows the user approves; one block per fold:
 `setsid nohup src/utils/gliner_utils/run_cv_block.sh <domain> <fold> >/dev/null 2>&1 &`.
@@ -37,8 +37,14 @@ Record format v6 (2026-12-14, after the domain expert's review `NER_actoren_eval
 form + document, company clauses (financial year end, general meeting, profit distribution, voting rights, acts),
 actors with full occupation, domicile / residence / seat, legal form and acts of firms, roles vs positions_in with
 change (appointed / left / in office). Field list: docstring of `structure/export.py`.
+New-texts batch (2026-12-14): `/mnt/ghentcdh_belhisfirm/Vincent - Nieuwe Teksten` (block format `ocr_data.json`,
+80 deeds, 1880); 10 run to `output/structured/nieuwe_teksten/`. Rules added for private acts and extracts (parties,
+date, event), shared attributes (`tous deux`), positions in minutes (appointed / left / in office, signers by
+function), title-derived name / seat / object and former names, two seats, term `du … au …`, `L'apport de X
+consiste …`, `se portant fort de`, and Dutch deeds. Data issues reported to the user: `000-TITLE_PAGES` holds deeds
+1–99 unsplit; 004 has a cropped right column; meta deed numbers wrong in 004/006 (both 105), 012, 038, 078.
 
-**Open items**: securities CV (3 folds); swap the CV winners into `structure/domains.json`; LoRA for
+**Open items**: securities CV folds 1–2; swap the CV winners into `structure/domains.json`; LoRA for
 the domains where an adapter beats zero-shot clearly; review spans of the gold (project-45).
 
 **Possible todo: full occupations in the gold.** GLiNER mostly tags only the head word of an occupation (`négociant`

@@ -10,13 +10,21 @@ uv run python -m src.processors.text_processor.structure.cli ocr data/ner/test_d
 uv run python -m src.processors.text_processor.structure.qa data/ner/test_deeds --out output/structured/company_deeds
 ```
 
-- **Input**: OCR JSON files, or folders searched recursively for `OCR.json` (`<YEAR>_<record_id>_<slug>/OCR.json`)
-  or `<id>_OCR.json`. The deed id is the `record.record_id` inside the JSON. The Moniteur publication year comes from
+- **Input**: OCR JSON files, or folders searched recursively for `OCR.json` (`<YEAR>_<record_id>_<slug>/OCR.json`),
+  `<id>_OCR.json` or `ocr_data.json` (the block format: `ocr_data.json` + `record_meta.json` per deed folder, one
+  volume folder per Moniteur volume; `TITLE_PAGES` folders are skipped). For the block format, page numbers and the
+  publication date a deed's own pages lack are taken from the page headers of the neighbouring deed folders, and the
+  deed number in the act header wins over `record_meta.json` (with a warning). The deed id is the `record_id`. The Moniteur publication year comes from
   the file or folder name, which always starts with `YEAR_` (`1880_241_…`); without it, the year of the page header,
   with a warning. Deed numbers restart every year: `deed_key` (`1880-343`) is the unique key.
 - **Errata**: `--corrections corrections.csv` (columns `year, printed_number, number`) corrects deed numbers printed
   wrongly in the Moniteur (the correction is only in the table of contents, not in the deed itself). Page headers / footers and unread elements
   (tables) are left out of the text; their warnings go to the record.
+- **Languages**: French and Dutch deeds (`Verschenen`, `notaris ter standplaats van`, `wonende te`, `getuigen`,
+  `Geregistreerd`, `neergelegd ter griffie`, Dutch dates in words and Dutch legal forms); the NER is the same.
+- **Private acts and extracts** have no notary formula: their date is the act they reproduce (`Par acte sous seing
+  privé en date du …`), the date they open with, or a signed `<Place>, le <date>.` line; their parties come from
+  `Entre les soussignés`, `entre M. X et M. Y`, or the subjects of `ont déclaré avoir constitué`.
 - **NER**: `ner.py` runs every domain of `domains.json` (adapter or zero-shot, the conventions as post-processing).
   `--reuse-entities` reads `<id>.entities.json` of an earlier run instead (no GPU).
 - `--labelstudio` also writes `labelstudio_tasks.json` (entities and links, to correct by hand).

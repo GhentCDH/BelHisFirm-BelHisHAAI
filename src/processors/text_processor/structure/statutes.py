@@ -27,36 +27,51 @@ from src.utils.gliner_utils.conventions import STREET_WORD, split_amount
 HEADING = re.compile(r"(?:\b(?:Art(?:icle)?\.?|ART\.?)\s*\d+\s*(?:er|e|bis|ter)?\s*[.:—–-]|\bTITRE\s+[IVX\d]|\bCHAPITRE\s+[IVX\d])")
 COMPANY = r"(?:la\s+(?:présente\s+)?société|cette\s+société|elle)"
 OBJECT = re.compile(rf"(?i)\b(?:{COMPANY}\s+(?:a|aura)\s+pour\s+(?:objet|but)|ayant\s+pour\s+(?:objet|but)|"
-                    rf"l['’]objet\s+de\s+la\s+société\s+(?:est|sera|consiste\s+(?:dans|en)))\s*(?:spécial|principal)?\s*[:,]?\s*")
+                    rf"l['’]objet\s+de\s+la\s+société\s+(?:est|sera|consiste\s+(?:dans|en)))\s*(?:spécial|principal)?\s*[:,]?\s*|"
+                    # an extract: `une société en nom collectif pour traiter les affaires de commission`, `…, et pour
+                    # l'exploitation du commerce de chapellerie`; Dutch `eene maatschappij tot doel hebbende het …`
+                    rf"(?P<purpose>(?:\bsociété\s+(?:en\s+nom\s+collectif|en\s+commandite(?:\s+simple|\s+par\s+actions)?|"
+                    rf"anonyme|coopérative)\s*,?|,\s*et)\s+pour\s+(?=l['’]exploitation|traiter|le\s+commerce|la\s+fabrication|"
+                    rf"l['’]achat|la\s+vente|la\s+publication|exploiter|faire\s+le|fabriquer|vendre|acheter|continuer|"
+                    rf"entreprendre)|\btot\s+doel\s+hebbende\s+)")
 CITY = r"[A-ZÀ-Ý][\wà-ÿ'’]+(?:[-\s](?:sur|sous|lez|lès|en|le|la|les|de|du|aux?|Saint|Sainte)?-?[A-ZÀ-Ý][\wà-ÿ'’]+)*"
 OBJECT_STOP = re.compile(r"(?<=[.;])\s+(?=Le\s+siège|La\s+durée|Sa\s+durée|La\s+(?:raison|firme|signature)\s+social|"
                          r"Le\s+capital|Le\s+fonds\s+social|La\s+société\s+(?:est\s+constituée|commence|prend|prendra|a\s+pris|"
                          r"aura\s+une\s+durée|a\s+son\s+siège)|Elle\s+(?:aura|a\s+son|commence|prend)|Les\s+commissaires|"
-                         r"Le\s+conseil|Les\s+administrateurs|L['’]assemblée)|"
+                         r"Le\s+conseil|Les\s+administrateurs|L['’]assemblée|La\s+société\s+est\s+(?:en\s+(?:nom|commandite)|anonyme)|"
+                         r"Elle\s+(?:prend|prendra|porte)\s+la\s+(?:firme|raison|dénomination))|"
                          r",\s*(?:elle\s+)?(?:a\s+établi|aura\s+(?:une\s+durée|son\s+siège)|a\s+son\s+siège|est\s+et\s+demeure|"
                          r"est\s+dissoute|sera\s+dissoute)\b|"
+                         r",\s*(?:pour\s+(?:le|un)\s+terme|pour\s+une\s+durée|et\s+ce\s+aux\s+conditions|sous\s+la\s+(?:raison|firme)|"
+                         r"onder\s+firma|op\s+de\s+volgende\s+wijze)\b|"
                          r"\s*[(\[]\s*\d+\s*l(?:ig|ignes?|ng)\.?\s*[)\]]")  # `(125 lig.)`: the end of the notice
 NOT_COMPANY = re.compile(r"(?i)année\s+sociale|exercice|bilan|assemblée|fonctions|mandat|prêts?|bail|location|concession")
 
-YEARS = r"(?P<n>\d+|[a-zà-ÿ-]+(?:\s+(?:et\s+)?[a-zà-ÿ-]+){0,3}?)\s+(?P<unit>ans|années|année|mois)\b(?P<half>\s+et\s+demi)?"
+YEARS = r"(?P<n>\d+|[a-zà-ÿ-]+(?:\s+(?:et\s+|en\s+)?[a-zà-ÿ-]+){0,3}?)\s+(?P<unit>ans|années|année|mois|jaren|jaar|maanden)\b" \
+        r"(?P<half>\s+et\s+demi)?"
 DURATION = re.compile(rf"(?i)(?:\bdurée\s+(?:de\s+la\s+société\s+)?(?:est|sera)\s+(?:fixée\s+)?(?:à|de)\s+|"
-                      rf"\baura\s+une\s+durée\s+de\s+|\bpour\s+(?:un\s+terme|une\s+durée|un\s+temps)\s+de\s+|"
+                      rf"\baura\s+une\s+durée\s+de\s+|\bpour\s+(?:un\s+terme|le\s+terme|une\s+durée|un\s+temps)\s+de\s+|"
+                      rf"\bdurée\s+de\s+l['’]association\s+(?:est|sera)\s+(?:fixée\s+)?(?:à|de)\s+|"
+                      rf"\bvoor\s+een\s+(?:tijdvak|termijn|tijd|duur)\s+van\s+|"
                       rf"\b(?:constituée|contractée|formée)\s+pour\s+(?!un\s+terme|une\s+durée|un\s+temps)){YEARS}")
 START = re.compile(r"(?i)\b(?:commencera|commence|a\s+commencé|prendra\s+cours|prend\s+cours|a\s+pris\s+cours|prenant\s+cours|"
-                   r"ont\s+pris\s+cours|prendront\s+cours|courra|courront|à\s+partir\s+du|à\s+dater\s+du)\b\s*")
+                   r"ont\s+pris\s+cours|prendront\s+cours|courra|courront|à\s+partir\s+du|à\s+dater\s+du|"
+                   r"te\s+rekenen\s+(?:van|vanaf)|ingaande|beginnende)\b\s*")
 END = re.compile(r"(?i)\b(?:finira|finissant|finissent|pour\s+finir|expirera|expirant|prendra\s+fin|se\s+terminera|"
                  r"jusqu['’]au)\b\s*")
 DISSOLVED = re.compile(r"(?i)dissou|liquidation|mise\s+en\s+liquidation")  # `est dissoute à partir du …`: no term
-TODAY = re.compile(r"(?i)^(?:à\s+(?:dater|partir)\s+)?(?:d['’]|de\s+)?(?:aujourd['’]\s*hui|ce\s+jour|la\s+date\s+(?:de\s+ce\s+jour|des\s+"
+TODAY = re.compile(r"(?i)^(?:à\s+(?:dater|partir)\s+)?(?:d['’]|de\s+)?(?:aujourd['’]\s*hui|ce\s+jour|heden|dezen\s+dag|la\s+date\s+(?:de\s+ce\s+jour|des\s+"
                    r"présentes|du\s+présent\s+acte)|(?:du\s+|le\s+)?jour\s+de\s+(?:sa|la)\s+constitution|(?:la\s+)?date\s+"
                    r"de\s+(?:sa|la)\s+constitution|(?:ce|le)\s+jour\s+même)")
 SAME_TIME = re.compile(r"(?i)^(?:à\s+)?la\s+même\s+(?:époque|date)\s+(?:de\s+)?l['’]an(?:née)?\s+(\d{4})")
 
 SEAT = re.compile(rf"(?i)siège\s+(?:social\s+|de\s+la\s+société\s+)?(?:est|sera)\s+(?:fixé|établi|situé)?\s*(?:à|au|en)\s+(?=[A-ZÀ-Ý])|"
-                  rf"{COMPANY}\s+(?:a|aura)\s+son\s+siège\s+(?:social\s+)?(?:à|au|en)\s+(?=[A-ZÀ-Ý])|"
+                  rf"{COMPANY}\s+(?:a|aura)\s+(?:son\s+)?siège\s+(?:social\s+)?(?:à|au|en)\s+(?=[A-ZÀ-Ý])|"
+                  rf"zetel\s+(?:der|van\s+de|van\s+deze)\s+(?:maatschappij|vennootschap)\s+(?:is|zal\s+zijn)\s+(?:gevestigd\s+)?"
+                  rf"te\s+(?=[A-ZÀ-Ý])|"
                   rf"dont\s+le\s+siège\s+(?:social\s+)?(?:est|sera)\s+(?:fixé|établi)?\s*à\s+(?=[A-ZÀ-Ý])|"
                   rf"a\s+établi\s+son\s+siège\s+(?:social\s+)?à\s+(?=[A-ZÀ-Ý])")
-OWN_SEAT_ONLY = re.compile(r"(?i)siège\s+(?:social|de\s+la\s+société)")  # outside the statutes: no `dont le siège`
+OWN_SEAT_ONLY = re.compile(rf"(?i)siège\s+(?:social|de\s+la\s+société)|^{COMPANY}\s|zetel")  # outside the statutes
 AT_PERSON = re.compile(r"(?i)\b(?:au\s+domicile\s+de|chez|en\s+la\s+demeure\s+de|dans\s+la\s+maison\s+de)\s+")
 HONORIFIC = re.compile(r"(?:MM?\.|Mme|Mlle|Mr\.?|Monsieur|Madame|monsieur|madame|Me)\s*")
 TRANSFER = re.compile(rf"(?i)siège\s+(?:social\s+)?(?:de\s+(?P<seat>{CITY})\s+)?(?:est|sera|a\s+été)\s+"
@@ -74,6 +89,8 @@ BY_ONE = re.compile(rf"(?i){AMOUNT}\s+(?:par|pour)\s+(?:M\.|Mme|Mlle|monsieur|ma
 BRINGS = re.compile(rf"(?i)\b(?:apporte|apportera|verse|versera|fournit|fournira)\s+(?:dans\s+la\s+société|à\s+la\s+société)?\s*"
                     rf"(?:une\s+somme\s+de\s+|la\s+somme\s+de\s+)?{AMOUNT}")
 CAPITAL_CONTEXT = re.compile(r"(?i)capital|fonds|apport|mise|fourni|versé|souscri")
+APPORT_OF = re.compile(r"(?i)\bl['’]apport\s+(?:social\s+)?de\s+")
+CONSISTS = re.compile(r"(?i)\bconsist(?:e|era|ent|eront)\b\s*(?:,\s*outre\s+[^,]{3,80},)?\s*(?::\s*)?")
 IN_KIND = re.compile(r"(?i)\b(?:font|fait)\s+apport\s+(?:à\s+la\s+société\s+)?|\bapportent\s+à\s+la\s+société\s+")
 LIST_ITEM = re.compile(r"(?:^|\n|\s{2})\s*(?:\d{1,2}\s*(?:°|º|\^\s*\{?\s*(?:o|\\circ)\s*\}?)|[A-Z]\.|[a-z]\))\s*")
 
@@ -123,10 +140,13 @@ def object_clause(text: str, spans: list[tuple[int, int]]) -> tuple[str | None, 
                 continue  # `les assemblées … auraient pour objet`
             if re.match(r"(?i)ayant", m.group(0)) and not ayant_subject(text[max(a, m.start() - 200):m.start()]):
                 continue  # `toutes opérations ayant pour objet l'un des objets de la société`
+            if m.group("purpose") and m.group(0).lstrip().startswith(",") and \
+                    not re.search(r"(?i)raison\s+sociale|firme|société|association", text[max(a, m.start() - 150):m.start()]):
+                continue  # `…, et pour …` only right after the firm of the company
             nxt = HEADING.search(text, m.end(), b)
             end = min(nxt.start() if nxt else b, m.end() + 3000)
             if not HEADING.search(text, max(a, m.start() - 3000), m.start()) and not (nxt and nxt.start() - m.end() < 3000):
-                para = re.search(r"\.\s*\n", text[m.end():end])  # an extract without articles: the paragraph
+                para = re.search(r"\.[\s»”\"]*\n", text[m.end():end])  # an extract without articles: the paragraph
                 end = m.end() + para.start() + 1 if para else end
             clause = text[m.end():end]
             if OBJECT_STOP.match(". " + clause.lstrip(), 1):
@@ -181,6 +201,13 @@ def term(text: str, spans: list[tuple[int, int]], deed_iso: str | None) -> tuple
             out["_years"] = n if m.group("unit").lower().startswith("an") and not m.group("half") else None
             used.append((m.start(), m.end()))
             rest = text[m.end():y]  # `trente ans à partir du jour de sa constitution`, `qui ont pris cours le …`
+            span = re.match(r"\s*,?\s*du\s+(.{4,45}?)\s+au\s+(.{4,45}?)(?=[,.;]|$)", rest)
+            if span:  # `pour le terme de deux années, du 1er janvier 1880 au 31 décembre 1881`
+                for key, words in (("start", span.group(1)), ("end", span.group(2))):
+                    iso, written = parse_date(words)
+                    if iso:
+                        out[key] = {"text": clean(written), "iso": iso}
+                used.append((m.end(), m.end() + span.end()))
             s = START.search(rest)
             if s and "start" not in out:
                 when, k = iso_date(text[m.end() + s.end():y] if not re.search(r"(?i)à\s+(?:partir|dater)", s.group(0))
@@ -257,6 +284,12 @@ def seat_clause(text: str, statutes: tuple[int, int] | None, deed: tuple[int, in
                 if who:
                     seat["at"] = who
             used.append((m.start(), y))
+            for other in SEAT.finditer(text, y, b):  # a second seat: `Elle a siège à Paris sous la firme …`
+                o = re.match(CITY, text[other.end():b])
+                if o and re.match(rf"(?i){COMPANY}\s", other.group(0)) and o.group(0) != seat["city"] and \
+                        o.group(0) not in seat.get("others", []):
+                    seat.setdefault("others", []).append(o.group(0))
+                    used.append((other.start(), other.end() + o.end()))
             return seat, used + transfers_spans(text, deed, persons, seat)
     return seat, used + transfers_spans(text, deed, persons, seat)
 
@@ -394,6 +427,24 @@ def contributions(text: str, deed: tuple[int, int], persons: list[dict]) -> tupl
         if best and not re.search(r"(?i)chacun", text[best[0]:m.start()]):
             give(best[1], {"kind": "cash", **split_amount(clean(m.group("amount")))})
             used.append((best[0], m.end()))
+    for m in APPORT_OF.finditer(text, a, b):  # `L'apport de Mlle X consiste … dans une somme de 10,000 francs`
+        who = person_at(text, m.end(), persons)
+        consist = CONSISTS.search(text, m.end(), min(b, m.end() + 120))
+        if not who or "id" not in who or not consist:
+            continue
+        body = text[consist.end():min(b, consist.end() + 600)]
+        cash = re.match(rf"(?i)[^.;]{{0,120}}?\b(?:une\s+|la\s+)?somme\s+de\s+{AMOUNT}", body)
+        if cash:
+            give(who["id"], {"kind": "cash", **split_amount(clean(cash.group("amount")))})
+            used.append((m.start(), consist.end() + cash.end()))
+            continue
+        desc = clean(re.split(r"\n\s*\n|(?<![A-Z])\.\s+(?=[A-ZÀ-Ý][a-zà-ÿ])", body.lstrip(" :"), maxsplit=1)[0])
+        desc = re.sub(r"^(?:[A-Z]\.\s*)?(?:dans|en)\s+", "", desc)
+        if len(desc) > 300:
+            desc = desc[:300].rsplit(" ", 1)[0] + " …"
+        if desc:
+            give(who["id"], {"kind": "in kind", "description": desc})
+            used.append((m.start(), consist.end() + len(desc)))
     contributors = [p for p in persons if "contributor" in p.get("roles", [])]
     for m in IN_KIND.finditer(text, a, b):
         nxt = HEADING.search(text, m.end(), b)
