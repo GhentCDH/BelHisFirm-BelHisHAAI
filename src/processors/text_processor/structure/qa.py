@@ -42,7 +42,7 @@ def check(deed, record: dict, evidence: dict) -> tuple[dict, list[dict]]:
     def flag(kind, detail, at=None):
         flags.append({"kind": kind, "detail": detail, "context": context(text, at) if at is not None else ""})
 
-    act = (d.get("act") or {}).get("type")
+    act = (d.get("event") or {}).get("type")
     for field, ok in (("act type", act), ("deed date", (d.get("date") or {}).get("iso")),
                       ("deposit", d.get("deposit"))):  # registration was optional (no flag); the deposit was not
         if not ok:
@@ -111,7 +111,7 @@ def check(deed, record: dict, evidence: dict) -> tuple[dict, list[dict]]:
                     and not a.get("possible_persons") and not b.get("possible_persons"):
                 flag("possible duplicate", f"{a['name']} / {b['name']}", first.get(b["id"]))
     review = [e for e in evidence.get("entities", []) if e.get("used_for") == "review"]
-    metrics = {"file_id": record["file"]["file_id"], "deed_number": d.get("deed_number"), "act_type": act,
+    metrics = {"file_id": record["file"]["file_id"], "deed_number": d.get("deed_number"), "event": act,
                "deed_date": (d.get("date") or {}).get("iso"), "actors": len(actors), "parties": len(parties),
                "list_items": items, "review_entities": len(review), "warnings": len(record.get("warnings", []))}
     metrics.update({f"flag: {k}": v for k, v in Counter(f["kind"] for f in flags).items()})
@@ -132,7 +132,7 @@ def main(argv: list[str] | None = None) -> int:
         evidence = json.loads((folder / f"{deed.id}.entities.json").read_text(encoding="utf-8"))
         metrics, flags = check(deed, record, evidence)
         rows.append(metrics)
-        report.append(f"## {deed.id} (deed {metrics['deed_number']}, {metrics['act_type']})\n")
+        report.append(f"## {deed.id} (deed {metrics['deed_number']}, {metrics['event']})\n")
         report += [f"- **{f['kind']}**: {f['detail']}" + (f"  \n  `…{f['context']}…`" if f["context"] else "")
                    for f in flags]
         report.append("")

@@ -16,7 +16,7 @@ MONTH = r"(?:janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[ûu]t|septembre|
 UNITS = {"zéro": 0, "un": 1, "une": 1, "premier": 1, "deux": 2, "trois": 3, "quatre": 4, "cinq": 5, "six": 6,
          "sept": 7, "huit": 8, "neuf": 9, "dix": 10, "onze": 11, "douze": 12, "treize": 13, "quatorze": 14,
          "quinze": 15, "seize": 16, "vingt": 20, "vingts": 20, "trente": 30, "quarante": 40, "cinquante": 50,
-         "soixante": 60}
+         "soixante": 60, "septante": 70, "octante": 80, "huitante": 80, "nonante": 90}
 NUMBER_WORDS = r"(?:[a-zéèû]+(?:[\s-]+(?:et[\s-]+)?[a-zéèû]+)*)"
 
 # main act types by priority, with their operative phrases (present tense, not a clause of the statutes)
@@ -90,11 +90,14 @@ def number(words: str) -> int | None:
     words = words.strip().lower()
     if re.fullmatch(r"\d+", words):
         return int(words)
-    total, current, seen = 0, 0, False
+    big, total, current, seen = 0, 0, 0, False
     for w in (x.strip(".,;:") for x in re.split(r"[\s-]+", words)):
         if w in ("et", "le", "l'an", ""):
             continue
-        if w in ("mil", "mille"):
+        if w in ("million", "millions", "milliard", "milliards"):  # `deux millions cinq cent mille` (sums)
+            big += (total + current or 1) * (10 ** 9 if w.startswith("milliard") else 10 ** 6)
+            total, current, seen = 0, 0, True
+        elif w in ("mil", "mille"):
             total += (current or 1) * 1000
             current, seen = 0, True
         elif w in ("cent", "cents"):
@@ -105,7 +108,7 @@ def number(words: str) -> int | None:
             current, seen = current + UNITS[w], True
         else:
             return None
-    return total + current if seen else None
+    return big + total + current if seen else None
 
 
 DATE = re.compile(rf"(?i)(?:\b(\d{{1,2}})(?:er|e)?|\b({NUMBER_WORDS}?))\s+(?:du\s+mois\s+de\s+|de\s+)?({MONTH})\b"

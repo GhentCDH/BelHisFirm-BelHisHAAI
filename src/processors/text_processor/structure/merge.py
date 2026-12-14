@@ -377,6 +377,21 @@ def members(root, parent, find):
     return [i for i in range(len(parent)) if find(i) == root]
 
 
+HONORIFIC_PLURAL = {"mm": "m", "messieurs": "m", "monsieur": "m", "mr": "m", "sieur": "m", "sieurs": "m",
+                    "mmes": "mme", "mesdames": "mme", "madame": "mme", "mlles": "mlle", "mesdemoiselles": "mlle",
+                    "mademoiselle": "mlle", "drs": "dr", "docteur": "dr", "maître": "me", "maîtres": "me",
+                    "bon": "baron", "bonne": "baronne", "cte": "comte", "ctesse": "comtesse", "chev": "chevalier"}
+
+
+def honorific_key(title: str) -> str:
+    """ An honorific for comparing: lowercase, without dots or OCR braces, the plural and the written-out form as the
+        abbreviation (`MM.` = `Monsieur` = `M.`, `M^{mes}` = `Madame` = `Mme`, `MMes` = `Maître` = `Me`, `Bon` = `baron`). """
+    if re.fullmatch(r"\s*MMes\.?\s*", title):  # `MMes` (Maîtres) is the plural of `Me`, not `Mmes` (Mesdames)
+        return "me"
+    key = re.sub(r"[\s.^{}]", "", title.lower())
+    return HONORIFIC_PLURAL.get(key, key)
+
+
 def combine(group: list[dict]) -> dict:
     # the display name: most given names written out (`Alphonse Volant`, not `A.-D. Volant`; `Max Leroy`, not `Max.`)
     best = max(group, key=lambda m: (len(full(m["_name"]["given"])) if m["_name"] else 0,
@@ -387,11 +402,14 @@ def combine(group: list[dict]) -> dict:
     for field in SINGLE_FIELDS:
         values = [m[field] for m in group if m.get(field)]
         person[field] = values[0] if values else None
-        others = {v["text"] if isinstance(v, dict) and "text" in v else str(v) for v in values[1:]}
-        first = values[0]["text"] if values and isinstance(values[0], dict) and "text" in values[0] else \
-            (str(values[0]) if values else None)
-        if others - {first}:
-            person["conflicts"][field] = sorted(others - {first})
+        text = lambda v: v["text"] if isinstance(v, dict) and "text" in v else str(v)
+        # the same value written differently is no conflict: `MM.` (plural of `M.`), `n° 1 bis` / `n°1 bis`
+        same = (lambda v: honorific_key(text(v))) if field == "title" else \
+            (lambda v: re.sub(r"\W|\bnum[ée]ros?\b|\bn[°ºo]s?(?=\s*\d)", "", fold(text(v))))
+        first = same(values[0]) if values else None
+        others = sorted({text(v) for v in values[1:] if same(v) != first})
+        if others:
+            person["conflicts"][field] = others
     for field in LIST_FIELDS:
         seen, merged = set(), []
         for m in group:

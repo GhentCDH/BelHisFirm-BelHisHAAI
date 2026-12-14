@@ -48,7 +48,7 @@ def metrics() -> dict:
         roles.update(c.get("roles", []))
         positions = Counter(f"{x['position']} ({x.get('change')})" for a in actors for x in a.get("positions_in", []))
         out["deeds"][r["file"]["file_id"]] = {
-            "act": (d.get("act") or {}).get("type"), "secondary": (d.get("act") or {}).get("secondary"),
+            "act": (d.get("event") or {}).get("type"), "secondary": (d.get("event") or {}).get("secondary"),
             "date": (d.get("date") or {}).get("iso"), "form": d.get("form"), "notary": (d.get("notary") or {}).get("name"),
             "registration": (d.get("registration") or {}).get("reference"), "deposit": (d.get("deposit") or {}).get("court"),
             "meetings": len(d.get("meetings", [])) + (1 if d.get("meeting") else 0), "company": c.get("name"),
@@ -70,11 +70,11 @@ def metrics() -> dict:
         d = r.get("deed", {})
         totals["meetings"] += len(d.get("meetings", [])) + (1 if d.get("meeting") else 0)
         totals["securities"] += len((r.get("company") or {}).get("shares", []))
-        totals["acts"] += bool((d.get("act") or {}).get("type"))
+        totals["acts"] += bool((d.get("event") or {}).get("type"))
         c = r.get("company") or {}
         totals["object"] += bool(c.get("object"))
         totals["term"] += bool(c.get("term"))
-        totals["seat_address"] += bool((c.get("seat") or {}).get("street_address"))
+        totals["seat_address"] += bool((c.get("seat") or {}).get("street"))
         totals["contributions"] += sum(len(a.get("contribution", [])) for a in r.get("actors", []))
         for k in ("financial_year_end", "general_meeting", "profit_distribution", "voting_rights"):
             totals[k] += bool(c.get(k))

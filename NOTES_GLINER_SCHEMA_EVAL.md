@@ -25,7 +25,7 @@ output/logs/ (all logs, cv_blocks.log), output/archive/ (finished experiment out
 | location | 0.949 | v2_both 0.961 | done |
 | organisation | 0.785 | v25_gold 0.837 (v2_both 0.836) | done |
 | legal | 0.627 | v2_gold 0.690 (v2_silver 0.690) | done |
-| date | 0.695 (fold 0) | v2_both 0.913 (fold 0) | folds 1–2 to run |
+| date | 0.769 | v2_both 0.889 (v2_silver 0.887, v2_gold 0.886) | done |
 | securities | — | — | to run (3 folds) |
 
 GPU only in windows the user approves; one block per fold:
@@ -38,8 +38,18 @@ form + document, company clauses (financial year end, general meeting, profit di
 actors with full occupation, domicile / residence / seat, legal form and acts of firms, roles vs positions_in with
 change (appointed / left / in office). Field list: docstring of `structure/export.py`.
 
-**Open items**: date folds 1–2 and securities CV; swap the CV winners into `structure/domains.json`; LoRA for
+**Open items**: securities CV (3 folds); swap the CV winners into `structure/domains.json`; LoRA for
 the domains where an adapter beats zero-shot clearly; review spans of the gold (project-45).
+
+**Possible todo: full occupations in the gold.** GLiNER mostly tags only the head word of an occupation (`négociant`
+for `négociant en métal`, `professeur` for `professeur au collège royal`, `notaire` for `ancien notaire`) and missed
+`ancien sous-préfet` and `sans profession`. Cause: the gold rarely includes the complement (of ~1,340 occupation
+spans in projects 45 + 120: 1,066 one word, 146 several words, 132 a head with the complement outside, mostly
+`propriétaire | de vingt actions` and `notaire | à la résidence de …`, where that is right). The linker widens the
+spans by rule (`linker.full_occupations`, checked on the gold for false positives; the model's span is kept in
+`ner` in the entities file), so nothing is lost now. To improve the model itself: annotate the full occupation,
+including `ancien` / `ex-` and the complement, consistently on every task (or harmonise it in `clean_export`), then
+retrain the person adapter.
 
 ---
 

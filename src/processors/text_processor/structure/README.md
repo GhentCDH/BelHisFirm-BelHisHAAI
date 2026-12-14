@@ -25,9 +25,9 @@ uv run python -m src.processors.text_processor.structure.qa data/ner/test_deeds 
 
 | File | Content |
 |---|---|
-| `<id>.ner.json` | The database record, values only: `file`, `deed` (deed number, year, deed key, title, publication, act and secondary acts, form, document, date, place, notary, registration, deposit, meetings), `company` (role, legal form, name, seat, object, term, capital, shares, financial year end, general meeting, profit distribution, voting rights, acts), `actors` (occupation, domicile / residence / seat, address, contribution, positions in companies, relatives, representation, acts of firms), `cited_acts`, `annexes`, `warnings`. Dates `{text, iso}`, references to actors `{id, name}`, empty fields omitted. The fields are described in the docstring of `export.py`. |
+| `<id>.ner.json` | The database record, values only: `file`, `deed` (deed number, year, deed key, title, publication, event (what the deed does: type and secondary), form, document, date, place, notary, registration, deposit, meetings), `company` (legal form, name, seat, object, term, capital, shares, financial year end, general meeting, profit distribution, voting rights, acts), `actors` (occupation, domicile / residence / seat, address, contribution, positions in companies, relatives, representation, acts of firms), `cited_acts`, `annexes`, `warnings`. Dates `{text, iso}`, references to actors `{id, name}`, empty fields omitted. The fields are described in the docstring of `export.py`. |
 | `<id>.entities.json` | All evidence: every entity (GLiNER and rule) with offsets, confidence, layout element and `used_for` (actor and field, company field, deed, statutes, inventory, annex, review), the element boxes, sections, and the passages of the fields read by pattern. |
-| `<id>.actors.csv` | One row per actor (the company first) with the deed keys `file_id, deed_number, deed_date, act_type, company`. |
+| `<id>.actors.csv` | One row per actor (the company first) with the deed keys `file_id, deed_number, deed_date, event, company`. |
 
 Batch files: `qa.csv`, `qa_flags.md` (qa.py), `labelstudio_tasks.json`.
 
@@ -39,13 +39,15 @@ Batch files: `qa.csv`, `qa_flags.md` (qa.py), `labelstudio_tasks.json`.
   `in office`, so a board can be reconstructed over time. Positions: administrator, auditor (commissaire), director,
   manager (gérant / directeur-gérant), managing director, chairman, liquidator, partner, limited partner,
   accountant, … The organisation is the deed's company (`{id: company}`) or a firm among the actors.
-- The company row: founded / dissolved company (+ its roles when it acts in its own deed).
+- The company: no role of its own (what the deed does to it is `deed.event`); `roles` only when it acts in its own
+  deed.
 
 ### Places
 
 The NER label stays `city`; the linker types it by the words before it: a person's `domicile` (demeurant,
 domicilié), a notary's `residence` (résidant à; a notary without a cue), a firm's `seat` (siège, établie à). The
-street address, arrondissement, province and country written after the city are added by formula.
+street address (as `street` and `house_number`), arrondissement, province and country written after the city are
+added by formula.
 
 ## Modules
 

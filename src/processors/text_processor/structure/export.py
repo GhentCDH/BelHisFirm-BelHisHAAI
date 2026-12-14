@@ -5,11 +5,12 @@
     JSON (empty fields left out), top-down:
       file        file_id (the OCR record), ocr_file, entities_file (the complete NER output), pages, scans
       deed        deed_number (Moniteur), year (Moniteur publication year, from the file name `YEAR_…`), deed_key
-                  (`1880-343`), title, publication, act {type, secondary}, form (public | private), document (deed |
+                  (`1880-343`), title, publication, event {type, secondary} (what the deed does), form (public | private), document (deed |
                   minutes | extract), date, place, notary, registration {office, date, reference} and deposit of the
                   deed itself, meetings (each with its own registration)
-      company     the company the deed is about, in this order: role (founded / dissolved company), roles, legal_form,
-                  name, seat {street_address, city, arrondissement, province, country, at (the person at whose home
+      company     the company the deed is about (what the deed does to it: deed.event), in this order: roles (its part
+                  when it acts in its own deed), legal_form,
+                  name, seat {street, house_number, city, arrondissement, province, country, at (the person at whose home
                   it is), transfers}, object (the whole clause), term {duration, start, end} (end only when written),
                   capital {amount, currency}, shares [{class, count, nominal_value, issued, allocation [{for, count,
                   paid_up, to}]}], financial_year_end {text, month, day}, general_meeting {text, month, day},
@@ -17,7 +18,7 @@
                   (the clause as written), acts (the cited acts that describe it: constitution, modification, …)
       actors      persons and firms: id, type, name, legal_form (firms), variants, roles, honorific, occupation (the
                   full occupation: `ancien notaire`, `négociant en métal`), domicile (persons) / residence (notaries)
-                  / seat (firms), street_address, arrondissement, province, country, distinctions, contribution
+                  / seat (firms), street, house_number, arrondissement, province, country, distinctions, contribution
                   [{kind: cash, amount} | {kind: in kind, description}], positions_in [{position, organisation,
                   change: appointed | left | in office}], relatives [{relation, of}] (once, on the dependent person),
                   represented_by / represents / member_of / widow_of as {id, name}, acts (firms: the acts that
@@ -45,8 +46,8 @@
     listed partner of a firm).
 
     CSV: one row per actor of the deed, the deed columns first and the same on every row (so the CSVs of many deeds
-    stack). The company the deed is about is the first row (role `founded company`, `dissolved company` or
-    `company`), with the company-only columns (object, term, financial year end, general meeting, profit
+    stack). The company the deed is about is the first row (actor_id `company`; what the deed does to it is
+    event), with the company-only columns (object, term, financial year end, general meeting, profit
     distribution, voting rights, acts). sections: where the actor appears, `deed` and/or `annex: procuration
     <notary>`. """
 
@@ -56,17 +57,18 @@ import re
 import uuid
 from pathlib import Path
 
+from src.utils.gliner_utils.conventions import split_street
+
 from src.processors.text_processor.structure import acts, linker
 from src.processors.text_processor.structure import statutes as clauses_of
 
-DEED_COLUMNS = ["file_id", "deed_number", "deed_date", "act_type", "company"]
+DEED_COLUMNS = ["file_id", "deed_number", "deed_date", "event", "company"]
 ACTOR_COLUMNS = ["actor_id", "actor_type", "name", "name_variants", "legal_form", "roles", "honorific", "gender", "occupation",
                  "position", "positions_in", "distinctions", "relatives", "domicile", "residence", "seat", "city_qualifier",
-                 "street_address", "arrondissement", "province", "country", "contribution", "shares", "shares_total", "votes", "holdings", "represented_by", "represents",
+                 "street", "house_number", "arrondissement", "province", "country", "contribution", "shares", "shares_total", "votes", "holdings", "represented_by", "represents",
                  "member_of", "married_name", "widow_of", "possible_persons", "sections",
                  "acts", "object", "term_duration", "term_start", "term_end", "seat_at", "financial_year_end",
                  "general_meeting", "profit_distribution", "voting_rights"]  # from `object` on: company row only
-COMPANY_ROLE = {"constitution": "founded company", "dissolution": "dissolved company"}
 RELATION_OF = {"occupation": "has_occupation", "role": "serves_as", "title": "holds_honorific_title",
                "city": "resides_in", "street_address": "resides_at", "shares": "holds_shares", "votes": "holds_votes"}
 
@@ -254,6 +256,27 @@ FUNCTION_ROLES = {"administrator", "auditor", "director", "liquidator", "partner
                   "incoming partner"}
 
 
+def collective_mentions(actors: list[dict]) -> set:
+    """ Actors that are a plural reference to others, not a person: `MM. Devillez` (honorific in the plural, the
+        surname only) when two or more other persons have that surname, and nothing else is known of it. """
+    from src.processors.text_processor.structure.merge import parse_name
+    surnames: dict[str, int] = {}
+    for a in actors:
+        if a["type"] == "person":
+            key = parse_name(a["name"]["text"])["surname"]
+            surnames[key] = surnames.get(key, 0) + 1
+    out = set()
+    for a in actors:
+        title = (a.get("title") or {}).get("text", "") if isinstance(a.get("title"), dict) else ""
+        name = a["name"]["text"].strip()
+        if a["type"] == "person" and re.fullmatch(r"(?i)mm\.?|messieurs|mmes\.?|mesdames", title.strip()) \
+                and len(name.split()) == 1 and surnames.get(parse_name(name)["surname"], 0) >= 3 \
+                and set(a.get("roles") or ["mentioned"]) <= {"mentioned"} \
+                and not any(a.get(k) for k in ("represented_by", "represents", "member_of", "relatives", "positions")):
+            out.add(a["id"])
+    return out
+
+
 def deed_roles(roles):
     """ The parts an actor plays in the deed: the roles without the functions (positions_in), `mentioned` if none. """
     out = [r for r in roles or [] if r not in FUNCTION_ROLES and not (r.startswith("former ") and "seat" not in r)]
@@ -309,9 +332,9 @@ def to_count(text):
     return n if n is not None else text
 
 
-def company_layout(raw: dict, company: dict, d: dict, ev, ref, text: str, role: str, own_roles: list) -> dict:
-    """ The company in the order of the statutes: role, legal form, name, seat, object, term, capital, shares; the
-        statute clauses (statutes.py) first, the NER / title values as the fallback. seat = {street_address, city,
+def company_layout(raw: dict, company: dict, d: dict, ev, ref, text: str, own_roles: list) -> dict:
+    """ The company in the order of the statutes: roles (its part when it acts in its own deed), legal form, name, seat, object, term, capital, shares; the
+        statute clauses (statutes.py) first, the NER / title values as the fallback. seat = {street, house_number, city,
         arrondissement, province, country, at, transfers}; capital and nominal values {amount, currency}; shares
         [{class, count, nominal_value, allocation [{for, count, paid_up, to}]}]. """
     from src.utils.gliner_utils.conventions import split_amount
@@ -324,7 +347,8 @@ def company_layout(raw: dict, company: dict, d: dict, ev, ref, text: str, role: 
         t["duration"] = ev(dur)
     s = clauses["seat"]
     person = lambda x: (ref(x["id"]) if "id" in x else x) if x else None
-    seat = {"street_address": s.get("address"), "city": s.get("city") or ev(company.get("seat"))}
+    street, number = split_street(s.get("address"))
+    seat = {"street": street, "house_number": number, "city": s.get("city") or ev(company.get("seat"))}
     if s.get("city"):
         seat.update({k: s.get(k) for k in ("arrondissement", "province", "country")})
     elif company.get("seat_qualifier"):
@@ -350,7 +374,7 @@ def company_layout(raw: dict, company: dict, d: dict, ev, ref, text: str, role: 
                        "allocation": [{"for": al["for"], "count": to_count(al.get("count")), "paid_up": al.get("paid_up"),
                                        "to": [ref(i) for i in al["to"]] if isinstance(al["to"], list) else al["to"]}
                                       for al in x.get("allocation", [])]})
-    out = {"role": role, "roles": own_roles, "legal_form": ev(company.get("legal_form")), "name": ev(company.get("name")),
+    out = {"roles": own_roles, "legal_form": ev(company.get("legal_form")), "name": ev(company.get("name")),
            "seat": seat, "seats": company.get("seats"), "object": clauses["object"] or company.get("object"), "term": t,
            "capital": split_amount(value_text(first_capital)), "shares": shares,
            **{k: clauses.get(k) for k in ("financial_year_end", "general_meeting", "profit_distribution", "voting_rights")}}
@@ -424,7 +448,7 @@ def layout(deed, linked: dict, entities_file: str | None = None) -> dict:
         "title": d.get("title"),
         "publication": {"date": date(pub.get("date"), pub_text), "moniteur_pages": pub.get("pages"),
                         "text": pub.get("text")},
-        "act": {"type": d.get("act_type"), "secondary": d.get("secondary_acts")},
+        "event": {"type": d.get("act_type"), "secondary": d.get("secondary_acts")},
         "form": d.get("form"), "document": d.get("document"), "date": d.get("date"), "place": d.get("place"), "notary": ref(d.get("notary")),
         "registration": registration(d.get("registration")),
         "deposit": d.get("deposit") and {"court": d["deposit"].get("court"),
@@ -456,8 +480,7 @@ def layout(deed, linked: dict, entities_file: str | None = None) -> dict:
                         "other": ev(x.get("other", []))})
     company = raw["company"]
     own_roles = [r for a in raw["actors"] if a["id"] in itself for r in a.get("roles", []) if r != "mentioned"]
-    company_part = company_layout(raw, company, d, ev, ref, deed.text, COMPANY_ROLE.get(d.get("act_type"), "company"),
-                                  list(dict.fromkeys(own_roles)))  # roles: the company acting in its own deed
+    company_part = company_layout(raw, company, d, ev, ref, deed.text, list(dict.fromkeys(own_roles)))  # roles: the company acting in its own deed
     if firm_acts.get("company"):
         company_part["acts"] = firm_acts["company"]
 
@@ -467,8 +490,9 @@ def layout(deed, linked: dict, entities_file: str | None = None) -> dict:
         return v.get("text") if isinstance(v, dict) else v
 
     actors = []
+    collective = collective_mentions(raw["actors"])
     for a in raw["actors"]:
-        if a["id"] in itself:
+        if a["id"] in itself or a["id"] in collective:
             continue
         actor = {"id": a["id"], "type": "company" if a["type"] == "organisation" else "person",
                  "name": names[a["id"]], "variants": a.get("name_variants"), "roles": deed_roles(a.get("roles")),
@@ -477,6 +501,12 @@ def layout(deed, linked: dict, entities_file: str | None = None) -> dict:
             # the city by its kind: a person's domicile, a notary's residence, a firm's seat
             key = (a.get("city") or {}).get("kind", "domicile") if k == "city" else k
             actor[{"role": "position", "title": "honorific"}.get(key, key)] = summary(a.get(k))
+        if actor.get("share_value"):  # `500 francs` -> {amount: 500, currency: francs}
+            from src.utils.gliner_utils.conventions import split_amount
+            actor["share_value"] = [split_amount(x) for x in actor["share_value"]]
+        street, number = split_street(actor.get("street_address"))  # `rue de Belleville, nº 251` -> street, number
+        actor = {k2: v2 for k, v in actor.items()  # in the place of street_address
+                 for k2, v2 in ((("street", street), ("house_number", number)) if k == "street_address" else ((k, v),))}
         if actor.get("occupation"):  # `négociant` beside `négociant en métal`: the full occupation only
             full = [x.lower() for x in actor["occupation"]]
             actor["occupation"] = [x for x in actor["occupation"]
@@ -669,7 +699,7 @@ def deed_row(d: dict) -> dict:
     """ The deed keys of the CSV (the deed details are in the JSON). """
     deed, company = d.get("deed", {}), d.get("company", {})
     return {"file_id": d["file"]["file_id"], "deed_number": deed.get("deed_number", ""),
-            "deed_date": (deed.get("date") or {}).get("iso", ""), "act_type": (deed.get("act") or {}).get("type", ""),
+            "deed_date": (deed.get("date") or {}).get("iso", ""), "event": (deed.get("event") or {}).get("type", ""),
             "company": company.get("name", "")}
 
 
@@ -684,10 +714,10 @@ def actor_rows(d: dict) -> list[dict]:
     company = d.get("company", {})
     rows = [{"actor_id": "company", "actor_type": "company",
              "name": company.get("name") or "(company not named in the text)",
-             "roles": " | ".join([company.get("role", "")] + company.get("roles", [])),
+             "roles": " | ".join(company.get("roles", [])),
              "seat": (company.get("seat") or {}).get("city", ""),
              **{k: (company.get("seat") or {}).get(c, "") for k, c in
-                (("city_qualifier", "qualifier"), ("street_address", "street_address"),
+                (("city_qualifier", "qualifier"), ("street", "street"), ("house_number", "house_number"),
                  ("arrondissement", "arrondissement"), ("province", "province"), ("country", "country"))},
              "sections": "deed",
              "object": company.get("object", ""), "term_duration": (company.get("term") or {}).get("duration", ""),
@@ -707,14 +737,15 @@ def actor_rows(d: dict) -> list[dict]:
                      "legal_form": a.get("legal_form", ""), "acts": acts_text(a.get("acts")),
                      **{k: joined(k) for k in ("roles", "honorific", "gender", "occupation", "position",
                                                "distinctions", "domicile", "residence", "seat", "city_qualifier",
-                                               "street_address", "arrondissement", "province", "country",
+                                               "street", "house_number", "arrondissement", "province", "country",
                                                "shares", "shares_total", "votes", "married_name", "sections")},
                      "positions_in": " | ".join(f"{x['position']} of {x['organisation'].get('name') or 'the company'}"
                                                 + (f" ({x['change']})" if x.get("change") else "")
                                                 for x in a.get("positions_in", [])),
                      "relatives": " | ".join(f"{r['relation']} of {r['of']['name']}" for r in a.get("relatives", [])),
                      "holdings": " | ".join(f"{x['security']} of {x['company']['name']}" for x in a.get("holdings", [])),
-                     "contribution": " | ".join(x.get("amount") or x.get("description", "") for x in a.get("contribution", [])),
+                     "contribution": " | ".join(f"{x['amount']} {x.get('currency', '')}".strip() if "amount" in x
+                                                else x.get("description", "") for x in a.get("contribution", [])),
                      **{f: names(a.get(f)) for f in ("represented_by", "represents", "member_of", "widow_of",
                                                        "possible_persons")}})
     return rows

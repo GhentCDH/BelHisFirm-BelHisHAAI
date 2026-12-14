@@ -71,6 +71,10 @@ OCC_RIGHT = re.compile(r"(?i)^(?:en|au|aux|à\s+la|à\s+l['’]|de\s+la|de\s+l['
                        r"épouse|veuve|fils|fille)\b)")
 ANCIEN_AFTER_NAME = re.compile(r"^\s*,\s*((?:ancien(?:ne)?|ex-)\s*[a-zà-ÿ][a-zà-ÿ-]{2,})(?=[\s,;.])")
 SHARE_WORD = re.compile(r"(?i)\b(?:actions?|parts?|obligations?|titres?|coupons?)\b")
+# `6,000 francs par chacun des MM. Devillez et 4,000 francs par chacun des autres associés`: a sum per person (a
+# contribution, read by statutes.contributions), not the value of a share
+PER_PERSON = re.compile(r"(?i)^\s*(?:par|pour)\s+(?:chacun\b(?!e)|chacune\s+des\s+(?:associées|comparantes)|"
+                        r"associée?s?\b|tête|personne|comparante?s?\b)")
 OCC_PAIR = re.compile(r"^\s+et\s+$")  # `commissionnaire et expéditeur`: one occupation
 NO_OCCUPATION = re.compile(r"(?i)(?<![\w-])sans\s+(?:profession|état|emploi|occupation)(?![\w-])")
 # the kind of an actor's city, by the words before it (persons: domicile; notaries: residence; firms: seat)
@@ -544,7 +548,8 @@ def link(text: str, entities: list[dict], header: tuple[int, int] | None = None)
             elif in_segment and label in ("security", "share_class"):
                 record["security"].append(value(e))
             elif in_segment and label in ("amount", "share_nominal_value") and \
-                    money_kind(text, e["start"], e["end"]) == "share_nominal_value":
+                    money_kind(text, e["start"], e["end"]) == "share_nominal_value" and \
+                    not PER_PERSON.match(text[e["end"]:e["end"] + 40]):
                 record["share_value"].append(value(e))
             else:
                 continue

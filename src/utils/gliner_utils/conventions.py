@@ -145,6 +145,32 @@ STREET_WORD = re.compile(r"(?:rue|avenue|boulevard|place|chaussée|quai|chemin|s
                          re.IGNORECASE)
 
 
+def standard_street(text: str | None) -> str | None:
+    """ A street address in one form, `<street>, <number>`: without `n°` / `nº` / `no` / `numéro(s)` before the number
+        and with a leading number moved to the end (`rue de Belleville, nº 251` -> `rue de Belleville, 251`;
+        `127, avenue du Sud` -> `avenue du Sud, 127`; `rue aux Draps, numéros 30-32` -> `rue aux Draps, 30-32`). """
+    if not text:
+        return text
+    s = re.sub(r"(?i)(?<![\w-])(?:n\s*[°ºo]\s*s?\.?|nos?\.|nr\.?|numéro\s*s?|num\.)\s*,?\s*(?=\d)", "", text)
+    s = re.sub(r"\s+", " ", s).strip(" ,;.")
+    lead = re.match(r"^(\d+[\w/-]*(?:\s*(?:[-–]|à)\s*\d+[\w/-]*)?)\s*,?\s+(.+)$", s)
+    if lead and (STREET_WORD.match(lead.group(2)) or  # `79, Grosvenorstreet`, `12, Meir-straat`
+                 re.search(r"(?i)(?:straat|street|strasse|straße|gasse|laan|weg|road|kaai|plein|court|lane|square)\b", lead.group(2))):
+        s = f"{lead.group(2).strip(' ,')}, {lead.group(1)}"
+    s = re.sub(r"\s*,\s*", ", ", s)
+    return re.sub(r"(?<=\D),?\s+(?=\d+[\w/-]*$)", ", ", s) if re.search(r"\D\s+\d+[\w/-]*$", s) else s
+
+
+def split_street(text: str | None) -> tuple[str | None, str | None]:
+    """ (street, house number) of a street address: `rue de Belleville, nº 251` -> (`rue de Belleville`, `251`);
+        `rue Descombes, n° 1 bis` -> (…, `1 bis`); `rue aux Draps, numéros 30-32` -> (…, `30-32`); no number -> None. """
+    s = standard_street(text)
+    if not s:
+        return None, None
+    m = re.match(r"^(.*\D),\s*(\d+[\w/]*(?:\s*(?:bis|ter|quater|[a-d])\b)?(?:\s*(?:[-–]|à)\s*\d+[\w/]*)?)$", s)
+    return (m.group(1).strip(" ,"), m.group(2)) if m else (s, None)
+
+
 def clean_street(text: str, cities: set[str]) -> tuple[int, int]:
     """ (start, end) offsets within a street address span without a city before it and trailing punctuation. """
     start, end = 0, len(text)
@@ -554,15 +580,51 @@ _NUMBER = r"\d[\d.,  ]*\d|\d"
 AMOUNT = (rf"(?:(?:£|\$)\s*(?:{_NUMBER})|(?:{_NUMBER})\s*(?:{CURRENCY})(?:\s*\d+\s*(?:c\.|centimes?|cents?)(?=[\s,;.)]|$))?)")
 
 
+def to_number(written: str) -> int | float | str:
+    """ A number as written in the deeds (`6,500`, `1.250.000`, `1 250 000`, `2,50`): a separator followed by exactly
+        three digits groups thousands, else it marks the decimals; the text unchanged when it is no number. """
+    digits = re.sub(r"[\s  ]", "", written)
+    if not re.fullmatch(r"\d[\d.,]*", digits):
+        return written
+    decimals = re.search(r"[.,](\d{1,2})$", digits)
+    whole = digits[:decimals.start()] if decimals else digits
+    if not re.fullmatch(r"\d{1,3}(?:([.,])\d{3}(?:\1\d{3})*)?|\d+", whole):
+        return written  # mixed or irregular grouping: keep as written
+    n = int(re.sub(r"\D", "", whole))
+    return n + int(decimals.group(1).ljust(2, "0")) / 100 if decimals else n
+
+
+def amount_in_words(text: str) -> dict:
+    """ {amount, currency} of a sum written in words (`sept cent mille francs` -> 700000 francs, `un million` ->
+        1000000): the longest run of number words before the currency; the text as the amount when none. """
+    from src.processors.text_processor.structure.acts import number  # the French number reader of the dates
+
+    cur = re.search(rf"(?i)(?:\s+de)?\s+({CURRENCY})(?=[\s,;.)]|$)", text)
+    words = re.findall(r"[a-zà-ÿ]+(?:-[a-zà-ÿ]+)*", text[:cur.start()] if cur else text, re.IGNORECASE)
+    for k in range(len(words)):
+        n = number(" ".join(words[k:]))
+        if n is not None:
+            out = {"amount": n}
+            if cur:
+                out["currency"] = next((name for name, p in CURRENCIES if re.fullmatch(rf"(?i)(?:{p})", cur.group(1))),
+                                       cur.group(1))
+            return out
+    return {"amount": text}
+
+
 def split_amount(text: str | None) -> dict | None:
-    """ {amount, currency} of a sum as written (`1,250,000 francs` -> amount `1,250,000`, currency `francs`;
-        `£ 20,000` -> livres sterling); the amount stays as written (thousands separators of the time vary). """
+    """ {amount, currency} of a sum as written: `6,500 francs` -> amount 6500, currency `francs`; `£ 20,000` -> 20000
+        livres sterling; `2 fr. 40 c.` -> 2.4 francs. The amount is a number (to_number), else the text. """
     if not text:
         return None
-    m = re.search(rf"(?i)(?:(?P<sym>£|\$)\s*(?P<n1>{_NUMBER})|(?P<n2>{_NUMBER})\s*(?P<cur>{CURRENCY}))", text)
+    m = re.search(rf"(?i)(?:(?P<sym>£|\$)\s*(?P<n1>{_NUMBER})|(?P<n2>{_NUMBER})\s*(?P<cur>{CURRENCY}))"
+                  r"(?:\s*(?P<cents>\d{1,2})\s*(?:c\.|centimes?|cents?)(?=[\s,;.)]|$))?", text)
     if not m:
         number = re.search(_NUMBER, text)
-        return {"amount": number.group(0).strip()} if number else {"amount": text}
+        return {"amount": to_number(number.group(0).strip())} if number else amount_in_words(text)
     written = m.group("sym") or m.group("cur")
     name = next((n for n, p in CURRENCIES if re.fullmatch(rf"(?i)(?:{p})", written.strip())), written)
-    return {"amount": (m.group("n1") or m.group("n2")).strip(), "currency": name}
+    amount = to_number((m.group("n1") or m.group("n2")).strip())
+    if m.group("cents") and isinstance(amount, int):
+        amount += int(m.group("cents")) / 100
+    return {"amount": amount, "currency": name}

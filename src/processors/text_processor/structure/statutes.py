@@ -22,7 +22,7 @@ import re
 from datetime import date
 
 from src.processors.text_processor.structure.acts import AMOUNT_FR, number, parse_date, sentences
-from src.utils.gliner_utils.conventions import STREET_WORD
+from src.utils.gliner_utils.conventions import STREET_WORD, split_amount
 
 HEADING = re.compile(r"(?:\b(?:Art(?:icle)?\.?|ART\.?)\s*\d+\s*(?:er|e|bis|ter)?\s*[.:—–-]|\bTITRE\s+[IVX\d]|\bCHAPITRE\s+[IVX\d])")
 COMPANY = r"(?:la\s+(?:présente\s+)?société|cette\s+société|elle)"
@@ -342,7 +342,7 @@ def surname_of(variant: str) -> str:
 
 
 def contributions(text: str, deed: tuple[int, int], persons: list[dict]) -> tuple[dict, list[tuple[int, int]]]:
-    """ {actor id: [{kind, amount | description}]} and the spans read. """
+    """ {actor id: [{kind: cash, amount, currency} | {kind: in kind, description}]} and the spans read. """
     out: dict[int, list[dict]] = {}
     used = []
     partners = [p for p in persons if p.get("type", "person") == "person"
@@ -356,7 +356,7 @@ def contributions(text: str, deed: tuple[int, int], persons: list[dict]) -> tupl
 
     for m in (m for pattern in EACH for m in pattern.finditer(text, a, b)):
         for p in partners:
-            give(p["id"], {"kind": "cash", "amount": clean(m.group("amount"))})
+            give(p["id"], {"kind": "cash", **split_amount(clean(m.group("amount")))})
         used.append(m.span())
     named = set()
     for m in BY_EACH_OF.finditer(text, a, b):
@@ -367,7 +367,7 @@ def contributions(text: str, deed: tuple[int, int], persons: list[dict]) -> tupl
                                           (sur.startswith(surname_of(v)) or surname_of(v).startswith(sur)))
                                           for v in p.get("name_variants", []))]
         for p in hit:
-            give(p["id"], {"kind": "cash", "amount": clean(m.group("amount"))})
+            give(p["id"], {"kind": "cash", **split_amount(clean(m.group("amount")))})
             named.add(p["id"])
         used.append(m.span())
     for m in BY_ONE.finditer(text, a, b):
@@ -375,13 +375,13 @@ def contributions(text: str, deed: tuple[int, int], persons: list[dict]) -> tupl
             continue
         who = person_at(text, m.end(), persons)
         if who and "id" in who:
-            give(who["id"], {"kind": "cash", "amount": clean(m.group("amount"))})
+            give(who["id"], {"kind": "cash", **split_amount(clean(m.group("amount")))})
             named.add(who["id"])
             used.append(m.span())
     for m in BY_OTHERS.finditer(text, a, b):
         for p in partners:
             if p["id"] not in named:
-                give(p["id"], {"kind": "cash", "amount": clean(m.group("amount"))})
+                give(p["id"], {"kind": "cash", **split_amount(clean(m.group("amount")))})
         used.append(m.span())
     for m in BRINGS.finditer(text, a, b):  # `M. X apporte 5,000 francs`: the actor named just before the verb
         x, _ = sentence_around(text, m.start(), a, b)
@@ -392,7 +392,7 @@ def contributions(text: str, deed: tuple[int, int], persons: list[dict]) -> tupl
                         (best is None or o["end"] > best[0]):
                     best = (o["end"], p["id"])
         if best and not re.search(r"(?i)chacun", text[best[0]:m.start()]):
-            give(best[1], {"kind": "cash", "amount": clean(m.group("amount"))})
+            give(best[1], {"kind": "cash", **split_amount(clean(m.group("amount")))})
             used.append((best[0], m.end()))
     contributors = [p for p in persons if "contributor" in p.get("roles", [])]
     for m in IN_KIND.finditer(text, a, b):
