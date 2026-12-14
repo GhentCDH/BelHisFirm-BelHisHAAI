@@ -43,7 +43,10 @@ Batch files: `qa.csv`, `qa_flags.md` (qa.py), `labelstudio_tasks.json`.
 
 - `roles`: the part an actor plays in the deed: party, founder, contributor, subscriber, representative,
   grantor / mandatary, notary, witness, official, signatory, seat host / former seat host, meeting chair /
-  meeting secretary / scrutineer (the officers of a meeting the minutes record), relative, mentioned. A shared plural
+  meeting secretary / scrutineer (the officers of a meeting the minutes record), relative, mentioned. `notary` is
+  only a notary of the deed itself (its opening formula `par-devant Me X et Me Y`, `le notaire X, soussigné`, its
+  signature) or of an annexed act; the notary of a cited act (`constituée par acte avenu devant Me Biar`) is
+  `mentioned`, with the occupation notaire, and is not flagged by QA. Receveurs are left out. A shared plural
   occupation goes to each person in the singular (`tous deux négociants` -> `négociant`, `fabriekanten` -> `fabriekant`; `et` / `en` splits two).
 - `positions_in`: functions in a company, `{position, organisation, change}`. `change` is `appointed`, `left` or
   `in office`, so a board can be reconstructed over time. Positions: administrator, auditor (commissaire), director,

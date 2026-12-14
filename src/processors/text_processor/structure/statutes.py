@@ -33,7 +33,7 @@ OBJECT = re.compile(rf"(?i)\b(?:{COMPANY}\s+(?:a|aura)\s+pour\s+(?:objet|but)|ay
                     rf"(?P<purpose>(?:\bsociété\s+(?:en\s+nom\s+collectif|en\s+commandite(?:\s+simple|\s+par\s+actions)?|"
                     rf"anonyme|coopérative)\s*,?|,\s*et)\s+pour\s+(?=l['’]exploitation|traiter|le\s+commerce|la\s+fabrication|"
                     rf"l['’]achat|la\s+vente|la\s+publication|exploiter|faire\s+le|fabriquer|vendre|acheter|continuer|"
-                    rf"entreprendre)|\btot\s+doel\s+hebbende\s+)")
+                    rf"entreprendre)|\b(?:tot|voor)\s+doel\s+hebbende\s*:?\s*)")
 CITY = r"[A-ZÀ-Ý][\wà-ÿ'’]+(?:[-\s](?:sur|sous|lez|lès|en|le|la|les|de|du|aux?|Saint|Sainte)?-?[A-ZÀ-Ý][\wà-ÿ'’]+)*"
 OBJECT_STOP = re.compile(r"(?<=[.;])\s+(?=Le\s+siège|La\s+durée|Sa\s+durée|La\s+(?:raison|firme|signature)\s+social|"
                          r"Le\s+capital|Le\s+fonds\s+social|La\s+société\s+(?:est\s+constituée|commence|prend|prendra|a\s+pris|"
@@ -44,25 +44,34 @@ OBJECT_STOP = re.compile(r"(?<=[.;])\s+(?=Le\s+siège|La\s+durée|Sa\s+durée|La
                          r"est\s+dissoute|sera\s+dissoute)\b|"
                          r",\s*(?:pour\s+(?:le|un)\s+terme|pour\s+une\s+durée|et\s+ce\s+aux\s+conditions|sous\s+la\s+(?:raison|firme)|"
                          r"onder\s+firma|op\s+de\s+volgende\s+wijze)\b|"
+                         r",?\s*(?:établie?|constituée?)\s+(?:sous\s+la\s+(?:raison|firme|dénomination)|par\s+acte)\b|"
+                         r"(?<=[.;])\s+(?=Dat\s+(?:deze|de)\s+(?:vereeniging|maatschappij|vennootschap|associatie|zetel|firma)\b)|"
                          r"\s*[(\[]\s*\d+\s*l(?:ig|ignes?|ng)\.?\s*[)\]]")  # `(125 lig.)`: the end of the notice
 NOT_COMPANY = re.compile(r"(?i)année\s+sociale|exercice|bilan|assemblée|fonctions|mandat|prêts?|bail|location|concession")
 
-YEARS = r"(?P<n>\d+|[a-zà-ÿ-]+(?:\s+(?:et\s+|en\s+)?[a-zà-ÿ-]+){0,3}?)\s+(?P<unit>ans|années|année|mois|jaren|jaar|maanden)\b" \
+YEARS = r"(?P<n>\d+|[a-zà-ÿ-]+(?:\s+(?:et\s+|en\s+)?[a-zà-ÿ-]+){0,3}?)\s+(?:(?:achtereenvolgende|naeenvolgende|opeenvolgende|" \
+        r"consécutives|consécutifs|entières|entiers)\s+)?(?P<unit>ans|années|année|mois|jaren|jaar|maanden)\b" \
         r"(?P<half>\s+et\s+demi)?"
 DURATION = re.compile(rf"(?i)(?:\bdurée\s+(?:de\s+la\s+société\s+)?(?:est|sera)\s+(?:fixée\s+)?(?:à|de)\s+|"
                       rf"\baura\s+une\s+durée\s+de\s+|\bpour\s+(?:un\s+terme|le\s+terme|une\s+durée|un\s+temps)\s+de\s+|"
                       rf"\bdurée\s+de\s+l['’]association\s+(?:est|sera)\s+(?:fixée\s+)?(?:à|de)\s+|"
-                      rf"\bvoor\s+een\s+(?:tijdvak|termijn|tijd|duur)\s+van\s+|"
+                      rf"\bvoor\s+een\s+(?:tijdvak|termijn|tijd|duur)\s+van\s+|\baangegaan\s+voor\s+|"
                       rf"\b(?:constituée|contractée|formée)\s+pour\s+(?!un\s+terme|une\s+durée|un\s+temps)){YEARS}")
 START = re.compile(r"(?i)\b(?:commencera|commence|a\s+commencé|prendra\s+cours|prend\s+cours|a\s+pris\s+cours|prenant\s+cours|"
-                   r"ont\s+pris\s+cours|prendront\s+cours|courra|courront|à\s+partir\s+du|à\s+dater\s+du|"
-                   r"te\s+rekenen\s+(?:van|vanaf)|ingaande|beginnende)\b\s*")
+                   r"ont\s+pris\s+cours|prendront\s+cours|ayant\s+pris\s+cours|courra|courront|à\s+part-?\s?t?ir\s+du|"
+                   r"à\s+dater\s+du|te\s+rekenen\s+(?:van|vanaf)|ingaande(?:\s+(?:met|op))?|beginnende(?:\s+met)?|"
+                   r"(?:is\s+)?begonnen\s+met|aanvang\s+genomen\s+hebbende\s+met)\b\s*")
 END = re.compile(r"(?i)\b(?:finira|finissant|finissent|pour\s+finir|expirera|expirant|prendra\s+fin|se\s+terminera|"
+                 r"pour\s+se\s+terminer|se\s+terminant|eindigende|eindigen\s+zal\s+op|"
                  r"jusqu['’]au)\b\s*")
 DISSOLVED = re.compile(r"(?i)dissou|liquidation|mise\s+en\s+liquidation")  # `est dissoute à partir du …`: no term
 TODAY = re.compile(r"(?i)^(?:à\s+(?:dater|partir)\s+)?(?:d['’]|de\s+)?(?:aujourd['’]\s*hui|ce\s+jour|heden|dezen\s+dag|la\s+date\s+(?:de\s+ce\s+jour|des\s+"
                    r"présentes|du\s+présent\s+acte)|(?:du\s+|le\s+)?jour\s+de\s+(?:sa|la)\s+constitution|(?:la\s+)?date\s+"
-                   r"de\s+(?:sa|la)\s+constitution|(?:ce|le)\s+jour\s+même)")
+                   r"de\s+(?:sa|la)\s+constitution|(?:ce|le)\s+jour\s+même|(?:de\s+)?dagteekening\s+(?:der|van\s+de)\s+akt(?:i)?e|"
+                   r"(?:den\s+)?datum\s+(?:der|van\s+de)\s+akt(?:i)?e)")
+# `pour une durée illimitée`, Dutch `voor onbepaalden tijd`
+UNLIMITED = re.compile(r"(?i)\b(?:pour\s+(?:une\s+durée|un\s+terme|un\s+temps)\s+illimitée?|durée\s+illimitée|"
+                       r"voor\s+(?:eenen\s+|een\s+)?onbepaalde?n?\s+(?:tijd|duur))\b")
 SAME_TIME = re.compile(r"(?i)^(?:à\s+)?la\s+même\s+(?:époque|date)\s+(?:de\s+)?l['’]an(?:née)?\s+(\d{4})")
 
 SEAT = re.compile(rf"(?i)siège\s+(?:social\s+|de\s+la\s+société\s+)?(?:est|sera)\s+(?:fixé|établi|situé)?\s*(?:à|au|en)\s+(?=[A-ZÀ-Ý])|"
@@ -70,7 +79,8 @@ SEAT = re.compile(rf"(?i)siège\s+(?:social\s+|de\s+la\s+société\s+)?(?:est|se
                   rf"zetel\s+(?:der|van\s+de|van\s+deze)\s+(?:maatschappij|vennootschap)\s+(?:is|zal\s+zijn)\s+(?:gevestigd\s+)?"
                   rf"te\s+(?=[A-ZÀ-Ý])|"
                   rf"dont\s+le\s+siège\s+(?:social\s+)?(?:est|sera)\s+(?:fixé|établi)?\s*à\s+(?=[A-ZÀ-Ý])|"
-                  rf"a\s+établi\s+son\s+siège\s+(?:social\s+)?à\s+(?=[A-ZÀ-Ý])")
+                  rf"a\s+établi\s+son\s+siège\s+(?:social\s+)?à\s+(?=[A-ZÀ-Ý])|"
+                  rf"\bzetel\s+te\s+(?=[A-ZÀ-Ý][\wà-ÿ'’-]+\s+hebbende)")  # `onder de firma: X, zetel te Antwerpen hebbende`
 OWN_SEAT_ONLY = re.compile(rf"(?i)siège\s+(?:social|de\s+la\s+société)|^{COMPANY}\s|zetel")  # outside the statutes
 AT_PERSON = re.compile(r"(?i)\b(?:au\s+domicile\s+de|chez|en\s+la\s+demeure\s+de|dans\s+la\s+maison\s+de)\s+")
 HONORIFIC = re.compile(r"(?:MM?\.|Mme|Mlle|Mr\.?|Monsieur|Madame|monsieur|madame|Me)\s*")
@@ -146,8 +156,18 @@ def object_clause(text: str, spans: list[tuple[int, int]]) -> tuple[str | None, 
             nxt = HEADING.search(text, m.end(), b)
             end = min(nxt.start() if nxt else b, m.end() + 3000)
             if not HEADING.search(text, max(a, m.start() - 3000), m.start()) and not (nxt and nxt.start() - m.end() < 3000):
-                para = re.search(r"\.[\s»”\"]*\n", text[m.end():end])  # an extract without articles: the paragraph
-                end = m.end() + para.start() + 1 if para else end
+                seg = text[m.end():end]
+                para = re.search(r"\.[\s»”\"]*\n", seg)  # an extract without articles: the paragraph
+                if para and re.match(r"\s*:?\s*(?:[A-H]\.|1\s*°)\s", seg[:8]):
+                    pos = para.end()  # a lettered / numbered list (`voor doel hebbende : A. … B. … E. …`): its items
+                    while re.match(r"\s*(?:[A-H]\.|\d{1,2}\s*°)\s", seg[pos:pos + 6]):
+                        nxt_para = re.search(r"\.[\s»”\"]*\n", seg[pos:])
+                        pos = pos + nxt_para.end() if nxt_para else len(seg)
+                        if not nxt_para:
+                            break
+                    end = m.end() + pos
+                else:
+                    end = m.end() + para.start() + 1 if para else end
             clause = text[m.end():end]
             if OBJECT_STOP.match(". " + clause.lstrip(), 1):
                 continue  # `Elle a pour objet:  Les commissaires …` (the object text lost in the OCR order)
@@ -168,6 +188,11 @@ def iso_date(window: str, deed_iso: str | None) -> tuple[dict | None, int]:
     m = TODAY.match(window)
     if m:
         return {"text": clean(m.group(0)), "iso": deed_iso, "relative": "deed date"}, skip + m.end()
+    current = re.match(r"(?i)(?:à\s+part-?\s?t?ir\s+du\s+|à\s+dater\s+du\s+)?((?:\d{1,2}(?:er)?|[a-zé-]+)\s+[a-zéû]+)\s+courant\b", window)
+    if current and deed_iso:  # `à partir du 1er janvier courant`: the deed's year
+        iso, written = parse_date(f"{current.group(1)} {deed_iso[:4]}")
+        if iso:
+            return {"text": clean(current.group(0)), "iso": iso}, skip + current.end()
     iso, written = parse_date(window[:60])
     if iso and window.find(written) <= 12:
         at = window.find(written)
@@ -241,6 +266,19 @@ def term(text: str, spans: list[tuple[int, int]], deed_iso: str | None) -> tuple
                     out[key] = when
                     used.append((m.start(), m.end() + k))
                     break
+    if "duration" not in out:  # `prorogé ladite société pour une durée illimitée, à partir du 1er janvier courant`
+        for a, b in spans:
+            m = UNLIMITED.search(text, a, b)
+            if m and not NOT_COMPANY.search(text[sentence_around(text, m.start(), a, b)[0]:m.start()]):
+                out["duration"] = "illimitée" if not re.search(r"(?i)voor", m.group(0)) else clean(m.group(0)[5:])
+                used.append(m.span())
+                s_ = START.search(text, m.end(), clause_end(text, m.start(), b))
+                if s_ and "start" not in out:
+                    when, _ = iso_date(text[s_.start():clause_end(text, m.start(), b)] if re.search(r"(?i)à\s+part", s_.group(0))
+                                       else text[s_.end():clause_end(text, m.start(), b)], deed_iso)
+                    if when:
+                        out["start"] = when
+                break
     out.pop("_years", None)  # an end that is not written is not computed (domain review: not relevant)
     return out, used
 

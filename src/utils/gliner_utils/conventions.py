@@ -686,7 +686,7 @@ def singular_occupations(text: str) -> list[str]:
     words = text.split()
     # the head after `ancien(s)` / `ex-` / `gewezen` / `oud-`: `gewezen notarissen` -> `gewezen notaris`
     head = next((w for w in words if not re.fullmatch(r"(?i)gewezen|oud-?|ex-?", w)), "")
-    dutch = _dutch_plural(head.split("-")[-1])
+    dutch = any(_dutch_plural(w.split("-")[-1]) for w in words if not re.fullmatch(r"(?i)gewezen|oud-?|ex-?", w))
     if not head or not dutch and (_NOT_PLURAL.search(head) or not re.search(r"(?i)[a-zà-ÿ][sx]$", head) or len(head) <= 3):
         return [text]
     cut = (_COMPLEMENT_NL if dutch else _COMPLEMENT).search(text)

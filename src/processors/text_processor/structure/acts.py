@@ -47,14 +47,23 @@ ACTS = [
                      # Dutch: `verklaren bij deze aan te gaan eene maatschappij`, `richten op eene vennootschap`
                      r"\baan\s+te\s+gaan\s+eene?\s+(?:maatschappij|vennootschap)|\b(?:gaan|richten)\s+(?:bij\s+deze\s+)?"
                      r"(?:onder\s+(?:hen|elkander)\s+)?eene?\s+(?:maatschappij|vennootschap)|\bop\s+te\s+richten\s+eene?\s+"
-                     r"(?:maatschappij|vennootschap)"),
+                     r"(?:maatschappij|vennootschap)|"
+                     # `Er is tusschen de ondergeteekenden : … Eene associatie … aangegaan`, `tusschen hun gemaakt hebben
+                     # eene bijzondere maatschappij`
+                     r"\beene?\s+(?:associatie|maatschappij|vennootschap|vereeniging)\b[^.;:]{0,200}?\baangegaan\b|"
+                     r"\baangegaan\s+voor\s+(?:\d+|\w+)\s+(?:\w+\s+)?jaren\b|"
+                     r"\b(?:gemaakt|aangegaan|opgericht)\s+(?:hebben|heeft)\s+eene?\s+(?:\w+\s+)?(?:maatschappij|vennootschap|"
+                     r"associatie|vereeniging)"),
     ("dissolution", r"est\s+dissoute|(?:prononcent|prononce|décident|décide|décidé)\s+(?:la\s+)?dissolution|"
                     r"déclarent\s+dissoudre|\bis\s+ontbonden|\bverklaren\s+(?:te\s+)?ontbinden"),
     ("merger", r"(?:décide|décident|approuve|approuvent)\s+(?:la\s+)?fusion|absorbe\b"),
     ("modification of statutes", r"(?:apporte|apportent|décide\s+d['’]apporter)\s+(?:aux\s+statuts|les\s+modifications)|"
                                  r"(?:sont|est)\s+modifiée?s?\s+comme\s+suit|modifi(?:e|ent)\s+(?:comme\s+suit\s+)?"
                                  r"l['’]article|avec\s+les\s+modifications\s+suivantes"),
-    ("partner withdrawal", r"se\s+retire(?:nt)?\s+de\s+la\s+société|(?:cède|cèdent)\s+(?:sa|leur)s?\s+parts?\s+(?:sociales?\s+)?à"),
+    ("partner withdrawal", r"se\s+retire(?:nt)?\s+de\s+la\s+société|(?:cède|cèdent)\s+(?:sa|leur)s?\s+parts?\s+(?:sociales?\s+)?à|"
+                           r"s['’]est\s+retirée?\s+de\s+(?:ladite|la|cette)\s+société|(?:n['’]est|ne\s+sont)\s+plus\s+associée?s?|"
+                           r"(?:treedt|treden|is)\s+(?:uit\s+de\s+(?:maatschappij|vennootschap)\s+getreden|uit\s+de\s+"
+                           r"(?:maatschappij|vennootschap))"),
     ("approval of accounts", r"(?:adopte|approuve|a\s+adopté|a\s+approuvé|ont\s+approuvé)\s+(?:à\s+l['’]unanimité\s+)?"
                              r"(?:le\s+bilan|les\s+comptes)"),
     ("capital increase", r"(?:augmente|porte|décide\s+d['’]augmenter)\s+le\s+capital|capital\s+(?:social\s+)?est\s+"
@@ -62,7 +71,10 @@ ACTS = [
     ("capital reduction", r"(?:réduit|décide\s+de\s+réduire)\s+le\s+capital|capital\s+(?:social\s+)?est\s+réduit"),
     ("prorogation", r"(?:proroge|prorogent|décide\s+de\s+proroger)\s+(?:la\s+durée|la\s+société)|durée\s+de\s+la\s+"
                     r"société\s+est\s+prorogée"),
-    ("closure of liquidation", r"clôtur\w+\s+(?:de\s+)?la\s+liquidation|liquidation\s+est\s+(?:close|clôturée)"),
+    ("closure of liquidation", r"clôtur\w+\s+(?:de\s+)?la\s+liquidation|liquidation\s+est\s+(?:close|clôturée)|"
+                               r"déclar\w*\s+la\s+liquidation\s+(?:close|clôturée|terminée)|"
+                               r"(?:donnent|donne|donné|accordent|accorde)\s+(?:pleine\s+et\s+entière\s+)?décharge\b[^.;]{0,80}?liquidat|"
+                               r"(?:lui|leur)\s+donnent\s+décharge"),
     # someone is named (a title or a `:` list), not the statutes' rule (`Les directeurs sont nommés par le conseil`)
     ("appointment", r"(?:sont|est|ont\s+été|a\s+été)\s+nommée?s?\b[^.:;]{0,60}(?:administrat|commissaire|directeur|"
                     r"gérant|liquidat)\w*[^.;]{0,40}(?::|\b(?:MM?|Mme)\.?\s+[A-ZÀ-Ý])|(?:nomme|réélit|renomme|désigne)\s+"
@@ -84,17 +96,24 @@ CONDITIONAL = re.compile(r"(?i)\ben\s+cas\s+de\b|\bpourr?a\b|\bpourront\b|\bpeut
 HEADER_ACTS = [("constitution", r"constitution"), ("dissolution", r"dissolution"), ("merger", r"fusion"),
                ("modification of statutes", r"modification"), ("capital increase", r"augmentation\s+de\s+capital"),
                ("capital reduction", r"réduction\s+de\s+capital"), ("prorogation", r"prorogation"),
-               ("closure of liquidation", r"clôture"), ("resignation", r"démission"),
+               ("closure of liquidation", r"clôture|décharge"), ("resignation", r"démission"),
                ("appointment", r"nomination"), ("transformation", r"transformation"), ("liquidation", r"liquidation"),
                ("partner withdrawal", r"retraite\s+d['’]associés?"), ("partner admission", r"admission\s+d['’]associés?")]
 CLOSING_FORMULA = re.compile(r"(?i)dont\s+acte|fait\s+et\s+passé|ainsi\s+fait|fait\s+(?:(?:en\s+)?(?:double|triple|quadruple)"
                              r"(?:\s+originaux?)?\s*,?\s*|en\s+[^,.;\n]{1,60}?\s*,?\s*)?"
                              r"à\s+(?-i:[A-ZÀ-Ý])|waarvan\s+akte|gedaan\s+(?:en\s+(?:verleden|gepasseerd)\s+)?te\s+(?-i:[A-ZÀ-Ý])")
 # an extract: `Par contrat passé devant Me Revelard, notaire à Gosselies, sous la date du 13 mai 1880`
-EXTRACT = re.compile(r"(?i)par\s+(?:acte|contrat)\s+(?:authentique\s+)?(?:passé\s+|reçu\s+|avenu\s+|fait\s+)?(?:par-?\s?)?"
+# the opening of an extract of a notarial act (`Par contrat passé devant Me X, notaire à Y, sous la date du …`,
+# `Suivant acte avenu devant Me de Leau, notaire à Ensival, le …`, Dutch `Uit eene aktie verleden voor meester X,
+# notaris, residerende te Y, in date …`); at the start of the deed, not a cited act (`constituée par acte avenu …`)
+EXTRACT = re.compile(r"(?i)(?:(?:par|suivant|d['’]un|aux\s+termes\s+d['’]un|il\s+(?:résulte|appert)\s+d['’]un)\s+(?:acte|contrat|"
+                     r"expédition)\s+(?:authentique\s+)?(?:passé\s+|reçu\s+|avenu\s+|fait\s+)?(?:par-?\s?)?"
                      r"devant\s+(?:M\s*[ec]?\.?|Maître)\s*[^,]{2,60},\s*not?['’]?aire\s+(?:à|de\s+résidence\s+à|résidant\s+à|"
                      r"à\s+la\s+résidence\s+de)\s+([^,]{2,40}),?\s*"
-                     r"(?:sous\s+la\s+date\s+du|en\s+date\s+du|le)\s+")
+                     r"(?:sous\s+la\s+date\s+du|en\s+date\s+du|le)\s+|"
+                     r"uit\s+(?:eene?\s+)?(?:aktie|akte)\s+(?:verleden|gepasseerd)\s+voor\s+(?:meester|Mr\.?|M\.)\s*[^,]{2,80},\s*"
+                     r"notaris\s*,?\s*(?:residerende|ter\s+standplaats|ter\s+residentie)?\s*(?:te|van)\s+([^,]{2,40}),?\s*"
+                     r"(?:in\s+date|ter\s+datum\s+van|op|den)\s+)")
 # the deed's own registration opens a paragraph (`Enregistré à Louvain le …`, `N° 516. — Enregistré …`); a cited act's
 # registration is inline (`… sous seing privé, enregistré à Bruxelles …`)
 OWN_REGISTRATION = re.compile(r"(?:^|\n)[ \t]*(?:N[°º]\s*\d+\s*\.?\s*[—–-]\s*)?(?=Enregistr|Geregistreerd)")
@@ -106,7 +125,8 @@ REG_PLACE = re.compile(r"\b(?:à|te)\s+([A-ZÀ-Ý][\wà-ÿ'’-]+(?:[\s-][A-ZÀ-
 AMOUNT_FR = AMOUNT  # a sum in any currency (conventions.CURRENCIES), the name kept for its users
 # `Reçu 2 fr. 40 c.`, `aux droits de 6 fr. 60 c.`, `Reçu pour société 7 francs, et à titre de marché 147 francs`
 FEE = re.compile(rf"(?i)(?:reçu|récu|aux\s+droits\s+de)\b,?\s*([^.]{{0,60}}?{AMOUNT_FR}(?:[^.]{{0,60}}?{AMOUNT_FR})?)")
-RECEVEUR = re.compile(r"(?i)(?:le\s+receveur(?:\s+intérimaire|\s+p\.\s*i\.)?,?\s*\(?\s*sign[ée]\s*\)?,?\s*|\bpar\s+(?:M\.|Mr\.?|monsieur)\s*)"
+RECEVEUR = re.compile(r"(?i)(?:le\s+receveur(?:\s+intérimaire|\s+p\.\s*i\.)?,?\s*\(?\s*sign[ée]\s*\)?,?\s*|\bpar\s+(?:M\.|Mr\.?|monsieur)\s*|"
+                      r"de\s+ontvanger,?\s*\(?\s*(?:geteekend|get\.)\s*\)?,?\s*|\bdoor\s+(?:den\s+heer|M\.|Mr\.?)\s*)"
                       r"(?-i:((?:[A-ZÀ-Ý]\.\s*)*[A-ZÀ-Ý][\wà-ÿ'’-]+(?:\s+[A-ZÀ-Ý][\wà-ÿ'’-]+){0,2}))")
 DEPOSIT = re.compile(r"(?i)déposée?\s+au\s+greffe\s+du\s+(tribunal[^,()]*?\b(?:de|d['’]|du)\s*(?-i:[A-ZÀ-Ý])[\wà-ÿ'’-]+)|"
                      r"neergelegd\s+ter\s+griffie\s+(?:der|van\s+de)\s+(rechtbank[^,()]*?\b(?:te|van)\s+(?-i:[A-ZÀ-Ý])[\wà-ÿ'’-]+)")
@@ -141,7 +161,7 @@ def number(words: str) -> int | None:
     return big + total + current if seen else None
 
 
-DATE = re.compile(rf"(?i)(?:\b(\d{{1,2}})(?:er|e|ste|sten|de|th)?|\b({NUMBER_WORDS}?))\s+(?:du\s+mois\s+de\s+|de\s+)?({MONTH})\b"
+DATE = re.compile(rf"(?i)(?:\b(\d{{1,2}})(?:er|e|ste|sten|de|th|['’]?en)?|\b({NUMBER_WORDS}?))\s+(?:du\s+mois\s+de\s+|de\s+)?({MONTH})\b"
                   rf"(?:\s*,?\s*(\d{{4}}|{NUMBER_WORDS}))?")
 
 
@@ -308,8 +328,11 @@ def notary_of(persons: list[dict], text: str, a: int, expedition: bool = True):
         if "notary" not in p.get("roles", []):
             continue
         for m in p.get("mentions", []):
-            if a <= m["start"] < a + 200 or expedition and re.search(r"(?i)pour\s+expédition\s*:?\s*$",
-                                                                     text[max(0, m["start"] - 25):m["start"]]):
+            opening = a <= m["start"] < a + 700 and re.search(  # after a long title / an opening date
+                r"(?i)(?:par-?\s?devant|pardevant|devant|voor)\s+(?:nous,?\s+)?(?:M\s*['’]?[ec]?\.?|Maître|meester|Mr\.?)?\s*$",
+                text[max(0, m["start"] - 40):m["start"]])
+            if a <= m["start"] < a + 200 or opening or expedition and re.search(r"(?i)pour\s+expédition\s*:?\s*$",
+                                                                                text[max(0, m["start"] - 25):m["start"]]):
                 return p["id"]
     return None
 
@@ -505,7 +528,8 @@ TITLE_ACT = re.compile(r"(?i)^(?:modifications?|dissolution|constitution|proroga
                        r"(?:à|de|des|du)\s+(?:la\s+)?")
 LEGAL_FORM_TITLE = re.compile(r"(?i)^(société\s+(?:anonyme|en\s+nom\s+collectif|en\s+commandite(?:\s+(?:simple|par\s+actions))?|"
                               r"coopérative)|association\s+(?:en\s+participation|momentanée)|"
-                              r"vennootschap\s+in\s+(?:samen\w*|gemeene?n?)\s+naam|vennootschap\s+onder\s+firma|"
+                              r"(?:vennootschap|maatschappij|associatie)\s+in\s+(?:samen\w*|gezamen\w*|gemeene?n?)\s+naam|"
+                              r"vennootschap\s+onder\s+firma|"
                               r"naamlooze\s+(?:vennootschap|maatschappij)|(?:gewone\s+)?commanditaire\s+vennootschap|"
                               r"vennootschap\s+bij\s+wijze\s+van\s+geldschieting|samenwerkende\s+(?:vennootschap|maatschappij))")
 
@@ -626,6 +650,11 @@ def deed_record(text: str, secs: list[dict], header: str | None, deed_number: st
     # private otherwise (`Entre les soussignés`, `Fait en double à …`)
     opening = deed_text[len(header or ""):][:400] if header and deed_text.startswith(header or "") else deed_text[:400]
     extract = EXTRACT.search(deed_text[:1500])
+    body_at = len(header) if header and deed_text.startswith(header) else 0
+    if extract and (extract.start() - body_at > 300 or
+                    re.search(r"(?i)(?:constituée?|formée?|modifiée?|établie?|prorogée?|dissoute?)\s*,?\s*$",
+                              deed_text[max(0, extract.start() - 40):extract.start()])):
+        extract = None  # a cited act (`…, constituée par acte avenu devant Me Biar, … le 25 mai 1877`)
     if NOTARY_OPENING.match(opening) or extract:
         record["form"], record["document"] = "public", ("extract" if extract else "deed")
     elif re.search(r"(?i)procès-verbal", opening):

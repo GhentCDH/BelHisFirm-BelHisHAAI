@@ -38,7 +38,8 @@
     roles = the parts an actor plays in the deed: party (listed comparant of the deed, the principal a comparant acts
     for, or a minor through the guardian), founder (party of a deed that founds the company), contributor (apport),
     subscriber, representative (acts for a person, a firm or minors), grantor / mandatary (of an annexed procuration),
-    notary, witness, official (legalisation), signatory (signs the deed, an extract or the accounts), seat host /
+    notary (of the deed itself or an annexed act; a cited act's notary is mentioned), witness, official
+    (legalisation), signatory (signs the deed, an extract or the accounts), seat host /
     former seat host (the seat is at their home), relative (named only as someone's relative), mentioned (none).
     Functions in a company are no roles: they are positions_in, with the change the deed records (administrator,
     auditor (commissaire), director, manager (gérant, directeur-gérant), managing director, chairman, liquidator,
@@ -72,6 +73,15 @@ ACTOR_COLUMNS = ["actor_id", "actor_type", "name", "name_variants", "legal_form"
                  "general_meeting", "profit_distribution", "voting_rights"]  # from `object` on: company row only
 RELATION_OF = {"occupation": "has_occupation", "role": "serves_as", "title": "holds_honorific_title",
                "city": "resides_in", "street_address": "resides_at", "shares": "holds_shares", "votes": "holds_votes"}
+
+
+# the deed's own notaries are named in its opening formula; a notary after an act word belongs to a cited act
+OWN_NOTARY_CUE = re.compile(r"\b(?:par-?\s?devant|pardevant|devant|voor|before|requis|requièrent)\s+(?:nous|ons)?(?:[^.;]|(?<=\bM)\.|(?<=\bMM)\.|(?<=\bMr)\.|(?<=\bMe)\.|(?<=\bMes)\.){0,70}$",
+                            re.I)
+CITED_ACT_CUE = re.compile(r"\b(?:actes?|mandat|procuration|expédition|minutes?|aktie|akte|aktes|volmagt|volmacht|attorney|"
+                           r"décision|délibération|prise)\b[^.;]{0,60}$", re.I)
+# `le notaire Ectors, soussigné`, `le dit notaire Van Halteren a dressé le présent procès-verbal`: the deed's own notary
+OWN_NOTARY_AFTER = re.compile(r"^\s*,?\s*(?:notaire\s*,?\s*)?soussign|^\s+a\s+dressé", re.I)
 
 
 def flat(v) -> str:
@@ -203,6 +213,11 @@ def raw_json(deed, linked: dict, entities_file: str | None = None) -> dict:
         company["name"] = {"text": titled["name"], "from": "title"}
     if titled.get("legal_form") and not company.get("legal_form"):
         company["legal_form"] = {"text": titled["legal_form"], "from": "title"}
+    if not company.get("legal_form"):  # the form the deed gives its company: `Il est formé … une société en nom
+        # collectif`, `Eene associatie in gezamentlijken naam onder de firma`, `au nom de la Société en nom collectif X`
+        body = BODY_FORM.search(deed.text)
+        if body:
+            company["legal_form"] = {"text": body.group(1) or body.group(2) or body.group(3), "from": "deed"}
     if titled.get("seats"):
         if not company.get("seat"):
             company["seat"] = {"text": titled["seats"][0], "from": "title"}
@@ -210,6 +225,10 @@ def raw_json(deed, linked: dict, entities_file: str | None = None) -> dict:
             company["seats"] = titled["seats"]
     if titled.get("object"):
         company["object"] = titled["object"]
+    for r in linked["persons"]:  # every mention signs a registration: a receveur, also when no registration was read
+        starts = [m["start"] for m in r.get("mentions", []) if "start" in m]
+        if r["type"] == "person" and starts and all(RECEVEUR_CUE.search(deed.text[max(0, x - 200):x]) for x in starts):
+            receveurs.add(r["id"])
     occ = occurrences(deed, linked)
     actors = [{**{k: evidence(deed, v) for k, v in r.items() if k != "mentions"}, "mentions": occ.get(r["id"], [])}
               for r in linked["persons"] if not (r["id"] in receveurs
@@ -300,6 +319,20 @@ def deed_roles(roles):
 
 
 ACT_VERB = re.compile(r"(?i)^(?:constitu|modifi|prorog|dissout|transform)")
+_FORM = (r"société\s+(?:en\s+nom\s+collectif|anonyme|en\s+commandite(?:\s+(?:simple|par\s+actions))?|coopérative)|"
+         r"(?:associatie|maatschappij|vennootschap)\s+in\s+(?:gezamen\w*|samen\w*|gemeene?n?)\s+naam|"
+         r"naamlooze\s+(?:vennootschap|maatschappij)|commanditaire\s+vennootschap")
+# the form given to the deed's company: after a verb of founding (`Il est formé entre les soussignés une société en
+# nom collectif`), or right before its firm (`Eene associatie in gezamentlijken naam onder de firma`, `au nom de la
+# Société en nom collectif Bruls-Rigaux`)
+BODY_FORM = re.compile(rf"(?i)(?:\b(?:formé|formée|constitué|constituée|forment|constituent|aangegaan|opgericht)\b[^.;]{{0,80}}?"
+                       rf"\b(?:une|eene?)\s+({_FORM})|\b(?:une|eene?|la|de)\s+({_FORM})\s*,?\s+(?:onder\s+de\s+firma|sous\s+la\s+"
+                       rf"(?:raison|firme|dénomination)|(?-i:[A-ZÀ-Ý]))|\b(?:eene?)\s+({_FORM}))")
+# the receveur who signs a registration: `Le receveur, (signé) DE LANGE`, `De ontvanger (geteekend) P. VANDERCLEYER`,
+# `geregistreerd, boek 132, … door den heer Servranckx`
+RECEVEUR_CUE = re.compile(r"(?i)(?:\ble\s+receveur(?:\s+intérimaire|\s+p\.\s*i\.)?\s*,?\s*\(?\s*sign[ée]\s*\)?\s*,?\s*|"
+                          r"\bde\s+ontvanger\s*,?\s*\(?\s*(?:geteekend|get\.)\s*\)?\s*,?\s*|"
+                          r"\b(?:geregistreerd|enregistré)\b[^.]{0,180}?\b(?:door|par)\s+(?:den\s+heer|M\.|Mr\.?|monsieur)\s*)$")
 
 
 def act_owners(text: str, spans: list, raw: dict, itself: set) -> list:
@@ -537,6 +570,19 @@ def layout(deed, linked: dict, entities_file: str | None = None) -> dict:
             return list(dict.fromkeys(x.get("text") if isinstance(x, dict) else x for x in v))
         return v.get("text") if isinstance(v, dict) else v
 
+    # the role notary: the deed's own notaries (its opening formula, its notary, who signs as such) and those of the
+    # annexed acts; a notary of a cited act (`constituée par acte avenu devant Me Biar`) is only mentioned
+    own_notaries = {x.get("id") if isinstance(x, dict) else x
+                    for x in [d.get("notary")] + [y.get("notary") for y in d.get("annexes", [])]}
+    def keeps_notary(a):
+        if a["id"] in own_notaries or "signatory" in a.get("roles", []):
+            return True
+        # a co-notary of the opening (`par-devant Me X et Me Y`), not one of a cited act (`acte avenu devant Me X`)
+        spans = [(o["name"]["start"], o["name"]["end"]) for o in a.get("mentions", [])
+                 if isinstance((o.get("name") or {}).get("start"), int)]
+        return any(OWN_NOTARY_AFTER.search(deed.text[y:y + 30])
+                   or (OWN_NOTARY_CUE.search(deed.text[max(0, x - 90):x])
+                       and not CITED_ACT_CUE.search(deed.text[max(0, x - 90):x])) for x, y in spans)
     officer = {}  # the meetings' officers: a part in the deed (the minutes record their office), no position
     for m in d.get("meetings", []):
         for field, role in (("chair", "meeting chair"), ("secretary", "meeting secretary"), ("scrutineers", "scrutineer")):
@@ -550,8 +596,8 @@ def layout(deed, linked: dict, entities_file: str | None = None) -> dict:
             continue
         actor = {"id": a["id"], "type": "company" if a["type"] == "organisation" else "person",
                  "name": names[a["id"]], "variants": a.get("name_variants"),
-                 "roles": deed_roles([r for r in a.get("roles", []) if r != "mentioned" or a["id"] not in officer]
-                                     + officer.get(a["id"], [])),
+                 "roles": deed_roles([r for r in a.get("roles", []) if (r != "mentioned" or a["id"] not in officer)
+                                      and (r != "notary" or keeps_notary(a))] + officer.get(a["id"], [])),
                  "sections": a.get("sections")}
         for k in ACTOR_TEXT:  # `role` is the corporate position, `title` the honorific (M., Mme, Me)
             # the city by its kind: a person's domicile, a notary's residence, a firm's seat

@@ -39,9 +39,20 @@ REPRESENTED = re.compile(r"(?i)représenté(?:e|s|es)?\s+(?:ici\s+|aux\s+présen
                          r"vertegenwoordigd\s+door|represented\s+by")
 REPRESENTS = re.compile(r"(?i)(?:(?:au\s+nom\s+et\s+)?(?:comme|en\s+qualité\s+de)\s+(?:son\s+)?mandataire\s+(?:spécial\s+|"
                         r"général\s+)?|(?:comme\s+)?se\s+portant\s+fort(?:\s+et\s+puissant)?\s+|"  # `se portant fort de M. X`
-                        r"\bau\s+nom\s+(?:et\s+pour\s+compte\s+)?)de\s+(?:M|Mme|MM|Mlle)\.?\s*$")
+                        r"\bau\s+nom\s+(?:et\s+pour\s+compte\s+)?|"
+                        # `agissant tant en son nom personnel qu'en celui et commémandaire de son fils, M. X`
+                        r"\ben\s+celui\s+(?:et\s+(?:comme\s+)?\w+\s+)?|\bau\s+nom\s+et\s+comme\s+\w+\s+)"
+                        r"de\s+(?:(?:son|sa|ses)\s+[a-zà-ÿ-]+\s*,?\s+)?(?:M|Mme|MM|Mlle)\.?\s*$")
+# who manages: `MM. A et B continueront à gérer, administrer et signer pour la société`, `M. X gérera seul la société`
+MANAGES = re.compile(r"(?i)\b(?:continueront|continuera)\s+à\s+(?:gérer|administrer)\b|\b(?:géreront|gérera|"
+                     r"(?:seront|sera)\s+chargée?s?\s+de\s+la\s+gestion)\b")
+# a position taken in the deed: Dutch `… er gebruik zal van maken als bestuurder`, `… optreden als zaakvoerder`
+AS_POSITION = re.compile(r"(?i)\bals\s+((?:afgevaardigde?\s+)?(?:bestuurder|zaakvoerder|beheerder|vereffenaar|boekhouder|"
+                         r"boeken\s+rekeninghouder|rekeninghouder|voorzitter|commissaris))\b")
 # a partner leaving or joining (`M. Robert Peters se retire de la société et M. Prosper Keulemans y prend sa part`)
-PARTNER_OUT = re.compile(r"(?i)\bse\s+retire(?:nt)?\s+de\s+la\s+société|\bcède(?:nt)?\s+(?:sa|leurs?)\s+parts?")
+PARTNER_OUT = re.compile(r"(?i)\bse\s+retire(?:nt)?\s+de\s+la\s+société|\bcède(?:nt)?\s+(?:sa|leurs?)\s+parts?|"
+                         r"\bs['’]est\s+retirée?\s+de\s+(?:ladite|la|cette)\s+société|\bse\s+sont\s+retirée?s\s+de\s+"
+                         r"(?:ladite|la|cette)\s+société")
 PARTNER_IN = re.compile(r"(?i)\b(?:y\s+)?pren(?:d|nent)\s+(?:sa|leur)\s+(?:part|place)|\bentre(?:nt)?\s+dans\s+la\s+société|\best\s+admise?\s+"
                         r"(?:comme|en\s+qualité\s+d['’])\s*associée?")
 # an appointment in a sentence: `MM. A et B sont nommés administrateurs en remplacement de MM. C et D`
@@ -95,7 +106,17 @@ COMPARANTS = re.compile(r"(?i)ont\s+comparu|a\s+comparu|est\s+compar(?:u|a)|entr
                         # `il a été formé à Anvers, entre M. A et M. B`, `acte … entre les sieurs A et B`
                         r"\bentre\s+(?:les\s+(?:sieurs|dames|demoiselles|nommés)\s+)?(?=(?:M|MM|Mme|Mlle|Mlles)\.?\s+(?-i:[A-ZÀ-Ý])"
                         r"|(?-i:[A-ZÀ-Ý][a-zà-ÿ]+(?:-[A-ZÀ-Ý][a-zà-ÿ]+)?\s+[A-ZÀ-Ý]))|"
-                        r"zijn\s+verschenen|(?:^|\n)\s*verschenen\b|tusschen\s+de\s+ondergeteekenden|have\s+appeared")
+                        r"zijn\s+verschenen|(?:^|\n)\s*verschenen\b|tusschen\s+de\s+ondergeteekenden\s*:|have\s+appeared|"
+                        r"(?:^|\n)[ \t]*les\s+soussignée?s\s*:")
+# no comparants formula: the numbered list that opens an extract (`Suivant acte avenu devant Me X … : 1° M. A ;
+# 2° M. B …`, Dutch `Uit eene aktie … 1° De heer A …`), before any appointment or meeting
+FIRST_LIST = re.compile(r"(?:^|\n)[ \t]*(?=1\s*[°º)]\s*(?:(?:M\.|MM\.|Mme|Mlle|Mr\.?|Dame|Demoiselle|De\s?heer|Mijnheer|"
+                        r"Mevrouw|Juffrouw)\s|(?-i:[A-ZÀ-Ý][a-zà-ÿ]+(?:-[A-ZÀ-Ý][a-zà-ÿ]+)*,?\s+[A-ZÀ-Ý])))", re.I)
+_FOLLOWS = True  # the next item after `;` / `en` counts as listed (switch for audits)
+# `Lambotte, Paul-Félix, d'une part`: a name written surname first
+SURNAME_FIRST = re.compile(r"(?-i:\b([A-ZÀ-Ý][a-zà-ÿ'’]+(?:\s+(?:de|van|der|den|De|Van|Vander|Vanden)\s*[A-ZÀ-Ý][a-zà-ÿ'’]+)?)"
+                           r",\s+([A-ZÀ-Ý][a-zà-ÿ]+(?:-[A-ZÀ-Ý][a-zà-ÿ]+)*))\s*,\s*(?=d['’](?:une|autre)\s+part|demeurant|"
+                           r"domicilié|wonende|née?\s+(?:à|le)\b)", re.I)
 CLOSING = re.compile(r"(?i)\blesquel(?:s|les)\b|il\s+a\s+été\s+convenu|ont\s+arrêté|déclarent\s+(?:constituer|"
                      r"former)|art\.?\s*1(?:er)?\b|a\s+été\s+faite?\s+la\s+convention|(?:^|\n)\s*(?:welke|dewelke)\b")
 # after `entre M. A et M. B` (no list of comparants): the parties end where the sentence goes on
@@ -263,7 +284,9 @@ DEED_CLOSING = re.compile(r"(?i)pour\s+expédition|\(?déposé\s+au\s+greffe")
 FOUNDING = re.compile("(?i)" + dict(_ACTS)["constitution"])
 LIQUIDATION = re.compile(r"(?i)chargée?s?\s+de\s+(?:la\s+)?liquidation|nommée?s?\s+liquidat(?:eur|rice)s?")
 # `sont nommés administrateurs pour la première fois :` / `Sont nommés pour la première fois à ces fonctions :`
-APPOINTED = re.compile(r"(?i)\b(?:sont|est|ont\s+été|a\s+été)\s+nommée?s?\b([^.:;]{0,80}?):")
+# `sont nommés administrateurs :`, `a nommé comme administrateurs :`, `désigne en qualité de commissaires :`
+APPOINTED = re.compile(r"(?i)\b(?:(?:sont|est|ont\s+été|a\s+été)\s+(?:nommée?s?|désignée?s?|élue?s?)|(?:a|ont)\s+(?:nommé|désigné|élu)|"
+                       r"nomme(?:nt)?|désigne(?:nt)?|élit|(?:worden|wordt)\s+benoemd)\b([^.:;]{0,80}?):")
 APPOINTED_ROLE = [(re.compile(r"(?i)administrat"), "administrator"), (re.compile(r"(?i)commissaire"), "auditor"),
                   (re.compile(r"(?i)liquidat"), "liquidator"), (re.compile(r"(?i)gérant"), "manager"),
                   (re.compile(r"(?i)directeur|directrice"), "director")]
@@ -273,7 +296,13 @@ POSITIONS = [(r"vice-?\s*président", "vice-chairman"), (r"président\s+du\s+con
              (r"commissaire", "auditor"), (r"directeur[-\s]+gérant|\bgérante?s?\b", "manager"),
              (r"directeur|directrice", "director"), (r"liquidat", "liquidator"),
              (r"commanditaire", "limited partner"), (r"\bassociée?s?\b", "partner"),
-             (r"agent\s+comptable|\bcomptable\b", "accountant"), (r"fondée?\s+de\s+pouvoirs?", "proxy holder")]
+             (r"agent\s+comptable|\bcomptable\b", "accountant"), (r"fondée?\s+de\s+pouvoirs?", "proxy holder"),
+             # Dutch
+             (r"onder-?voorzitter", "vice-chairman"), (r"\bvoorzitter", "chairman"), (r"afgevaardigde?\s+beheerder",
+             "managing director"), (r"\bbeheerders?\b", "administrator"), (r"\bcommissaris(?:sen)?\b", "auditor"),
+             (r"zaakvoerders?|\bbestuurders?\b", "manager"), (r"\bdirecteurs?\b", "director"),
+             (r"vereffenaars?", "liquidator"), (r"boekhouders?|rekeninghouders?", "accountant"),
+             (r"\bvennoot|\bvennooten\b|deelgenoot", "partner")]
 
 
 def position_of(words: str) -> str | None:
@@ -312,6 +341,9 @@ def add_function(record: dict, position: str, change: str, of: int | None = None
 
 
 LIST_LINE = re.compile(r"^\s*(?:MM?\.|Mme|Mlle|Me|M\^\{me\}|[A-Z]\.\s|\d{1,2}\s*[°º)]|[-–•])")
+# `Présent comme témoins M. X, …, et M. Y`, `Témoins : MM. …`, Dutch `Als getuigen : …`
+WITNESSES_AFTER = re.compile(r"(?i)(?:présents?\s+comme|aanwezig\s+als|als)\s+(?:témoins?|getuigen)\s*:?\s*|"
+                             r"(?:^|\n)[ \t]*(?:témoins?|getuigen)\s*:\s*")
 # `en présence d'Étienne Savoye, marchand, et Léopold Brunel, zingueur, tous deux demeurant à Ath, témoins requis`
 IN_PRESENCE = re.compile(r"(?i)en\s+(?:la\s+)?présence\s+(?:de|d['’]|des|du)\s*|in\s+(?:de\s+)?tegenwoordigheid\s+van\s*")
 # a corporate position at another institution is an occupation: `directeur du collège royal à Ath`
@@ -343,17 +375,21 @@ KIN = {"fils": "son", "fille": "daughter", "frère": "brother", "sœur": "sister
        "zus": "sister", "schoonbroeder": "brother-in-law", "schoonzuster": "sister-in-law", "schoonzoon": "son-in-law",
        "schoondochter": "daughter-in-law", "vader": "father", "moeder": "mother", "echtgenoot": "husband",
        "man": "husband", "echtgenoote": "wife", "echtgenote": "wife", "huisvrouw": "wife", "vrouw": "wife",
-       "neef": "nephew", "nicht": "niece", "oom": "uncle", "tante": "aunt"}
+       "neef": "nephew", "nicht": "niece", "oom": "uncle", "tante": "aunt",
+       "veuf": "widower", "weduwnaar": "widower", "weduwenaar": "widower"}
 KIN_WORD = r"(?:beau-frère|belle-s(?:œ|oe)ur|belle-fille|fils|fille|frère|s(?:œ|oe)ur|gendre|bru|père|mère|époux|mari|" \
            r"épouse|femme|neveu|nièce|oncle|tante|cousine?|zoon|dochter|broeder|broer|zuster|zus|schoon(?:broeder|zuster|" \
            r"zoon|dochter)|vader|moeder|echtgenoote?|echtgenote|man|huisvrouw|vrouw|neef|nicht|oom)"
 KIN_OWNER = r"(?:son|sa|zijn|zijne|zijnen|haar|hare|haren)"  # Dutch `bijgestaan van haren echtgenoot`
-KIN_AFTER = re.compile(rf"(?i)^\s*,?\s*{KIN_OWNER}\s+({KIN_WORD})\b")           # `M. Auguste Hooreman, son fils`
-KIN_BEFORE = re.compile(rf"(?i)\b{KIN_OWNER}\s+({KIN_WORD})\s+(?:(?:M|Mme|Mlle|Mr|den\s+heer|mijnheer|mevrouw)\.?\s*)?$")  # `à son beau-frère M. X`
+# `M. Auguste Hooreman, son fils`, `la dame Elisabeth Thiry, négociante, son épouse` (an occupation in between)
+KIN_AFTER = re.compile(rf"(?i)^\s*,?\s*(?:[a-zà-ÿ'’-]+(?:\s+[a-zà-ÿ'’-]+){{0,3}}\s*,?\s+)?{KIN_OWNER}\s+({KIN_WORD})\b")
+# `à son beau-frère M. X`, `de son fils, M. Ferdinand Franck`
+KIN_BEFORE = re.compile(rf"(?i)\b{KIN_OWNER}\s+({KIN_WORD})\s*,?\s+(?:(?:M|Mme|Mlle|Mr|den\s+heer|mijnheer|mevrouw)\.?\s*)?$")
 # `Dame Marie Wyckhuyse, …, échtgenoote van den heer Constant Vander Haenge`, `Mme X, épouse de M. Y`: X wife of Y
-SPOUSE_OF = re.compile(r"(?i)\b(épouse|femme|époux|mari|echtgenoote?|echtgenote|echtgenoot|huisvrouw)"
+SPOUSE_OF = re.compile(r"(?i)\b(épouse|femme|époux|mari|echtgenoote?|echtgenote|echtgenoot|huisvrouw|veuf|weduwe?naar)"
                        r"(?:\s+(?:séparée|séparé|divorcée)(?:\s+de\s+biens)?|\s+contractuellement\s+séparée\s+de\s+biens)?"
-                       r"\s+(?:de|d['’]|van)\s*(?:(?:M|Mr|Mme|monsieur|madame|sieur|dame|den\s+heer|mijnheer|mevrouw|vrouw)\.?\s*)?$")
+                       r"\s+(?:de|d['’]|van)\s*(?:feu\s+|wijlen\s+)?(?:(?:M|Mr|Mme|monsieur|madame|sieur|dame|den\s+heer|mijnheer|"
+                       r"mevrouw|vrouw)\.?\s*)?$")
 DISTINCTION = re.compile(r"(?i)\b(?:grand[- ])?(?:chevalier|officier|commandeur|grand[- ]cordon|grand-croix)\s+de\s+"
                          r"(?:l['’]ordre\s+(?:de\s+|du\s+)?(?-i:[A-ZÀ-Ý])[\wà-ÿ'’-]+(?:\s+(?-i:[A-ZÀ-Ý])[\wà-ÿ'’-]+)*|"
                          r"la\s+Légion\s+d['’]honneur)")
@@ -364,7 +400,8 @@ NOT_OCCUPATION = re.compile(r"(?i)^(?:comparants?|comparantes?|soussignée?s?|pr
 PLURAL_RESIDENCE = re.compile(r"(?i)(?:domiciliés|demeurant\s+(?:tous|l['’]un\s+et\s+l['’]autre)|(?:tous|toutes)\s+"
                               r"(?:deux|trois|quatre|cinq)\s+(?:demeurant|domiciliée?s|[a-zà-ÿ-]+(?:\s+[a-zà-ÿ-]+){0,2})|"
                               r"demeurant\s+l['’]un\s+et\s+l['’]autre|beiden?\s+(?:wonende|woonachtig|inwoners?\s*)|"
-                              r"allen\s+(?:wonende|woonachtig))\s+(?:à|au|en|audit|audite|te|van)\s*$")
+                              r"allen?\s+(?:twee\s+|drie\s+|vier\s+|vijf\s+)?(?:[a-z]+(?:\s+en\s+[a-z]+)?\s*,?\s*)?(?:wonende|woonachtig)|"
+                              r"demeurant\s+ensemble|wonende\s+samen)\s+(?:à|au|en|audit|audite|te|van)\s*$")
 # a role heading a signature list: `Les administrateurs : (Signé) A, B, C`
 SIGNERS_ROLE = re.compile(r"(?i)\bl(?:es|e|a)\s+([a-zéèêàç-]+(?:\s+[a-zéèêàç-]+){0,2})\s*:\s*$")
 # a person's name followed by `et Cie`: the name of a firm, not a person (`J.-B. Devillez et C ^{ie}`)
@@ -459,9 +496,27 @@ RECEVEUR_SIGNED = re.compile(r"(?i)le\s+receveur(?:\s+intérimaire|\s+p\.\s*i\.)
                              r"(?-i:([A-ZÀ-Ý][A-ZÀ-Ý'’\-]+(?:\s+[A-ZÀ-Ý][A-ZÀ-Ý'’\-]+){0,3}))")
 
 
+# a plural occupation shared by the list before it: `Tous propriétaires-industriels demeurant …`, `Tous trois
+# négociants et domiciliés à …`, `alle vier mulders en kooplieden, wonende te …`
+SHARED_LEAD = r"(?:(?:tous|toutes)(?:\s+(?:deux|trois|quatre|cinq|six|sept|huit|les\s+deux))?|alle(?:n)?(?:\s+(?:twee|drie|vier|vijf|zes))?|beiden?)"
+SHARED_OCCUPATION = re.compile(rf"(?i)(?:^|[\s,;])(?-i:(?i:{SHARED_LEAD}))\s+((?!(?:demeurant|domicilié|wonende|woonachtig|inwoner|"
+                               rf"présent|comparant|soussigné|majeur|ici|associé|deux|trois)\w*)[a-zà-ÿ][a-zà-ÿ'’-]+"
+                               rf"(?:\s+(?:et|en|de|du|des|d['’]|van|in)?\s*[a-zà-ÿ][a-zà-ÿ'’-]+){{0,3}}?)"
+                               rf"(?=\s*[,;.]|\s+(?:et\s+)?(?:demeurant|domiciliée?s|wonende|woonachtig|inwoners))")
+SHARED_COUNT = {"deux": 2, "trois": 3, "quatre": 4, "cinq": 5, "six": 6, "sept": 7, "huit": 8, "twee": 2, "drie": 3,
+                "vier": 4, "vijf": 5, "zes": 6}
+
+
 def rule_entities(text: str, entities: list[dict]) -> list[dict]:
-    """ Names the NER misses in a fixed formula: `Le receveur, (signé) DE LANGE` (person + occupation). """
+    """ Names the NER misses in a fixed formula: `Le receveur, (signé) DE LANGE` (person + occupation); a shared
+        plural occupation after `Tous …` (see SHARED_OCCUPATION). """
     added = []
+    for m in SHARED_OCCUPATION.finditer(text):
+        a, b = m.span(1)
+        if not any(e["label"] in ("occupation", "corporate_position", "city", "person") and e["start"] < b and a < e["end"]
+                   for e in entities):
+            added.append({"label": "occupation", "text": m.group(1), "start": a, "end": b, "confidence": 1.0,
+                          "rule": "shared occupation"})
     for m in RECEVEUR_SIGNED.finditer(text):
         a, b = m.span(1)
         if not any(e["label"] == "person" and e["start"] < b and a < e["end"] for e in entities):
@@ -579,7 +634,9 @@ def list_gap(text: str, a: int, b: int, entities: list[dict]) -> bool:
         gap = gap[:e["start"] - a] + " " + gap[e["end"] - a:]
     gap = re.sub(r"\d{1,2}\s*(?:°|º|\^\s*\{[^}]*\})|\$", " ", gap)
     return bool(re.fullmatch(r"(?i)(?:[\s,;:.()]|\b(?:et|M|MM|Mme|Mlle|Me|demeurant|domiciliée?s?|à|au|en|de|du|rue|n°|"
-                             r"nº|tous|toutes|deux|trois|l['’]un|l['’]autre|audit|aussi|également)\b|\d+)*", gap))
+                             r"nº|tous|toutes|deux|trois|quatre|l['’]un|l['’]autre|audit|aussi|également|ensemble|"
+                             r"son|sa|la|le|épouse|époux|mari|qu['’]il|qu['’]elle|autorise|assistée?|autorisée?|dame|"
+                             r"De\s?heer|heer|alle|allen|vier|drie|twee|wonende|te|en)\b|\d+)*", gap))
 
 
 def sentence_end(gap: str) -> bool:
@@ -594,6 +651,13 @@ def link(text: str, entities: list[dict], header: tuple[int, int] | None = None)
     entities = sorted(entities + rule_entities(text, entities), key=lambda e: (e["start"], -e["end"]))
     entities = sorted(entities + signature_entities(text, entities), key=lambda e: (e["start"], -e["end"]))
     entities = sorted(entities + signature_lines(text, entities)[0], key=lambda e: (e["start"], -e["end"]))
+    for m in SURNAME_FIRST.finditer(text):  # `Lambotte, Paul-Félix` -> one person `Paul-Félix Lambotte`
+        a, b = m.start(1), m.end(2)
+        if not any(e["label"] not in ("person", "honorific_title") and e["start"] < b and a < e["end"] for e in entities):
+            entities = [e for e in entities if not (e["label"] == "person" and e["start"] < b and a < e["end"])]
+            entities = sorted(entities + [{"label": "person", "text": f"{m.group(2)} {m.group(1)}", "start": a, "end": b,
+                                           "confidence": 1.0, "rule": "surname first"}],
+                              key=lambda e: (e["start"], -e["end"]))
     for e in entities:
         tail = FIRM_TAIL.match(text[e["end"]:e["end"] + 25]) if e["label"] == "person" else None
         if tail:  # `J.-B. Devillez et Cie`: a firm
@@ -712,13 +776,16 @@ def link(text: str, entities: list[dict], header: tuple[int, int] | None = None)
         cue = PLURAL_RESIDENCE.search(text[max(0, e["start"] - 45):e["start"]]) if e["label"] == "city" else None
         if not cue:
             continue
-        said = {"deux": 2, "trois": 3, "quatre": 4, "cinq": 5}.get(next((w for w in re.findall(r"\w+", cue.group(0).lower())
-                                                                     if w in ("deux", "trois", "quatre", "cinq")), ""))
+        said = SHARED_COUNT.get(next((w for w in re.findall(r"\w+", cue.group(0).lower()) if w in SHARED_COUNT), ""))
+        if not said and re.search(r"(?i)ensemble|samen", cue.group(0)):
+            said = 2  # `M. X et la dame Y, son épouse, demeurant ensemble à Z`
         taken, upto = 0, e["start"]
-        for k in reversed(range(len(parties))):
-            if parties[k]["end"] > e["start"] or records[k]["type"] != "person":
-                continue
-            if said and taken >= said or not list_gap(text, parties[k]["end"], upto, entities):
+        before = [k for k in range(len(parties)) if parties[k]["end"] <= e["start"] and records[k]["type"] == "person"]
+        numbered = bool(said) and bool(before) and listed(text, parties[before[-1]]["start"])
+        for k in reversed(before):
+            if numbered and not listed(text, parties[k]["start"]):
+                continue  # `1° De heer A, weduwenaar van vrouw B ; 2° …`: B is no item of the list
+            if said and taken >= said or not (numbered or list_gap(text, parties[k]["end"], upto, entities)):
                 break  # only the persons the list holds (`MM. A et B, tous deux demeurant à X`)
             upto, taken = parties[k]["start"], taken + 1
             if e["start"] - parties[k]["end"] > 600 or sentence_end(text[parties[k]["end"]:e["start"]]):
@@ -728,6 +795,25 @@ def link(text: str, entities: list[dict], header: tuple[int, int] | None = None)
                     continue  # already this city (the last of the list, in its own chain)
                 break
             records[k]["city"] = value(e)
+    for e in entities:  # a shared plural occupation (`Tous trois négociants`) goes to each person of the list before
+        if e.get("rule") != "shared occupation":
+            continue
+        lead = re.search(rf"(?i){SHARED_LEAD}\s*$", text[max(0, e["start"] - 25):e["start"]])
+        said = SHARED_COUNT.get(next((w for w in re.findall(r"\w+", lead.group(0).lower()) if w in SHARED_COUNT), "")) \
+            if lead else None
+        taken, upto = 0, e["start"]
+        before = [k for k in range(len(parties)) if parties[k]["end"] <= e["start"] and records[k]["type"] == "person"]
+        numbered = bool(before) and listed(text, parties[before[-1]]["start"])
+        for k in reversed(before):
+            if numbered and not listed(text, parties[k]["start"]):
+                continue  # `1° De heer A, weduwenaar van vrouw B ; 2° …`: B is no item of the list
+            if said and taken >= said or not (numbered or list_gap(text, parties[k]["end"], upto, entities)) or \
+                    e["start"] - parties[k]["end"] > 600 or sentence_end(text[parties[k]["end"]:e["start"]]):
+                break
+            upto, taken = parties[k]["start"], taken + 1
+            for occupation in [value(e)]:
+                if occupation not in records[k]["occupation"]:
+                    records[k]["occupation"].append(occupation)
     for r in records:  # the city's kind (domicile / residence / seat), street address and region
         if r["city"] is not None:
             limit = min([q["start"] for q in parties if q["start"] >= r["city"]["end"]] + [len(text)])
@@ -855,6 +941,20 @@ def link(text: str, entities: list[dict], header: tuple[int, int] | None = None)
                 change = "in office"
             add_function(r, position, change)
             held.add(position)
+    for m in MANAGES.finditer(text):  # `MM. A et B continueront à gérer … pour la société`: the persons before the verb
+        x = max([0] + [k.end() for k in re.finditer(r"[.;:]\s|\n\n", text[max(0, m.start() - 250):m.start()])])
+        x += max(0, m.start() - 250)
+        for k in range(len(parties)):
+            if x <= parties[k]["start"] < m.start() and records[k]["type"] == "person" and \
+                    not re.search(r"(?i)\b(?:de|du|par)\s*(?:M\.|MM\.)?\s*$", text[max(0, parties[k]["start"] - 8):parties[k]["start"]]):
+                add_function(records[k], "manager", "in office" if re.match(r"(?i)contin", m.group(0)) else "appointed")
+    for m in AS_POSITION.finditer(text):  # `dat Constant Vandenberghe er gebruik zal van maken als bestuurder`
+        position = position_of(m.group(1))
+        k = next((k for k in reversed(range(len(parties))) if parties[k]["end"] <= m.start()
+                  and m.start() - parties[k]["end"] <= 80 and records[k]["type"] == "person"
+                  and not re.search(r"[.;]|\n\n", text[parties[k]["end"]:m.start()])), None)
+        if position and k is not None:
+            add_function(records[k], position, "appointed")
     for pattern, role in ((PARTNER_OUT, "retiring partner"), (PARTNER_IN, "incoming partner")):
         for m in pattern.finditer(text):  # the subject: the last person before it in the same clause
             k = next((k for k in reversed(range(len(parties))) if parties[k]["end"] <= m.start()
@@ -955,8 +1055,8 @@ def link(text: str, entities: list[dict], header: tuple[int, int] | None = None)
 
 
 LIST_ITEM = re.compile(r"(?:^|\n|;)\s*(?:\d{1,2}\s*(?:°|º|\^\s*\{?\s*(?:o|\\circ)\s*\}?|\.)|[A-Z]\.)[\s$]*"
-                       r"(?:(?:M|MM|Mme|Mlle|Me|Dr|M\^\{me\})\.?\s*|La\s+|Le\s+|(?:Dame|Demoiselle|Madame|Monsieur|Sieur|"
-                       r"Mijnheer|Mevrouw|Juffrouw|Jufvrouw|Den\s+heer|De\s+heer)\s+)?$")
+                       r"(?:(?:M|MM|Mme|Mlle|Me|Dr|M\^\{me\})\.?\s*|(?i:la|le)\s+(?:(?i:dame|demoiselle)\s+)?|(?:Dame|Demoiselle|Madame|Monsieur|Sieur|"
+                       r"Mijnheer|Mevrouw|Juffrouw|Jufvrouw|Den\s+heer|De\s*heer)\s+)?$")
 
 
 def listed(text: str, start: int) -> bool:
@@ -988,7 +1088,9 @@ def representation(text: str, parties: list[dict], records: list[dict] | None = 
         gap = text[parties[i]["end"]:parties[i + 1]["start"]]
         # (`2° M. Amédée Courty, …; Ce dernier agissant : A. En nom personnel ; B. …, au nom et comme mandataire de
         # M. Gustave Robert`)
-        if len(gap) <= 400 and REPRESENTS.search(gap) and not sentence_end(gap) and i + 1 not in out:
+        # the item goes on after a period: `…, rue André-Dumont. Agissant tant en son nom personnel qu'en celui …`
+        clause = re.sub(r"\.(\s+)(?=(?:Agissant|Ce\s+dernier|Cette\s+dernière|Lequel|Laquelle)\b)", r",\1", gap)
+        if len(gap) <= 400 and REPRESENTS.search(gap) and not sentence_end(clause) and i + 1 not in out:
             out[i + 1] = i
     return out
 
@@ -1034,7 +1136,9 @@ def kinship(text, parties, records, represented) -> list[tuple[int, str, int]]:
 
     for i in people:
         p = parties[i]
-        after = KIN_AFTER.match(text[p["end"]:p["end"] + 40])
+        after = KIN_AFTER.match(text[p["end"]:p["end"] + 70])
+        if after and re.search(r"[.;]|\n\n", text[p["end"]:p["end"] + after.start(1)]):
+            after = None
         ahead = KIN_BEFORE.search(text[max(0, p["start"] - 40):p["start"]])
         word = (after or ahead)
         if not word:
@@ -1142,7 +1246,17 @@ def roles_of(text, parties, records, i, represented, members, partners, deed, wi
         roles.append("official")  # `… pour légalisation de la signature de Me X … (Signé) Baertsoen`
     elif re.search(r"(?i)droits?\s+de\s+[^;\n]{0,40}\bpar\s+(?:M\.?\s*)?$", before):
         roles.append("official")  # `enregistré …, aux droits de 6 fr. 60 c., par M. Gombert`
-    comparants = COMPARANTS.search(text, deed["start"], deed["end"])
+    begin = deed["start"]  # after the act header (`145. — Extrait d'un acte de société entre MM. Lambotte frères`)
+    if re.match(r"\s*\d{1,4}(?:\s?(?:bis|ter))?\s*\.\s*[—–-]", text[begin:begin + 20]):
+        line_end = text.find("\n", begin)
+        begin = line_end if 0 <= line_end < deed["end"] else begin
+    comparants = COMPARANTS.search(text, begin, deed["end"])
+    if comparants is None:
+        listing = FIRST_LIST.search(text, begin, min(deed["end"], begin + 1500))
+        pre = text[begin:listing.start()] if listing else ""
+        if listing and re.search(r"(?i)\b(?:acte|aktie|akte|contrat|kontrakt|extrait|extrakt)\b", pre) and \
+                not re.search(r"(?i)nomm|élu|administrat|commissair|assemblée|actionnaires|souscri|bilan|savoir", pre):
+            comparants = listing
     # a representative is no party, unless listed as a comparant himself (`2° M. Courty, …, agissant A. en nom
     # personnel ; B. … comme mandataire de M. Robert`)
     if comparants and "notary" not in roles and (i not in represented.values() or listed(text, start)):
@@ -1150,7 +1264,14 @@ def roles_of(text, parties, records, i, represented, members, partners, deed, wi
         closing = (ENTRE_CLOSING if inline else CLOSING).search(text, comparants.end())
         in_block = comparants.end() <= start < min(closing.start() if closing else len(text), deed["end"])
         first = all(parties[k]["start"] < comparants.end() for k in range(i))
-        if in_block and (listed(text, start) or first or i in members):
+        # `A, meubelgarnierder …, te Antwerpen ; B, en C,`: the next item of the list after `;` / `en` / `et`
+        prior = next((k for k in range(i - 1, -1, -1) if records[k]["type"] == records[i]["type"]), None)
+        follows = _FOLLOWS and prior is not None and "party" in records[prior].get("roles", []) and \
+            parties[prior]["start"] >= comparants.end() and not inline and \
+            re.search(r"(?:;|,?\s+(?:et|en))\s*$", text[parties[prior]["end"]:start]) and \
+            not re.search(r"\n\n(?!\s*$)", text[parties[prior]["end"]:start].rstrip()) and \
+            not sentence_end(text[parties[prior]["end"]:start])
+        if in_block and (listed(text, start) or first or i in members or follows):
             roles.append("party")  # a listed comparant (`2° M. X`, `A. M. Y`), not a child or a late husband
     if i in partners:
         roles.append("partner")
@@ -1190,12 +1311,20 @@ def witness_lists(text: str, parties: list[dict], records: list[dict]) -> set[in
         phrase and `témoins` (same passage, <= 400 chars). """
     out = set()
     for m in IN_PRESENCE.finditer(text):
+        if re.match(r"(?i)(?:dudit|de\s+ladite|desdits|desdites|du\s+susdit)\b", text[m.end():m.end() + 15]):
+            continue  # `en présence dudit M. Henri Dujardin, qui ratifie`: someone named before, no witness
         t = re.search(r"(?i)\btémoins?\b|\bgetuigen\b", text[m.end():m.end() + 400])
-        if not t:
+        if not t or sentence_end(text[m.end():m.end() + t.start()]):
             continue
         end = m.end() + t.start()
         out |= {i for i, p in enumerate(parties) if m.end() <= p["start"] and p["end"] <= end
                 and records[i]["type"] == "person"}
+    for m in WITNESSES_AFTER.finditer(text):  # `Présent comme témoins M. X, curé-doyen, et M. Y, vicaire`
+        # the sentence end, not after an honorific or an initial (`M. X`, `J.-B. Derie`)
+        stop = re.search(r"(?<!\bM)(?<!\bMM)(?<!\bMme)(?<!\bMlle)(?<!\bMr)(?<!\b[A-Z])\.(?=\s+[A-ZÀ-Ý])|\n\n|;",
+                         text[m.end():m.end() + 400])
+        end = m.end() + (stop.start() if stop else 400)
+        out |= {i for i, p in enumerate(parties) if m.end() <= p["start"] < end and records[i]["type"] == "person"}
     return out
 
 
@@ -1212,6 +1341,8 @@ def appointments(text: str, entities: list[dict], parties: list[dict]) -> dict[i
             positions = [e for e in entities if e["label"] == "corporate_position"
                          and m.start() - 400 <= e["start"] < m.start()][-1:]
         role = next((name for e in positions for pattern, name in APPOINTED_ROLE if pattern.search(e["text"])), None)
+        if role is None and not positions:  # the position words were not tagged: `a nommé comme administrateurs :`
+            role = next((name for pattern, name in APPOINTED_ROLE if pattern.search(head)), None)
         if role is not None:
             heads.append((role, m.end()))
     k = 0

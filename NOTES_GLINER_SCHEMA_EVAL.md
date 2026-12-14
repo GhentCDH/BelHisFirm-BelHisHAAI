@@ -43,6 +43,16 @@ date, event), shared attributes (`tous deux`), positions in minutes (appointed /
 function), title-derived name / seat / object and former names, two seats, term `du … au …`, `L'apport de X
 consiste …`, `se portant fort de`, and Dutch deeds. Data issues reported to the user: `000-TITLE_PAGES` holds deeds
 1–99 unsplit; 004 has a cropped right column; meta deed numbers wrong in 004/006 (both 105), 012, 038, 078.
+A second 10 (016 020 022 029 035 046 063 064 071 073) to `output/structured/nieuwe_teksten_2/`. Rules added:
+deed dates of extracts (Dutch dates, weekday, `19'en`), parties (`Les soussignés :`, numbered lists without
+`ont comparu`, surname first), shared attributes (`Tous trois`, `alle vier`, `demeurant ensemble`), kinship
+(spouse, widower, Dutch), positions (active `a nommé`, `als bestuurder`, `continueront à gérer`), events (Dutch
+constitution, discharge / liquidation closed, partner withdrawal; no balance sheets: tables go to another
+pipeline), witnesses after the names, notary role only for the deed's own notaries, clauses (object stop,
+Dutch object lists, more term formulas, legal form from the body), Dutch receveurs dropped. Upstream issue: in
+`ocr_data.json` `spanning` blocks come before the `right` blocks above them (21 pages in 000, 001, 003, 048,
+054, 064, 077, 079); the loader keeps the given order. Still open: 073 `Epouse PERIN-THIRY` as its own actor,
+020 Massart's appointment, 022 arbitrators.
 
 **Open items**: securities CV fold 2; swap the CV winners into `structure/domains.json`; LoRA for
 the domains where an adapter beats zero-shot clearly; review spans of the gold (project-45).

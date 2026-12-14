@@ -90,7 +90,8 @@ def check(deed, record: dict, evidence: dict) -> tuple[dict, list[dict]]:
                 flag("name with lowercase word", name, at)
             if len(words) == 1 and name.lower() in places:
                 flag("name is a place", name, at)
-        if a.get("roles") == ["mentioned"] and not a.get("positions_in"):
+        cited_notary = any(re.match(r"(?i)(?:ancien\s+)?nota(?:ire|ris)\b", o) for o in a.get("occupation") or [])
+        if a.get("roles") == ["mentioned"] and not a.get("positions_in") and not cited_notary:  # the notary of a cited act
             flag("actor without role", name, at)
         minor = any(r["relation"] == "child" and r["of"] in a.get("represented_by", [])
                     for r in a.get("relatives", []))  # a minor acting through the guardian: no city, no occupation
