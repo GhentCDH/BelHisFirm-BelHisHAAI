@@ -337,11 +337,23 @@ KIN = {"fils": "son", "fille": "daughter", "frère": "brother", "sœur": "sister
        "beau-frère": "brother-in-law", "belle-sœur": "sister-in-law", "belle-soeur": "sister-in-law",
        "gendre": "son-in-law", "bru": "daughter-in-law", "belle-fille": "daughter-in-law", "père": "father",
        "mère": "mother", "époux": "husband", "mari": "husband", "épouse": "wife", "femme": "wife",
-       "neveu": "nephew", "nièce": "niece", "oncle": "uncle", "tante": "aunt", "cousin": "cousin", "cousine": "cousin"}
+       "neveu": "nephew", "nièce": "niece", "oncle": "uncle", "tante": "aunt", "cousin": "cousin", "cousine": "cousin",
+       # Dutch
+       "zoon": "son", "dochter": "daughter", "broeder": "brother", "broer": "brother", "zuster": "sister",
+       "zus": "sister", "schoonbroeder": "brother-in-law", "schoonzuster": "sister-in-law", "schoonzoon": "son-in-law",
+       "schoondochter": "daughter-in-law", "vader": "father", "moeder": "mother", "echtgenoot": "husband",
+       "man": "husband", "echtgenoote": "wife", "echtgenote": "wife", "huisvrouw": "wife", "vrouw": "wife",
+       "neef": "nephew", "nicht": "niece", "oom": "uncle", "tante": "aunt"}
 KIN_WORD = r"(?:beau-frère|belle-s(?:œ|oe)ur|belle-fille|fils|fille|frère|s(?:œ|oe)ur|gendre|bru|père|mère|époux|mari|" \
-           r"épouse|femme|neveu|nièce|oncle|tante|cousine?)"
-KIN_AFTER = re.compile(rf"(?i)^\s*,?\s*(?:son|sa)\s+({KIN_WORD})\b")           # `M. Auguste Hooreman, son fils`
-KIN_BEFORE = re.compile(rf"(?i)\b(?:son|sa)\s+({KIN_WORD})\s+(?:(?:M|Mme|Mlle)\.?\s*)?$")  # `à son beau-frère M. X`
+           r"épouse|femme|neveu|nièce|oncle|tante|cousine?|zoon|dochter|broeder|broer|zuster|zus|schoon(?:broeder|zuster|" \
+           r"zoon|dochter)|vader|moeder|echtgenoote?|echtgenote|man|huisvrouw|vrouw|neef|nicht|oom)"
+KIN_OWNER = r"(?:son|sa|zijn|zijne|zijnen|haar|hare|haren)"  # Dutch `bijgestaan van haren echtgenoot`
+KIN_AFTER = re.compile(rf"(?i)^\s*,?\s*{KIN_OWNER}\s+({KIN_WORD})\b")           # `M. Auguste Hooreman, son fils`
+KIN_BEFORE = re.compile(rf"(?i)\b{KIN_OWNER}\s+({KIN_WORD})\s+(?:(?:M|Mme|Mlle|Mr|den\s+heer|mijnheer|mevrouw)\.?\s*)?$")  # `à son beau-frère M. X`
+# `Dame Marie Wyckhuyse, …, échtgenoote van den heer Constant Vander Haenge`, `Mme X, épouse de M. Y`: X wife of Y
+SPOUSE_OF = re.compile(r"(?i)\b(épouse|femme|époux|mari|echtgenoote?|echtgenote|echtgenoot|huisvrouw)"
+                       r"(?:\s+(?:séparée|séparé|divorcée)(?:\s+de\s+biens)?|\s+contractuellement\s+séparée\s+de\s+biens)?"
+                       r"\s+(?:de|d['’]|van)\s*(?:(?:M|Mr|Mme|monsieur|madame|sieur|dame|den\s+heer|mijnheer|mevrouw|vrouw)\.?\s*)?$")
 DISTINCTION = re.compile(r"(?i)\b(?:grand[- ])?(?:chevalier|officier|commandeur|grand[- ]cordon|grand-croix)\s+de\s+"
                          r"(?:l['’]ordre\s+(?:de\s+|du\s+)?(?-i:[A-ZÀ-Ý])[\wà-ÿ'’-]+(?:\s+(?-i:[A-ZÀ-Ý])[\wà-ÿ'’-]+)*|"
                          r"la\s+Légion\s+d['’]honneur)")
@@ -1032,6 +1044,11 @@ def kinship(text, parties, records, represented) -> list[tuple[int, str, int]]:
         target = target if target is not None else before(i)
         if relation and target is not None:
             out.append((i, relation, target))
+    for i, j in zip(people, people[1:]):  # `X, …, épouse de M. Y` (in one clause)
+        gap = text[parties[i]["end"]:parties[j]["start"]]
+        spouse = SPOUSE_OF.search(gap) if len(gap) <= 250 and not re.search(r";|\n\n", gap) else None
+        if spouse and not re.search(r"(?i)\b(?:son|sa|zijn|zijne|haar|hare|haren)\s*$", gap[:spouse.start()]):
+            out.append((i, KIN.get(spouse.group(1).lower(), "spouse"), j))
     for m in re.finditer(r"(?i)tut(?:rice|eur)\s+de\s+(?:ses|leurs)\s+enfants(?:\s+mineurs)?", text):
         sex = "female" if re.match(r"(?i)tutrice", m.group(0)) else "male"
         earlier = [k for k in reversed(people) if parties[k]["end"] <= m.start() and m.start() - parties[k]["end"] <= 400]

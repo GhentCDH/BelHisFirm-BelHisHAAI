@@ -7,7 +7,8 @@
       deed        deed_number (Moniteur), year (Moniteur publication year, from the file name `YEAR_…`), deed_key
                   (`1880-343`), title, publication, event {type, secondary} (what the deed does), form (public | private), document (deed |
                   minutes | extract), date, place, notary, registration {office, date, reference} and deposit of the
-                  deed itself, meetings (each with its own registration)
+                  deed itself, meetings (body, date, place, chair, secretary,
+                  scrutineers, each with its own registration)
       company     the company the deed is about (what the deed does to it: deed.event), in this order: roles (its part
                   when it acts in its own deed), legal_form,
                   name, seat {street, house_number, city, arrondissement, province, country, at (the person at whose home
@@ -497,7 +498,9 @@ def layout(deed, linked: dict, entities_file: str | None = None) -> dict:
         "deposit": d.get("deposit") and {"court": d["deposit"].get("court"),
                                          "date": when(d["deposit"].get("text")) or date(d["deposit"].get("date"), None),
                                          "text": d["deposit"].get("text"), "element": located(d["deposit"].get("text"))},
-        "meetings": [{**{k: v for k, v in m.items() if k not in ("chair", "registration")}, "chair": ref(m.get("chair")),
+        "meetings": [{**{k: v for k, v in m.items() if k not in ("chair", "scrutineers", "secretary", "registration")},
+                      "chair": ref(m.get("chair")), "secretary": ref(m.get("secretary")),
+                      "scrutineers": [ref(x) for x in m.get("scrutineers", [])] or None,
                       "registration": registration(m.get("registration"))} for m in d.get("meetings", [])],
     }
     cited = [{"act": c["act"], "date": date(c.get("date"), c.get("date_text")), "notary": c.get("notary"),
@@ -534,13 +537,21 @@ def layout(deed, linked: dict, entities_file: str | None = None) -> dict:
             return list(dict.fromkeys(x.get("text") if isinstance(x, dict) else x for x in v))
         return v.get("text") if isinstance(v, dict) else v
 
+    officer = {}  # the meetings' officers: a part in the deed (the minutes record their office), no position
+    for m in d.get("meetings", []):
+        for field, role in (("chair", "meeting chair"), ("secretary", "meeting secretary"), ("scrutineers", "scrutineer")):
+            for i in (m.get(field) if isinstance(m.get(field), list) else [m.get(field)]):
+                if i is not None:
+                    officer.setdefault(i, []).append(role)
     actors = []
     collective = collective_mentions(raw["actors"])
     for a in raw["actors"]:
         if a["id"] in itself or a["id"] in collective:
             continue
         actor = {"id": a["id"], "type": "company" if a["type"] == "organisation" else "person",
-                 "name": names[a["id"]], "variants": a.get("name_variants"), "roles": deed_roles(a.get("roles")),
+                 "name": names[a["id"]], "variants": a.get("name_variants"),
+                 "roles": deed_roles([r for r in a.get("roles", []) if r != "mentioned" or a["id"] not in officer]
+                                     + officer.get(a["id"], [])),
                  "sections": a.get("sections")}
         for k in ACTOR_TEXT:  # `role` is the corporate position, `title` the honorific (M., Mme, Me)
             # the city by its kind: a person's domicile, a notary's residence, a firm's seat
@@ -552,6 +563,9 @@ def layout(deed, linked: dict, entities_file: str | None = None) -> dict:
         street, number = split_street(actor.get("street_address"))  # `rue de Belleville, nº 251` -> street, number
         actor = {k2: v2 for k, v in actor.items()  # in the place of street_address
                  for k2, v2 in ((("street", street), ("house_number", number)) if k == "street_address" else ((k, v),))}
+        if actor.get("occupation") and actor["type"] == "person":  # one person: `tous deux négociants` -> `négociant`
+            from src.utils.gliner_utils.conventions import singular_occupations
+            actor["occupation"] = list(dict.fromkeys(y for x in actor["occupation"] for y in singular_occupations(x)))
         if actor.get("occupation"):  # `négociant` beside `négociant en métal`: the full occupation only
             full = [x.lower() for x in actor["occupation"]]
             actor["occupation"] = [x for x in actor["occupation"]

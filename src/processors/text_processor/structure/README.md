@@ -42,7 +42,9 @@ Batch files: `qa.csv`, `qa_flags.md` (qa.py), `labelstudio_tasks.json`.
 ### Roles and positions
 
 - `roles`: the part an actor plays in the deed: party, founder, contributor, subscriber, representative,
-  grantor / mandatary, notary, witness, official, signatory, seat host / former seat host, relative, mentioned.
+  grantor / mandatary, notary, witness, official, signatory, seat host / former seat host, meeting chair /
+  meeting secretary / scrutineer (the officers of a meeting the minutes record), relative, mentioned. A shared plural
+  occupation goes to each person in the singular (`tous deux négociants` -> `négociant`, `fabriekanten` -> `fabriekant`; `et` / `en` splits two).
 - `positions_in`: functions in a company, `{position, organisation, change}`. `change` is `appointed`, `left` or
   `in office`, so a board can be reconstructed over time. Positions: administrator, auditor (commissaire), director,
   manager (gérant / directeur-gérant), managing director, chairman, liquidator, partner, limited partner,

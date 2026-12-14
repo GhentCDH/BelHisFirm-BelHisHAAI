@@ -628,3 +628,73 @@ def split_amount(text: str | None) -> dict | None:
     if m.group("cents") and isinstance(amount, int):
         amount += int(m.group("cents")) / 100
     return {"amount": amount, "currency": name}
+
+
+# the words of an occupation up to its complement (`négociants | en vins`, `marchands | de bois`; Dutch `kooplieden
+# | in granen`, where `en` joins two occupations)
+_COMPLEMENT = re.compile(r"(?i)\s(?:(?:de|du|des|en|au|aux|à|pour|chez|sur|van|in|te|bij)(?:\s|$)|d['’])")
+_COMPLEMENT_NL = re.compile(r"(?i)\s(?:van|in|te|bij|voor|der|des|op)(?:\s|$)")
+# plural endings that are no plural: `commis`, `bourgeois`, `fils`, `gros`
+_NOT_PLURAL = re.compile(r"(?i)(?:is|us|ss|os|ois|ais|ès|ex)$|^sans$")
+# Dutch plurals in -en; not French singulars (`pharmacien`, `doyen`, `européen`) nor Dutch ones (`schepen`, `deken`)
+_DUTCH_IRREGULAR = {"lieden": "man", "lui": "man", "smeden": "smid", "schepenen": "schepen", "bedienden": "bediende",
+                    "beambten": "beambte", "getuigen": "getuige", "boden": "bode", "weduwen": "weduwe",
+                    "leden": "lid", "kinderen": "kind"}
+_NOT_DUTCH_PLURAL = re.compile(r"(?i)(?:ien|yen|éen|ïen|^schepen|^deken|^examen|^gewezen|^verscheiden)$")
+
+
+def _dutch_plural(word: str) -> bool:
+    w = word.lower()
+    return len(w) > 5 and (w.endswith("en") or any(w.endswith(k) for k in _DUTCH_IRREGULAR)) \
+        and not _NOT_DUTCH_PLURAL.search(w) and not re.search(r"[éèêàâçô]", w)
+
+
+def _singular_dutch(word: str) -> str:
+    """ `fabriekanten` -> `fabriekant`, `notarissen` -> `notaris`, `advocaten` -> `advocaat`, `kooplieden` ->
+        `koopman`, `gemachtigden` -> `gemachtigde`. """
+    for plural, singular in _DUTCH_IRREGULAR.items():
+        if word.lower().endswith(plural):
+            return word[:len(word) - len(plural)] + singular
+    stem = word[:-2]
+    if re.search(r"(?i)(?:igd|ld|nd|lijk|isch)$", stem) and not re.search(r"(?i)(?:aand|oond|eend)$", stem):
+        return stem + "e"  # `gemachtigden`, `afgevaardigden`, `geestelijken`
+    if re.search(r"(?i)([bdfgklmnprst])\1$", stem):
+        return stem[:-1]  # `notarissen`, `bakkers` (s-plural elsewhere)
+    m = re.search(r"(?i)(?<![aeiou])([aou])([bdfgklmnprst])$", stem)
+    if m and re.search(r"(?i)[aeiou].*[aeiou]|^[^aeiou]*[aeiou][^aeiou]", stem[:m.start()] + m.group(1)):
+        return stem[:m.start()] + m.group(1) * 2 + m.group(2)  # open syllable: `advocaten`, `leeraren`
+    return stem
+
+
+def _singular_word(word: str) -> str:
+    if _dutch_plural(word):
+        return _singular_dutch(word)
+    if len(word) <= 3 or _NOT_PLURAL.search(word) or not re.search(r"(?i)[sx]$", word):
+        return word
+    if re.search(r"(?i)eaux$", word):  # `chapeaux`
+        return word[:-1]
+    if re.search(r"(?i)aux$", word):  # `généraux`, `communaux`
+        return word[:-3] + ("al" if word[-3:].islower() else "AL")
+    return word[:-1]
+
+
+def singular_occupations(text: str) -> list[str]:
+    """ One person's occupations from a shared plural one (`tous deux négociants` -> `négociant`, `fabriekanten` ->
+        `fabriekant`): each word before the complement in the singular, the complement as written (`marchands de
+        bois` -> `marchand de bois`); two occupations joined by `et` / `en` are two (`négociants et armateurs` ->
+        `négociant`, `armateur`). A singular occupation stays as written (`commissionnaire et expéditeur`, `commis`). """
+    words = text.split()
+    # the head after `ancien(s)` / `ex-` / `gewezen` / `oud-`: `gewezen notarissen` -> `gewezen notaris`
+    head = next((w for w in words if not re.fullmatch(r"(?i)gewezen|oud-?|ex-?", w)), "")
+    dutch = _dutch_plural(head.split("-")[-1])
+    if not head or not dutch and (_NOT_PLURAL.search(head) or not re.search(r"(?i)[a-zà-ÿ][sx]$", head) or len(head) <= 3):
+        return [text]
+    cut = (_COMPLEMENT_NL if dutch else _COMPLEMENT).search(text)
+    lead, rest = (text[:cut.start()], text[cut.start():]) if cut else (text, "")
+    joiner = r"\s+(?:en|et)\s+" if dutch else r"\s+et\s+"
+    parts = re.split(joiner, lead) if not rest or not re.search(joiner, rest) else [lead]
+    out = []
+    for k, part in enumerate(parts):
+        singular = " ".join("-".join(_singular_word(x) for x in w.split("-")) for w in part.split())
+        out.append(singular + (rest if k == len(parts) - 1 else ""))
+    return out

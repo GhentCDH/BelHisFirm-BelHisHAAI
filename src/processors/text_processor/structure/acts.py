@@ -363,7 +363,48 @@ MEETING = re.compile(rf"(?i)(?:(?:la\s+présente|l['’]|cette)\s*({BODY})\b"
                      rf"|(?:s['’]est\s+réunie|se\s+sont\s+réunis|réunis)\s*,?\s+(?:en\s+)?(?:l['’])?({BODY})"
                      # minutes: `Extrait du procès-verbal de l'assemblée générale ordinaire du 28 avril 1880`
                      rf"|procès-verbal\s+de\s+(?:la\s+séance\s+de\s+)?l['’]({BODY}))")
-CHAIR = re.compile(r"(?i)sous\s+la\s+présidence\s+de\s+(?:M|Mme|MM)\.?\s*|(?:est\s+)?présidée?\s+par\s+(?:M|Mme)\.?\s*")
+CHAIR = re.compile(r"(?i)sous\s+la\s+présidence\s+de\s+(?:M|Mme|MM)\.?\s*|(?:est\s+)?présidée?\s+par\s+(?:M|Mme)\.?\s*|"
+                   r"onder\s+(?:het\s+)?voorzitterschap\s+van\s+(?:den\s+heer\s+|M\.?\s*|Mr\.?\s*)?|"
+                   r"voorgezeten\s+door\s+(?:den\s+heer\s+|M\.?\s*|Mr\.?\s*)?")
+# the meeting's officers: who they are follows the cue (`Sont nommés scrutateurs MM. Bozet et Alphonse Poncelet`,
+# `secrétaire : M. X`, `désigne comme secrétaire M. X`) or precedes it in the sentence (`MM. A et B remplissent les
+# fonctions de scrutateurs`, `M. X est désigné comme secrétaire`)
+OFFICER_WORD = {"scrutineers": r"scrutateurs?|stemopnemers?", "secretary": r"secrétaire|secretaris"}
+# after a verb (`Sont nommés scrutateurs MM. …`, `désigne comme secrétaire M. …`) or a colon (`Scrutateurs : MM. …`)
+# (`Remplissent les fonctions de scrutateurs, MM. …`, `appelle aux fonctions de secrétaire de l'assemblée M. …`)
+OFFICER_AFTER = r"(?:(?:(?:sont|est)\s+(?:nommée?s?|désignée?s?|appelée?s?|choisie?s?)|(?:nomme|désigne|choisit|appelle)|" \
+                r"(?:remplissent|remplit)\s+les|(?:worden|wordt)\s+(?:benoemd|aangeduid|aangesteld)\s+(?:tot|als))\s*(?:comme\s+|pour\s+|" \
+                r"en\s+qualité\s+de\s+|(?:aux\s+)?fonctions\s+de\s+)?(?:{w})(?:\s+de\s+(?:l['’]assemblée|la\s+séance|" \
+                r"la\s+réunion))?\s*[:,]?|(?:{w})\s*:)\s*(?:MM?\.|Mme|M\^\{{me\}}|messieurs|monsieur|de\s+heeren|den\s+heer)?\s*"
+OFFICER_BEFORE = r"(?:remplissent|remplit|acceptent|accepte|exercent|exerce|faisant)\s+(?:les\s+)?fonctions?\s+de\s+(?:{w})|" \
+                 r"(?:sont|est)\s+(?:nommée?s?|désignée?s?|appelée?s?|choisie?s?)\s+(?:comme\s+|pour\s+|en\s+qualité\s+de\s+)?(?:{w})"
+
+
+def officers(text: str, a: int, b: int, persons: list[dict]) -> dict:
+    """ {scrutineers: [ids], secretary: id} of the meeting whose minutes are text[a:b]. """
+    starts = sorted((m["start"], m["end"], p["id"]) for p in persons for m in p.get("mentions", []) if a <= m["start"] < b)
+    out = {}
+    for field, word in OFFICER_WORD.items():
+        found = []
+        for m in re.finditer(r"(?i)" + OFFICER_BEFORE.format(w=word), text[a:b]):
+            x = max([a] + [a + k.end() for k in re.finditer(r"[.;]\s|\n\n|:\s", text[a:a + m.start()])])
+            found = [pid for start, end, pid in starts if x <= start < a + m.start()]
+            if found:
+                break
+        for m in [] if found else re.finditer(r"(?i)" + OFFICER_AFTER.format(w=word), text[a:b]):
+            pos = a + m.end()
+            for start, end, pid in starts:  # the list after the cue: `MM. A et B`, `M. A, M. B et M. C`
+                if start < pos:
+                    continue
+                if not re.fullmatch(r"(?i)\s*(?:,|et|en)?\s*(?:et\s+)?(?:(?:MM?|Mme|Mlle)\.?\s*)?", text[pos:start]):
+                    break
+                found.append(pid)
+                pos = end
+            if found:
+                break
+        if found:
+            out[field] = list(dict.fromkeys(found)) if field == "scrutineers" else found[0]
+    return out
 SECURITY_WORD = r"(?:actions?|obligations?|parts?\s+(?:sociales|de\s+fondateur|bénéficiaires)|parts?)"
 QUANTITY = (rf"\d[\d.,  ]*\s+{SECURITY_WORD}(?:\s+(?!de\b|du\b|à\b|qu|ont\b|été\b|sont\b|seront\b|et\b|ayant\b|"
             rf"qui\b|en\b|pour\b|par\b|souscrit)[a-zàéèêç]+){{0,3}}")
@@ -397,7 +438,8 @@ def meetings(text: str, a: int, b: int, persons: list[dict], skip: tuple[int, in
         chair_id = mention_after(persons, chair.end(), 20) if chair else None
         place = re.search(r"\bà\s+([A-ZÀ-Ý][\wà-ÿ'’-]+)", sentence[m.end():])
         item = {"body": body, "_at": x, "date": {"iso": iso, "text": date_text} if iso else None,
-                "place": place.group(1) if place else None, "chair": chair_id}
+                "place": place.group(1) if place else None, "chair": chair_id,
+                **officers(text, x, min(b, y + 600), persons)}
         same_body = lambda x, y: x.lower().startswith(y.lower()) or y.lower().startswith(x.lower())
         known = next((o for o in out if same_body(o["body"], body)
                       and (not item["date"] or not o["date"] or o["date"]["iso"] == iso)), None)

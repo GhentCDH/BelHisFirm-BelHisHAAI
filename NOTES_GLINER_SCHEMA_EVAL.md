@@ -26,7 +26,7 @@ output/logs/ (all logs, cv_blocks.log), output/archive/ (finished experiment out
 | organisation | 0.785 | v25_gold 0.837 (v2_both 0.836) | done |
 | legal | 0.627 | v2_gold 0.690 (v2_silver 0.690) | done |
 | date | 0.769 | v2_both 0.889 (v2_silver 0.887, v2_gold 0.886) | done |
-| securities | fold 0 of 3 | v25_gold 0.809, v2_gold 0.789 vs v2 zero-shot 0.681 (fold 0 only) | folds 1–2 to run |
+| securities | 0.687 (folds 0–1) | v25_gold 0.782, v2_silver 0.771 (folds 0–1) | fold 2 to run |
 
 GPU only in windows the user approves; one block per fold:
 `setsid nohup src/utils/gliner_utils/run_cv_block.sh <domain> <fold> >/dev/null 2>&1 &`.
@@ -44,7 +44,7 @@ function), title-derived name / seat / object and former names, two seats, term 
 consiste …`, `se portant fort de`, and Dutch deeds. Data issues reported to the user: `000-TITLE_PAGES` holds deeds
 1–99 unsplit; 004 has a cropped right column; meta deed numbers wrong in 004/006 (both 105), 012, 038, 078.
 
-**Open items**: securities CV folds 1–2; swap the CV winners into `structure/domains.json`; LoRA for
+**Open items**: securities CV fold 2; swap the CV winners into `structure/domains.json`; LoRA for
 the domains where an adapter beats zero-shot clearly; review spans of the gold (project-45).
 
 **Possible todo: full occupations in the gold.** GLiNER mostly tags only the head word of an occupation (`négociant`
