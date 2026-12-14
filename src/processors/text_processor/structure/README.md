@@ -10,8 +10,12 @@ uv run python -m src.processors.text_processor.structure.cli ocr data/ner/test_d
 uv run python -m src.processors.text_processor.structure.qa data/ner/test_deeds --out output/structured/company_deeds
 ```
 
-- **Input**: OCR JSON files, or folders searched recursively for `OCR.json` (`<record_id>-<slug>/OCR.json`) or
-  `<id>_OCR.json`. The deed id is the `record.record_id` inside the JSON. Page headers / footers and unread elements
+- **Input**: OCR JSON files, or folders searched recursively for `OCR.json` (`<YEAR>_<record_id>_<slug>/OCR.json`)
+  or `<id>_OCR.json`. The deed id is the `record.record_id` inside the JSON. The Moniteur publication year comes from
+  the file or folder name, which always starts with `YEAR_` (`1880_241_…`); without it, the year of the page header,
+  with a warning. Deed numbers restart every year: `deed_key` (`1880-343`) is the unique key.
+- **Errata**: `--corrections corrections.csv` (columns `year, printed_number, number`) corrects deed numbers printed
+  wrongly in the Moniteur (the correction is only in the table of contents, not in the deed itself). Page headers / footers and unread elements
   (tables) are left out of the text; their warnings go to the record.
 - **NER**: `ner.py` runs every domain of `domains.json` (adapter or zero-shot, the conventions as post-processing).
   `--reuse-entities` reads `<id>.entities.json` of an earlier run instead (no GPU).
@@ -21,18 +25,27 @@ uv run python -m src.processors.text_processor.structure.qa data/ner/test_deeds 
 
 | File | Content |
 |---|---|
-| `<id>.ner.json` | The database record, values only: `file`, `deed` (deed number, title, publication, act and secondary acts, form, date, place, notary, registration, deposit, meetings), `company` (role, name, legal form, object, term, seat, capital, securities), `actors` (incl. `contribution`), `cited_acts`, `annexes`, `warnings`. Dates `{text, iso}`, references to actors `{id, name}`, empty fields omitted. |
+| `<id>.ner.json` | The database record, values only: `file`, `deed` (deed number, year, deed key, title, publication, act and secondary acts, form, document, date, place, notary, registration, deposit, meetings), `company` (role, legal form, name, seat, object, term, capital, shares, financial year end, general meeting, profit distribution, voting rights, acts), `actors` (occupation, domicile / residence / seat, address, contribution, positions in companies, relatives, representation, acts of firms), `cited_acts`, `annexes`, `warnings`. Dates `{text, iso}`, references to actors `{id, name}`, empty fields omitted. The fields are described in the docstring of `export.py`. |
 | `<id>.entities.json` | All evidence: every entity (GLiNER and rule) with offsets, confidence, layout element and `used_for` (actor and field, company field, deed, statutes, inventory, annex, review), the element boxes, sections, and the passages of the fields read by pattern. |
 | `<id>.actors.csv` | One row per actor (the company first) with the deed keys `file_id, deed_number, deed_date, act_type, company`. |
 
 Batch files: `qa.csv`, `qa_flags.md` (qa.py), `labelstudio_tasks.json`.
 
-### Roles
+### Roles and positions
 
-party, founder, contributor, seat host / former seat host, liquidator, administrator, auditor, director, former administrator / auditor,
-partner, retiring / incoming partner, subscriber, representative, grantor / mandatary, notary, witness, official,
-signatory, relative, mentioned. The company row: founded / dissolved company (+ its roles when it acts in its own
-deed). See the docstring of `export.py`.
+- `roles`: the part an actor plays in the deed: party, founder, contributor, subscriber, representative,
+  grantor / mandatary, notary, witness, official, signatory, seat host / former seat host, relative, mentioned.
+- `positions_in`: functions in a company, `{position, organisation, change}`. `change` is `appointed`, `left` or
+  `in office`, so a board can be reconstructed over time. Positions: administrator, auditor (commissaire), director,
+  manager (gérant / directeur-gérant), managing director, chairman, liquidator, partner, limited partner,
+  accountant, … The organisation is the deed's company (`{id: company}`) or a firm among the actors.
+- The company row: founded / dissolved company (+ its roles when it acts in its own deed).
+
+### Places
+
+The NER label stays `city`; the linker types it by the words before it: a person's `domicile` (demeurant,
+domicilié), a notary's `residence` (résidant à; a notary without a cue), a firm's `seat` (siège, établie à). The
+street address, arrondissement, province and country written after the city are added by formula.
 
 ## Modules
 
@@ -43,7 +56,7 @@ deed). See the docstring of `export.py`.
 | `linker.py` | sections (deed / annexes), parties and their attributes, roles, representation, relations |
 | `merge.py` | one actor per person / firm (names, widows, generations, ambiguity) |
 | `acts.py` | what the deed does: act, date, registration, deposit, meetings, securities, cited acts, annexes |
-| `statutes.py` | the company's statute clauses by formula: object, term (duration, start, end), seat (address, at whose home, transfers), contributions (cash, in kind) |
+| `statutes.py` | the company's statute clauses by formula: object, term (duration, start, end), seat (address, region, at whose home, transfers), contributions (cash, in kind), financial year end, general meeting, profit distribution, voting rights |
 | `export.py` | the three files per deed |
 | `qa.py` | batch quality check (missing fields, implausible actors) |
 | `regression.py` | re-links the test deeds and the gold tasks and compares metrics with a baseline |
@@ -57,4 +70,5 @@ uv run python -m src.processors.text_processor.structure.regression          # d
 uv run python -m src.processors.text_processor.structure.regression --baseline   # accept the new state
 ```
 
-Review every difference (test deeds and the project-45 gold tasks) before accepting it.
+Review every difference (test deeds and the project-45 gold tasks) before accepting it. For a new field, also run
+`cli gold` on the project-45 and project-120 exports and read every value it finds (false positives).

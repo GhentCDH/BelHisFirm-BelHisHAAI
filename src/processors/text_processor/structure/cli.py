@@ -29,6 +29,9 @@ def main(argv: list[str] | None = None) -> int:
     ocr.add_argument("--config", type=Path, default=None)
     ocr.add_argument("--reuse-entities", action="store_true",
                      help="Use <out>/<id>/<id>.entities.json of an earlier run instead of running the models")
+    ocr.add_argument("--corrections", type=Path, default=None,
+                     help="CSV year,printed_number,number: deed numbers misprinted in the Moniteur and corrected in its "
+                          "table of contents (`renseigné par erreur sous le no 343`)")
     ocr.add_argument("--schema", type=Path, default=Path("src/processors/text_processor/IEschema.json"),
                      help="Schema with the learned types (the staged one holds the 4 securities tags)")
     gold = sub.add_parser("gold", help="Label Studio export, its annotations as the entities")
@@ -46,6 +49,8 @@ def main(argv: list[str] | None = None) -> int:
         from src.processors.text_processor.structure import ner
 
         deeds = deed_input.deeds(args.inputs)
+        if args.corrections:
+            deed_input.apply_corrections(deeds, args.corrections)
         cache = lambda d: args.out / d.id / f"{d.id}.entities.json"
         todo = [d for d in deeds if not (args.reuse_entities and cache(d).exists())]
         if todo:  # iterate on the linker without running the models again: --reuse-entities
@@ -58,6 +63,7 @@ def main(argv: list[str] | None = None) -> int:
             stored = json.loads(cache(deed).read_text(encoding="utf-8"))
             ents = stored["entities"] if isinstance(stored, dict) else stored
             ents = [e for e in ents if not e.get("rule")]  # the linker makes the rule entities again
+            ents = [x for e in ents for x in linker.model_span(e)]  # and widens the occupations again
             for e in ents:  # the text as in the deed text now (it may have been repaired since: `GomBERT` -> `Gombert`)
                 e["text"] = deed.text[e["start"]:e["end"]]
             linked = linker.link(deed.text, ents, deed.header)

@@ -8,6 +8,8 @@
 
 import re
 
+from src.utils.gliner_utils.conventions import AMOUNT, split_amount
+
 MONTHS = {"janvier": 1, "février": 2, "fevrier": 2, "mars": 3, "avril": 4, "mai": 5, "juin": 6, "juillet": 7,
           "août": 8, "aout": 8, "septembre": 9, "octobre": 10, "novembre": 11, "décembre": 12, "decembre": 12}
 MONTH = r"(?:janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[ûu]t|septembre|octobre|novembre|d[ée]cembre)"
@@ -74,10 +76,10 @@ PLACE = re.compile(r"\bà\s+([A-ZÀ-Ý][\wà-ÿ'’-]+(?:[\s-][A-ZÀ-Ý][\wà-ÿ
 REGISTERED = re.compile(r"(?i)\benregistré\b")
 REFERENCE = re.compile(r"(?i)vol(?:ume)?\.?\s*\d+[^.]*?(?:case|c\.)\s*\d+|vol(?:ume)?\.?\s*\d+,\s*fol(?:io)?\.?\s*\d+\w*")
 REG_PLACE = re.compile(r"\bà\s+([A-ZÀ-Ý][\wà-ÿ'’-]+(?:[\s-][A-ZÀ-Ý][\wà-ÿ'’-]+)*(?:\s*\([A-ZÀ-Ý][^)]{1,30}\))?)")
-AMOUNT_FR = r"\d[\d.,]*\s*(?:francs?|fr\.(?:\s*\d+\s*c\.)?)"
+AMOUNT_FR = AMOUNT  # a sum in any currency (conventions.CURRENCIES), the name kept for its users
 # `Reçu 2 fr. 40 c.`, `aux droits de 6 fr. 60 c.`, `Reçu pour société 7 francs, et à titre de marché 147 francs`
 FEE = re.compile(rf"(?i)(?:reçu|récu|aux\s+droits\s+de)\b,?\s*([^.]{{0,60}}?{AMOUNT_FR}(?:[^.]{{0,60}}?{AMOUNT_FR})?)")
-RECEVEUR = re.compile(r"(?i)(?:le\s+receveur,?\s*\(?\s*sign[ée]\s*\)?,?\s*|\bpar\s+(?:M\.|Mr\.?|monsieur)\s*)"
+RECEVEUR = re.compile(r"(?i)(?:le\s+receveur(?:\s+intérimaire|\s+p\.\s*i\.)?,?\s*\(?\s*sign[ée]\s*\)?,?\s*|\bpar\s+(?:M\.|Mr\.?|monsieur)\s*)"
                       r"(?-i:((?:[A-ZÀ-Ý]\.\s*)*[A-ZÀ-Ý][\wà-ÿ'’-]+(?:\s+[A-ZÀ-Ý][\wà-ÿ'’-]+){0,2}))")
 DEPOSIT = re.compile(r"(?i)déposée?\s+au\s+greffe\s+du\s+(tribunal[^,()]*?\b(?:de|d['’]|du)\s*(?-i:[A-ZÀ-Ý])[\wà-ÿ'’-]+)")
 CITED = re.compile(r"(?i)\b(constituée?|modifiée?|prorogée?|dissoute|transformée?|passée?|reçue?)\b,?\s+(?:par\s+)?acte\b")
@@ -137,7 +139,8 @@ def parse_date(window: str) -> tuple[str | None, str | None]:
         vingt-trois février`. """
     for m in DATE.finditer(window):
         # the day is what follows the last `le` / `ce` (`l'an mil huit cent quatre-vingt le vingt et un février`)
-        day = int(m.group(1)) if m.group(1) else trailing_number(re.split(r"(?i)\b(?:le|ce)\b", m.group(2) or "")[-1])
+        words = re.sub(r"(?i)\s+(?:du\s+mois\s+de|de)\s*$", "", m.group(2) or "")  # the words took `du mois de`
+        day = int(m.group(1)) if m.group(1) else trailing_number(re.split(r"(?i)\b(?:le|ce)\b", words)[-1])
         year, used = leading_number(m.group(4)) if m.group(4) else (None, 0)
         start, end = m.start(), (m.start(4) + used if year else m.end(3))
         if not year or year < 1000:  # the year before: `l'an 1880, le 24 du mois de février`
@@ -229,6 +232,7 @@ def closing_date(text: str, a: int, b: int):
     """ ({text, iso} date, place, span) from the closing formula of text[a:b] (`Dont acte, fait et passé à X, …`). """
     for m in CLOSING_FORMULA.finditer(text, a, b):
         window = text[m.start():m.start() + 600]
+        window = re.split(r"(?i)\benregistr", window)[0]  # the registration's date is never the deed's
         iso, date_text = parse_date(window)
         if iso:
             cut = window.find(date_text)
@@ -334,7 +338,11 @@ ALLOCATION = [("apport", re.compile(rf"(?i)(?:recevront|reçoivent|sont\s+attrib
                                    rf"\s*,?\s*({QUANTITY})")),
               ("subscription", re.compile(rf"(?i)({QUANTITY})[^.;:]{{0,40}}?\b(?:ont\s+été\s+|sont\s+)?souscrit(?:e|es|s)?\b"))]
 ISSUE = re.compile(rf"(?i)(?:création|émission|crée|émet|émettre|porté\s+à[^.;]{{0,60}}?par\s+la\s+création\s+de)\s+(?:de\s+)?"
-                   rf"({QUANTITY})(?:\s+(?:nouvelles?\s+)?de\s+(\d[\d.,  ]*\s*francs?))?")
+                   rf"({QUANTITY})(?:\s+(?:nouvelles?\s+)?de\s+({AMOUNT}))?")
+
+
+PAID_UP = re.compile(rf"(?i)(?:premier\s+)?versement\s+(?:immédiat\s+)?de\s+(\d+\s*(?:p\.\s*c\.|%|pour\s*cent))"
+                     rf"(?:[^.;]{{0,120}}?\bsoit\s+(?:ensemble\s+|au\s+total\s+)?({AMOUNT}))?")
 
 
 def meetings(text: str, a: int, b: int, persons: list[dict], skip: tuple[int, int] | None = None):
@@ -351,12 +359,11 @@ def meetings(text: str, a: int, b: int, persons: list[dict], skip: tuple[int, in
         if not m or CONDITIONAL.search(sentence) or re.search(r"(?i)\bchaque\s+année\b|\bannuellement\b|\btous\s+les\s+ans\b", sentence):
             continue  # a rule of the statutes (`L'assemblée générale … est tenue chaque année à Liège`)
         body = (m.group(1) or m.group(3) or m.group(4)).strip()
-        kind = next((k for k in ("extraordinaire", "ordinaire", "spéciale", "annuelle") if k in body.lower()), None)
         iso, date_text = parse_date(sentence[m.start():m.end() + 80])  # `réunie le 22 mai 1909`, `tenue cejourd'hui`
         chair = CHAIR.search(text, x, min(b, y + 400))
         chair_id = mention_after(persons, chair.end(), 20) if chair else None
         place = re.search(r"\bà\s+([A-ZÀ-Ý][\wà-ÿ'’-]+)", sentence[m.end():])
-        item = {"body": body, "kind": kind, "date": {"iso": iso, "text": date_text} if iso else None,
+        item = {"body": body, "_at": x, "date": {"iso": iso, "text": date_text} if iso else None,
                 "place": place.group(1) if place else None, "chair": chair_id}
         same_body = lambda x, y: x.lower().startswith(y.lower()) or y.lower().startswith(x.lower())
         known = next((o for o in out if same_body(o["body"], body)
@@ -395,7 +402,16 @@ def securities(text: str, a: int, b: int, company: dict, persons: list[dict]):
                 m = pattern.search(sentence)
                 if m:
                     to = contributors if kind == "apport" else "subscribers"
-                    item["allocation"].append({"for": kind, "count": m.group(1).strip(), "to": to})
+                    alloc = {"for": kind, "count": m.group(1).strip(), "to": to}
+                    if re.search(r"(?i)entièrement\s+libérée?s|intégralement\s+libérée?s", m.group(1) + sentence[m.end():m.end() + 30]):
+                        alloc["paid_up"] = {"share": "100 p. c."}
+                    elif kind == "subscription":  # `un premier versement de 10 p. c. …, soit ensemble 22,400 francs`
+                        paid = PAID_UP.search(text, x, min(b, y + 1500))
+                        if paid:
+                            alloc["paid_up"] = {"share": re.sub(r"\s+", " ", paid.group(1)),
+                                                "total": split_amount(paid.group(2)) if paid.group(2) else None}
+                            spans.append(paid.span())
+                    item["allocation"].append(alloc)
                     spans.append((x + m.start(1), x + m.end(1)))
         out.append(item)
     for x, y in sentences(text, a, b):
@@ -454,7 +470,7 @@ def deed_record(text: str, secs: list[dict], header: str | None, deed_number: st
     deed_spans = [(s["start"], s["end"]) for s in secs if s["label"] == "deed"]
     a, b = deed_spans[0] if deed_spans else (0, len(text))
     record = {"deed_number": deed_number, "header": header, "act_type": None, "secondary_acts": [], "form": None,
-              "date": None, "place": None, "notary": None, "registration": None, "deposit": None, "cited_acts": [],
+              "document": None, "date": None, "place": None, "notary": None, "registration": None, "deposit": None, "cited_acts": [],
               "annexes": []}
     consumed: list[tuple[int, int]] = []
 
@@ -473,11 +489,11 @@ def deed_record(text: str, secs: list[dict], header: str | None, deed_number: st
     opening = deed_text[len(header or ""):][:400] if header and deed_text.startswith(header or "") else deed_text[:400]
     extract = EXTRACT.search(deed_text[:1500])
     if re.match(r"(?i)[\s.—–-]*(?:par-?\s?devant|pardevant|devant)\s+(?:nous|M\s*[ec]?\.?|Maître)", opening) or extract:
-        record["form"] = "notarial"
+        record["form"], record["document"] = "public", ("extract" if extract else "deed")
     elif re.search(r"(?i)procès-verbal", opening):
-        record["form"] = "minutes"
+        record["form"], record["document"] = "private", "minutes"
     else:
-        record["form"] = "private"
+        record["form"], record["document"] = "private", "deed"
 
     record["date"], record["place"], span = closing_date(text, a, b)
     if record["date"] is None and extract:  # an extract: the date of the act it reproduces
@@ -515,6 +531,20 @@ def deed_record(text: str, secs: list[dict], header: str | None, deed_number: st
     consumed += spans
     if record["date"] is None and record["meetings"] and record["meetings"][0].get("date"):
         record["date"] = record["meetings"][0]["date"]  # minutes: the meeting's date
+    # minutes of several meetings: each extract has its own registration (`… case 8` / `… case 7`)
+    starts = [m.pop("_at") for m in record["meetings"]]  # in text order
+    for k, m in enumerate(record["meetings"]):
+        nxt = starts[k + 1] if k + 1 < len(starts) else b
+        if record["document"] == "minutes":
+            reg, span = registration_after(text, starts[k], nxt)
+            if reg:
+                if reg.get("receveur"):
+                    reg["receveur_id"] = actor_id(persons, reg["receveur"])
+                m["registration"] = reg
+                consumed.append(span)
+    if record["document"] == "minutes" and record["meetings"] and \
+            all(m.get("registration") for m in record["meetings"]):
+        record["registration"] = None  # it is the first meeting's (no duplicate)
     record["securities"], spans = securities(text, a, b, company, persons)
     consumed += spans
 
@@ -537,8 +567,10 @@ def deed_record(text: str, secs: list[dict], header: str | None, deed_number: st
         reg_window = text[m.start() + reg.start():m.start() + reg.start() + 250].split(";")[0].split("\n\n")[0] \
             if reg else ""
         cited = {"act": act, "date": iso, "date_text": date_text, "notary": notary_name,
-                 "private": bool(re.search(r"(?i)sous\s+seing\s+privé", window)),
-                 "registration": registration(reg_window) if reg else None, "text": window.strip()}
+                 "form": "private" if re.search(r"(?i)sous\s+seing\s+privé", window) else
+                 "public" if re.search(r"(?i)\bnotaire\b|\bM\s*e\b|\bMe\b|minist[eè]re\s+de|devant", window) else None,
+                 "registration": registration(reg_window) if reg else None, "text": window.strip(),
+                 "at": (m.start(), m.start() + len(window))}  # offsets: to find the firm the act describes
         if cited["registration"] and cited["registration"].get("receveur"):
             cited["registration"]["receveur_id"] = actor_id(persons, cited["registration"]["receveur"])
         record["cited_acts"].append(cited)

@@ -46,37 +46,49 @@ def metrics() -> dict:
         d, c, actors = r.get("deed", {}), r.get("company", {}), r.get("actors", [])
         roles = Counter(x for a in actors for x in a.get("roles", []))
         roles.update(c.get("roles", []))
+        positions = Counter(f"{x['position']} ({x.get('change')})" for a in actors for x in a.get("positions_in", []))
         out["deeds"][r["file"]["file_id"]] = {
             "act": (d.get("act") or {}).get("type"), "secondary": (d.get("act") or {}).get("secondary"),
             "date": (d.get("date") or {}).get("iso"), "form": d.get("form"), "notary": (d.get("notary") or {}).get("name"),
             "registration": (d.get("registration") or {}).get("reference"), "deposit": (d.get("deposit") or {}).get("court"),
             "meetings": len(d.get("meetings", [])) + (1 if d.get("meeting") else 0), "company": c.get("name"),
-            "securities": len(c.get("securities", [])), "actors": len(actors), "roles": dict(sorted(roles.items())),
+            "securities": len(c.get("shares", [])), "actors": len(actors), "roles": dict(sorted(roles.items())),
+            "positions": dict(sorted(positions.items())),
             "object": bool(c.get("object")), "term": {k: (v.get("iso") if isinstance(v, dict) else v)
                                                       for k, v in (c.get("term") or {}).items()},
             "seat_at": ((c.get("seat") or {}).get("at") or {}).get("name"),
             "contributions": sum(len(a.get("contribution", [])) for a in actors),
+            "clauses": {k: c[k] if isinstance(c.get(k), (dict, str)) else len(c.get(k) or [])
+                        for k in ("financial_year_end", "general_meeting", "profit_distribution", "voting_rights")},
+            "acts": {"company": len(c.get("acts", [])), "firms": sum(len(a.get("acts", [])) for a in actors),
+                     "deed": len(r.get("cited_acts", []))},
             "qa": qa.get(r["file"]["file_id"], {})}
-    roles, totals = Counter(), Counter()
+    roles, totals, positions = Counter(), Counter(), Counter()
     for f in GOLD_OUT.glob("*/*.ner.json"):
         r = json.loads(f.read_text(encoding="utf-8"))
         totals["tasks"] += 1
         d = r.get("deed", {})
         totals["meetings"] += len(d.get("meetings", [])) + (1 if d.get("meeting") else 0)
-        totals["securities"] += len((r.get("company") or {}).get("securities", []))
+        totals["securities"] += len((r.get("company") or {}).get("shares", []))
         totals["acts"] += bool((d.get("act") or {}).get("type"))
         c = r.get("company") or {}
         totals["object"] += bool(c.get("object"))
         totals["term"] += bool(c.get("term"))
-        totals["seat_address"] += bool((c.get("seat") or {}).get("address"))
+        totals["seat_address"] += bool((c.get("seat") or {}).get("street_address"))
         totals["contributions"] += sum(len(a.get("contribution", [])) for a in r.get("actors", []))
+        for k in ("financial_year_end", "general_meeting", "profit_distribution", "voting_rights"):
+            totals[k] += bool(c.get(k))
+        totals["company_acts"] += len(c.get("acts", []))
+        totals["firm_acts"] += sum(len(a.get("acts", [])) for a in r.get("actors", []))
         roles.update((r.get("company") or {}).get("roles", []))
         for a in r.get("actors", []):
             totals["actors"] += 1
             roles.update(a.get("roles", []))
             for k in ("occupation", "position", "relatives", "holdings", "distinctions"):
                 totals[k] += len(a.get(k, []))
-    out["gold"] = {"totals": dict(sorted(totals.items())), "roles": dict(sorted(roles.items()))}
+            positions.update(f"{x['position']} ({x.get('change')})" for x in a.get("positions_in", []))
+    out["gold"] = {"totals": dict(sorted(totals.items())), "roles": dict(sorted(roles.items())),
+                   "positions": dict(sorted(positions.items()))}
     return out
 
 

@@ -31,6 +31,7 @@ class Deed:
     title: str | None = None
     source_file: str | None = None
     publication: dict = field(default_factory=dict)  # {text, date, pages}
+    year: int | None = None  # the Moniteur year: from the file name `YEAR_…`, else the header's publication date
     warnings: list = field(default_factory=list)
     continued: bool = False
 
@@ -94,13 +95,18 @@ def load(path: Path) -> Deed:
                 deed_number=(str(record.get("internal_record_number") or "").strip(" .") or None),
                 title=record.get("record_title"),
                 source_file=f"{Path(path).parent.name}/{Path(path).name}" if Path(path).name == "OCR.json" else Path(path).name)
-    headers, numbers = [], []
+    headers, numbers, page_numbers = [], [], []
     for page in data.get("pages", []):
+        page_numbers.append(None)
         elements = sorted(page.get("elements", []), key=lambda e: e.get("reading_order", 0))
         for k, e in enumerate(elements):
             text = ((e.get("ocr") or {}).get("text") or "").strip()
             if e.get("label") == "Page-header":
-                (numbers if re.fullmatch(r"\d{1,4}", text) else headers).append(text)
+                if re.fullmatch(r"\d{1,4}", text):
+                    numbers.append(text)
+                    page_numbers[-1] = int(text)
+                else:
+                    headers.append(text)
                 continue
             if e.get("label") == "Page-footer":
                 continue
@@ -127,9 +133,43 @@ def load(path: Path) -> Deed:
     if pub:
         iso, _ = parse_date(pub.group(1))
         deed.publication = {"text": pub.group(0), "date": iso}
-    if numbers:
-        deed.publication["pages"] = f"{numbers[0]}–{numbers[-1]}" if len(numbers) > 1 else numbers[0]
+    pages = infer_pages(page_numbers)
+    if pages:
+        first, last = pages
+        deed.publication["pages"] = f"{first}–{last}" if last != first else str(first)
+        if numbers and (first != int(numbers[0]) or last != int(numbers[-1])):
+            deed.warnings.append("Moniteur page number inferred for a page without a readable number (cropped header)")
+    deed.year = year_of(path)
+    pub_year = int(deed.publication["date"][:4]) if deed.publication.get("date") else None
+    if deed.year is None:
+        deed.year = pub_year
+        if pub_year:
+            deed.warnings.append("year not in the file name (YEAR_…): taken from the page header")
+    elif pub_year and pub_year != deed.year:
+        deed.warnings.append(f"file name year {deed.year} differs from the page header's {pub_year}")
     return deed
+
+
+def infer_pages(page_numbers: list[int | None]) -> tuple[int, int] | None:
+    """ (first, last) Moniteur page of a deed: one scan is one printed page, so a page whose header number is missing
+        (cropped) is numbered from its neighbours (`[None, 171, 172, 173]` -> 170–173). """
+    known = [(i, n) for i, n in enumerate(page_numbers) if n is not None]
+    if not known:
+        return None
+    if any(n - i != known[0][1] - known[0][0] for i, n in known):  # not consecutive: keep what is printed
+        return known[0][1], known[-1][1]
+    offset = known[0][1] - known[0][0]
+    return offset, offset + len(page_numbers) - 1
+
+
+def year_of(path: Path) -> int | None:
+    """ The Moniteur year in the file name (`1886_…_….json`), or in the record folder's name for `<folder>/OCR.json`. """
+    path = Path(path)
+    for name in (path.stem, path.parent.name):
+        m = re.match(r"((?:18|19|20)\d{2})_", name)
+        if m:
+            return int(m.group(1))
+    return None
 
 
 def natural_key(path: Path):
@@ -157,3 +197,18 @@ def deeds(paths: list[Path]) -> list[Deed]:
     """ The deeds of OCR JSON files or of folders holding them (see ocr_files); the deed id is the record id inside
         the JSON, never the file name. """
     return [load(f) for f in ocr_files(paths)]
+
+
+def apply_corrections(deeds: list[Deed], path: Path) -> None:
+    """ Deed numbers misprinted in the Moniteur and corrected in its table of contents, from a CSV with the columns
+        year, printed_number, number: the deed gets the correct number; the printed one goes into a warning. """
+    import csv
+
+    fixes = {(int(r["year"]), r["printed_number"].strip()): r["number"].strip()
+             for r in csv.DictReader(open(path, encoding="utf-8"))}
+    for deed in deeds:
+        right = fixes.get((deed.year, deed.deed_number))
+        if right:
+            deed.warnings.append(f"deed number printed as {deed.deed_number}, corrected to {right} (table of contents)")
+            deed.deed_number = right
+

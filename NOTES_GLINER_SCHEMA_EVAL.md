@@ -1,6 +1,6 @@
 # GLiNER NER and deed structuring: notes
 
-## Current state (2026-12-02) — read this first; the sections below are the history, in order
+## Current state (2026-12-14) — read this first; the sections below are the history, in order
 
 **Data and names** (one paths module: `src/utils/gliner_utils/paths.py`; its `LEGACY` map links the older names
 used in the history below — `experiments/project-45-at-…`, `*_conv.json`, `v2_person`, `<id>_NER.json` — to these)
@@ -9,7 +9,7 @@ data/ner/gold/raw/project{45,120}_2026-11-30.json   Label Studio exports as deli
 data/ner/gold/clean/project{45,120}.json            after clean_export (conventions + reviewed additions)
 data/ner/gold/reviewed_additions.json               accepted gold_suggest additions
 data/ner/unlabelled/pages_2026-11-30/               silver-label source
-data/ner/test_deeds/<record_id>-<slug>/OCR.json     7 company deeds (94 106 189 241 243 577 608)
+data/ner/test_deeds/1880_<record_id>_<slug>/OCR.json  7 company deeds (94 106 189 241 243 577 608); YEAR_ as in production
 schema_variants/descriptions/<domain>.json          descriptions per domain (fix_fr / fix_bilingual: zero-shot variants)
 model/gliner/adapters/gliner2-person-gold/          production person adapter (gliner25-person-gold: GLiNER2.5)
 model/gliner/adapters/cv_<domain>/fold<i>/<config>/ CV adapters; scores in output/cv_<domain>/summary.md
@@ -33,6 +33,10 @@ GPU only in windows the user approves; one block per fold:
 
 **Structuring pipeline**: `src/processors/text_processor/structure/README.md` (run a batch, output files, roles,
 QA, regression). Rules general only (production: 1M+ deeds); every rule change goes through `regression.py`.
+Record format v6 (2026-12-14, after the domain expert's review `NER_actoren_evaluatie.pdf`): deed year / deed_key /
+form + document, company clauses (financial year end, general meeting, profit distribution, voting rights, acts),
+actors with full occupation, domicile / residence / seat, legal form and acts of firms, roles vs positions_in with
+change (appointed / left / in office). Field list: docstring of `structure/export.py`.
 
 **Open items**: date folds 1–2 and securities CV; swap the CV winners into `structure/domains.json`; LoRA for
 the domains where an adapter beats zero-shot clearly; review spans of the gold (project-45).

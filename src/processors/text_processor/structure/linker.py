@@ -18,6 +18,11 @@
     Roles (`roles` of a mention): party (a listed comparant of the deed), founder (a party of a deed that founds the
     company), liquidator, administrator / auditor / director (appointed in a `sont nommés … :` list), partner,
     subscriber, representative, notary, witness, official (registration, legalisation); `mentioned` when none applies.
+    Functions are also kept with their change (`functions` of a mention -> `positions` of a person: {position, of,
+    change: appointed | left | in office}); the export moves them out of the roles (export.FUNCTION_ROLES).
+    Attributes: the full occupation (full_occupations), the city typed as domicile / residence / seat with the street
+    address and region after it (place_of), relatives once on the dependent person, minors represented by their
+    guardian, a firm represented by the persons listed under it.
 
     Input entities: dicts with label, text, start, end (offsets in the deed text) and optionally confidence.
 """
@@ -26,7 +31,8 @@ import re
 
 from src.processors.text_processor.structure.acts import ACTS as _ACTS
 from src.processors.text_processor.structure.merge import merge_parties, surname_text
-from src.utils.gliner_utils.conventions import (COURT, city_qualifier, is_firm, money_kind,
+from src.processors.text_processor.structure.statutes import place_parts, street_span
+from src.utils.gliner_utils.conventions import (COURT, city_qualifier, is_firm, lexicon_type, money_kind,
                                                 quantity_kind)
 
 REPRESENTED = re.compile(r"(?i)représenté(?:e|s|es)?\s+(?:ici\s+|aux\s+présentes\s+)?par|par\s+l['’]intermédiaire\s+de|"
@@ -50,6 +56,122 @@ CLOSING = re.compile(r"(?i)\blesquel(?:s|les)\b|il\s+a\s+été\s+convenu|ont\s+a
 TOP_LEVEL = re.compile(r"(?:^|\n)\s*\d{1,2}\s*(?:°|º|\^\s*\{?\s*(?:o|\\circ)\s*\}?)")
 # `directeur du collège royal à Ath`: a few lowercase words of the occupation before the city
 LONG_OCCUPATION = re.compile(r"^\s*(?:du|de\s+la|de\s+l['’]|des|de|au|aux)\s+[a-zà-ÿ'’ -]{2,40}?\s+(?:à|au|en)\s*$")
+
+# the full occupation (a post-step on the occupation spans): `ancien notaire`, `ex-bourgmestre` on the left; on the
+# right its complement up to a comma, `à <City>` or the residence (`négociant en métal`, `professeur au collège royal`,
+# `ingénieur au chemin de fer de l'ouest français`); not a place (`négociant de Gand,`), a person (`employé de M. X`)
+# or the deed's company (`de ladite société`)
+OCC_LEFT = re.compile(r"(?i)(?<![\w-])(?:ancien(?:ne)?s?\s+|ex-\s*)$")
+OCC_RIGHT = re.compile(r"(?i)^(?:en|au|aux|à\s+la|à\s+l['’]|de\s+la|de\s+l['’]|des|du|de|d['’])(?:(?<=['’])|\s+)"
+                       r"(?=[\wà-ÿ«])(?!(?:la\s+même\s+|même\s+)?résid|(?-i:[A-ZÀ-Ý])[\wà-ÿ'’-]+\s*(?:[,;.]|$)|(?:M|MM|Mme|Mlle|Me)\b|son\b|sa\b|"
+                       r"ses\b|leurs?\b|cette\b|ce\b|ces\b|ladite\b|lesdite?s\b|la\s+(?:dite|susdite|présente)\b|"
+                       r"la\s+soci|l['’]acte\b|\d)"
+                       r"[^,;:\n()]{1,70}?(?=\s*(?:[,;:()]|\.\s|\.$|\n|$)|\s+(?:à|lez|sous)\s+(?-i:[A-ZÀ-Ý])|"
+                       r"\s+(?:et\s+)?(?:demeurant|domicilié|résidant|habitant|y\s+demeurant|né|née|agissant|époux|"
+                       r"épouse|veuve|fils|fille)\b)")
+ANCIEN_AFTER_NAME = re.compile(r"^\s*,\s*((?:ancien(?:ne)?|ex-)\s*[a-zà-ÿ][a-zà-ÿ-]{2,})(?=[\s,;.])")
+SHARE_WORD = re.compile(r"(?i)\b(?:actions?|parts?|obligations?|titres?|coupons?)\b")
+OCC_PAIR = re.compile(r"^\s+et\s+$")  # `commissionnaire et expéditeur`: one occupation
+NO_OCCUPATION = re.compile(r"(?i)(?<![\w-])sans\s+(?:profession|état|emploi|occupation)(?![\w-])")
+# the kind of an actor's city, by the words before it (persons: domicile; notaries: residence; firms: seat)
+SEAT_CUE = re.compile(r"(?i)(?:siège(?:\s+social)?(?:\s+est\s+(?:fixé|établi))?|établie?s?|sise?s?|"
+                      r"gevestigd)\s+(?:à|au|en|te|in)\s*$")
+HOME_CUE = re.compile(r"(?i)(?:demeur\w*|domicili\w*|habit\w*|wonende|woonachtig)\s+(?:à|au|en|te|in)\s*$")
+OFFICE_CUE = re.compile(r"(?i)(?:résid\w*|de\s+résidence)\s+(?:à|au|en|te|in)\s*$")
+
+
+def model_span(e: dict) -> list[dict]:
+    """ The entities as the model gave them, before a post-step changed them (kept in `ner`). """
+    return e.get("ner") or [{k: e[k] for k in ("label", "text", "start", "end", "confidence") if k in e}]
+
+
+def full_occupations(text: str, entities: list[dict]) -> list[dict]:
+    """ Occupation spans widened to the full occupation (OCC_LEFT, OCC_RIGHT), two joined by `et` as one, a lexicon
+        word relabelled (`commissionnaire` is an occupation, not a corporate position) and `sans profession` added. """
+    places = {e["start"] for e in entities if e["label"] in ("city", "country", "person")}
+    added = []
+    for p in entities:  # `M. François Fournier, ancien sous-préfet`: the NER missed it, the `ancien` formula holds
+        m = ANCIEN_AFTER_NAME.match(text[p["end"]:p["end"] + 60]) if p["label"] == "person" else None
+        if m and not any(e["label"] in ("occupation", "corporate_position") and e["start"] < p["end"] + m.end(1)
+                         and p["end"] + m.start(1) < e["end"] for e in entities):
+            a, b = p["end"] + m.start(1), p["end"] + m.end(1)
+            added.append({"label": "occupation", "text": text[a:b], "start": a, "end": b, "confidence": 1.0,
+                          "rule": "ancien"})
+    entities = sorted(entities + added, key=lambda e: (e["start"], -e["end"]))
+    out = []
+    for e in entities:
+        if e["label"] in ("occupation", "corporate_position"):
+            kind = lexicon_type(e["text"])
+            e = {**e, "label": kind, "ner": model_span(e)} if kind and kind != e["label"] else e
+        if e["label"] == "occupation":
+            start, end = e["start"], e["end"]
+            left = OCC_LEFT.search(text[max(0, start - 12):start])
+            start -= len(left.group(0)) if left else 0
+            gap = re.match(r"[ \t]+", text[end:end + 4])  # the complement follows after a space
+            right = OCC_RIGHT.match(text[end + gap.end():end + gap.end() + 90]) if gap else None
+            if right and SHARE_WORD.search(right.group(0)):  # `propriétaire de dix actions`: a holding
+                right = None
+            if right:
+                head = end + gap.end() + len(re.match(r"\S+\s*", right.group(0)).group(0))
+                if not any(head <= a <= head + 2 for a in places):
+                    end += gap.end() + right.end()
+            if (start, end) != (e["start"], e["end"]):
+                e = {**e, "start": start, "end": end, "text": text[start:end], "ner": model_span(e)}
+        out.append(e)
+    joined = []
+    for e in out:  # `commissionnaire et expéditeur`
+        if joined and e["label"] == "occupation" and joined[-1]["label"] == "occupation" \
+                and joined[-1]["end"] <= e["start"] and OCC_PAIR.match(text[joined[-1]["end"]:e["start"]]):
+            joined[-1] = {**joined[-1], "end": e["end"], "text": text[joined[-1]["start"]:e["end"]],
+                          "ner": model_span(joined[-1]) + model_span(e)}
+            continue
+        joined.append(e)
+    for m in NO_OCCUPATION.finditer(text):
+        if not any(e["start"] < m.end() and m.start() < e["end"] for e in joined):
+            joined.append({"label": "occupation", "text": m.group(0), "start": m.start(), "end": m.end(),
+                           "confidence": 1.0, "rule": "no occupation"})
+    return sorted(joined, key=lambda e: (e["start"], -e["end"]))
+
+
+def city_kind(text: str, record: dict) -> str:
+    """ seat for a firm (also `demeurant à`) or after a seat cue; residence for `résidant à` or a notary;
+        else domicile. """
+    before = text[max(0, record["city"]["start"] - 40):record["city"]["start"]]
+    if SEAT_CUE.search(before) or record["type"] == "organisation":
+        return "seat"
+    if OFFICE_CUE.search(before):
+        return "residence"
+    if HOME_CUE.search(before):
+        return "domicile"
+    if any(re.search(r"(?i)notai|notaris", v["text"]) for v in record["occupation"]):
+        return "residence"
+    return "domicile"
+
+
+def place_of(text: str, record: dict, limit: int) -> None:
+    """ The city's kind, and the street address and arrondissement / province / country written right after it. """
+    city = record["city"]
+    city["kind"] = city_kind(text, record)
+    if city["kind"] == "seat" and record["type"] == "person":  # `propriétaire de parts de la Société X, ayant son
+        record["city"] = record["city_qualifier"] = None      # siège à Anvers`: the firm's seat, not the person's
+        return
+    after = text[city["end"]:min(limit, city["end"] + 160)]
+    cut = re.search(r";|\.\s|\n\n|\s+et\s+(?:de\s+)?(?:M|MM|Mme|Mlle|Me)\b|,\s*(?:M|MM|Mme|Mlle|Me)\.?\s|"
+                    r",\s*(?:agissant|ici|représenté|lequel|laquelle|lesquels|tous|toutes)\b", after)
+    after = after[:cut.start()] if cut else after
+    if record["street_address"] is None:
+        span = street_span(after)
+        if span:
+            a, b = city["end"] + span[0], city["end"] + span[1]
+            record["street_address"] = {"text": text[a:b], "start": a, "end": b, "confidence": 1.0}
+    parts = place_parts(after)
+    for k in ("arrondissement", "province"):
+        if parts.get(k):
+            record[k] = parts[k]
+    if parts.get("country") and record["country"] is None:
+        i = city["end"] + after.find(parts["country"])
+        record["country"] = {"text": parts["country"], "start": i, "end": i + len(parts["country"]), "confidence": 1.0}
+
 
 # a company field is only filled with a value that looks like one (zero-shot NER mixes types here)
 LEGAL_FORM = re.compile(r"(?i)soci[ée]t[ée]|commandite|anonyme|coopérative|nom\s+collectif|vennootschap|"
@@ -81,6 +203,50 @@ LIQUIDATION = re.compile(r"(?i)chargée?s?\s+de\s+(?:la\s+)?liquidation|nommée?
 APPOINTED = re.compile(r"(?i)\b(?:sont|est|ont\s+été|a\s+été)\s+nommée?s?\b([^.:;]{0,80}?):")
 APPOINTED_ROLE = [(re.compile(r"(?i)administrat"), "administrator"), (re.compile(r"(?i)commissaire"), "auditor"),
                   (re.compile(r"(?i)liquidat"), "liquidator"), (re.compile(r"(?i)directeur|gérant|directrice"), "director")]
+# a function in a company, by its words (the first that matches): `directeur-gérant` = `gérant` (manager)
+POSITIONS = [(r"vice-?\s*président", "vice-chairman"), (r"président\s+du\s+conseil", "chairman"),
+             (r"administrat\w*[-\s]+délégué", "managing director"), (r"administrat", "administrator"),
+             (r"commissaire", "auditor"), (r"directeur[-\s]+gérant|\bgérante?s?\b", "manager"),
+             (r"directeur|directrice", "director"), (r"liquidat", "liquidator"),
+             (r"commanditaire", "limited partner"), (r"\bassociée?s?\b", "partner"),
+             (r"agent\s+comptable|\bcomptable\b", "accountant"), (r"fondée?\s+de\s+pouvoirs?", "proxy holder")]
+
+
+def position_of(words: str) -> str | None:
+    """ The canonical position of a function's words (`directeur-gérant` -> manager), else None. """
+    return next((name for pattern, name in POSITIONS if re.search("(?i)" + pattern, words)), None)
+
+
+def signing_for(text, at, parties, records, entities, header) -> int | None:
+    """ The firm a signature is given for: None for the deed's company (no other firm named in the lines before the
+        signature, or the firm of the deed's title), the firm's mention, or -1 for a firm that is no actor. """
+    from src.processors.text_processor.structure.merge import firm_key
+    window = (max(0, at - 150), at)
+    gap = text[window[0]:at]
+    cut = gap.rfind("\n\n")
+    floor = window[0] + (cut + 2 if cut >= 0 else 0)
+    named = [e for e in entities if e["label"] == "organization_name" and floor <= e["start"] and e["end"] <= at]
+    if not named:
+        return None
+    e = named[-1]
+    firm = next((k for k, p in enumerate(parties) if records[k]["type"] == "organisation"
+                 and firm_key(p["text"]) == firm_key(e["text"])), None)
+    if firm is not None:
+        return firm
+    titled = header and any(x["label"] == "organization_name" and header[0] <= x["start"] < header[1]
+                            and firm_key(x["text"]) == firm_key(e["text"]) for x in entities)
+    return None if titled else -1
+
+
+def add_function(record: dict, position: str, change: str, of: int | None = None) -> None:
+    """ A function of a mention in the deed's company (of None) or in a firm (its mention): change appointed (`sont
+        nommés`, `est réélu`, `chargés de la liquidation`, joining partner), left (`en remplacement de`, retiring
+        partner) or in office (signing as such, a listed partner's position). """
+    entry = (position, change, of)
+    if entry not in record.setdefault("functions", []):
+        record["functions"].append(entry)
+
+
 LIST_LINE = re.compile(r"^\s*(?:MM?\.|Mme|Mlle|Me|M\^\{me\}|[A-Z]\.\s|\d{1,2}\s*[°º)]|[-–•])")
 # `en présence d'Étienne Savoye, marchand, et Léopold Brunel, zingueur, tous deux demeurant à Ath, témoins requis`
 IN_PRESENCE = re.compile(r"(?i)en\s+(?:la\s+)?présence\s+(?:de|d['’]|des|du)\s*")
@@ -211,7 +377,7 @@ def section_of(secs: list[dict], offset: int) -> str:
     return next((sec["label"] for sec in secs if sec["start"] <= offset < sec["end"]), "deed")
 
 
-RECEVEUR_SIGNED = re.compile(r"(?i)le\s+receveur,?\s*\(?\s*sign[ée]\s*\)?\s*,?\s*"
+RECEVEUR_SIGNED = re.compile(r"(?i)le\s+receveur(?:\s+intérimaire|\s+p\.\s*i\.)?,?\s*\(?\s*sign[ée]\s*\)?\s*,?\s*"
                              r"(?-i:([A-ZÀ-Ý][A-ZÀ-Ý'’\-]+(?:\s+[A-ZÀ-Ý][A-ZÀ-Ý'’\-]+){0,3}))")
 
 
@@ -309,6 +475,7 @@ def link(text: str, entities: list[dict], header: tuple[int, int] | None = None)
             e["label"], e["end"] = "organization_name", e["end"] + tail.end()
             e["text"] = text[e["start"]:e["end"]]
     entities = [e for e in entities if not (e["label"] == "occupation" and NOT_OCCUPATION.match(e["text"].strip()))]
+    entities = full_occupations(text, entities)
     secs = sections(text)
     stops = boundaries(text)
     parties = [e for e in entities if e["label"] in PARTY_TYPES
@@ -435,13 +602,20 @@ def link(text: str, entities: list[dict], header: tuple[int, int] | None = None)
                     continue  # already this city (the last of the list, in its own chain)
                 break
             records[k]["city"] = value(e)
-    signers_role, signed = {}, set()
+    for r in records:  # the city's kind (domicile / residence / seat), street address and region
+        if r["city"] is not None:
+            limit = min([q["start"] for q in parties if q["start"] >= r["city"]["end"]] + [len(text)])
+            place_of(text, r, limit)
+    signers_role, signed, signed_at = {}, set(), {}
     for m in SIGNED.finditer(text):  # signature lists: who signs; `Les administrateurs : (Signé) A, B` -> their position
         end = text.find("\n\n", m.end())
         end = len(text) if end < 0 else end
         nxt = re.search(r"\(\s*sign|\b[Ll](?:es|e|a)\s+[a-zéèêàç-]+(?:\s+[a-zéèêàç'’-]+){0,4}\s*:", text[m.end():end])
         end = m.end() + nxt.start() if nxt else end  # `… J.-B. FROMON Le président du conseil : (Signé) L. HAQUIN`
-        signed |= {k for k, p in enumerate(parties) if m.end() <= p["start"] < end}
+        for k, p in enumerate(parties):
+            if m.end() <= p["start"] < end:
+                signed.add(k)
+                signed_at.setdefault(k, m.start())
         head = SIGNERS_ROLE.search(text[max(0, m.start() - 50):m.start()])
         if not head or not re.search(r"(?i)administrat|commissaire|directeur|gérant|liquidat|membre|associé|"
                                      r"président|secrétaire", head.group(1)):
@@ -453,6 +627,9 @@ def link(text: str, entities: list[dict], header: tuple[int, int] | None = None)
                 signers_role[k] = head.group(1)
     represented = representation(text, parties, records)
     members, partner = firm_members(text, parties, records, represented)
+    firm_listed: dict[int, set[int]] = {}  # firm mention -> the members it is represented by
+    for i, firm in members.items():
+        firm_listed.setdefault(firm, set()).add(i)
     deed = [sec for sec in secs if sec["label"] == "deed"]
     witnesses = witness_lists(text, parties, records)
     for i, r in enumerate(records):
@@ -471,12 +648,15 @@ def link(text: str, entities: list[dict], header: tuple[int, int] | None = None)
             r["roles"].append("founder")
     for i, role in appointments(text, entities, parties).items():
         add_role(records[i], role)
+        add_function(records[i], role, "appointed")
     for i in liquidators(text, parties, records, deed):
         add_role(records[i], "liquidator")
+        add_function(records[i], "liquidator", "appointed")
     for i in contributors(text, parties, records, deed):
         add_role(records[i], "contributor")
     for i, role in inline_appointments(text, parties, records).items():
         add_role(records[i], role)
+        add_function(records[i], role.removeprefix("former "), "left" if role.startswith("former ") else "appointed")
     heading_role = {"administrat": "administrator", "commissaire": "auditor", "directeur": "director",
                     "gérant": "director", "liquidat": "liquidator"}
     for k, word in signers_role.items():  # `Les administrateurs : (Signé) …`: serving administrators
@@ -484,8 +664,16 @@ def link(text: str, entities: list[dict], header: tuple[int, int] | None = None)
         if role:
             add_role(records[k], role)
     for k in signed | set(signers_role):  # who signs (`Pour extrait conforme : Le directeur-gérant, (Signé) X`)
-        if records[k]["type"] == "person" and records[k]["roles"] == ["mentioned"]:
-            records[k]["roles"] = ["signatory"]
+        if records[k]["type"] == "person":
+            add_role(records[k], "signatory")
+            # signing as such: `Les administrateurs : (Signé) …`, `Le directeur-gérant, (Signé) X` -> in office, in
+            # the deed's company or in the firm named right before (`Banque de Commerce, société anonyme. Le
+            # président du conseil, (Signé) X`); none for a firm that is no actor
+            of = signing_for(text, signed_at.get(k, parties[k]["start"]), parties, records, entities, header)
+            for words in [signers_role.get(k, "")] + [v["text"] for v in records[k]["role"]]:
+                position = position_of(words)
+                if position and position != "partner" and of != -1:
+                    add_function(records[k], position, "in office", of)
     for pattern, role in ((PARTNER_OUT, "retiring partner"), (PARTNER_IN, "incoming partner")):
         for m in pattern.finditer(text):  # the subject: the last person before it in the same clause
             k = next((k for k in reversed(range(len(parties))) if parties[k]["end"] <= m.start()
@@ -493,10 +681,26 @@ def link(text: str, entities: list[dict], header: tuple[int, int] | None = None)
             if k is not None and not sentence_end(text[parties[k]["end"]:m.start()]) and \
                     not re.search(r"[;]|\bet\s+(?:M|MM)\.", text[parties[k]["end"]:m.start()]):
                 add_role(records[k], role)
+                add_function(records[k], "partner", "left" if role.startswith("retiring") else "appointed")
+    for i, kind in partner.items():  # `Tous associés commanditaires de ladite firme`: partners of the firm
+        add_function(records[i], kind, "in office", members[i])
     kin = kinship(text, parties, records, represented)
-    for i, _, _ in kin:  # a person named only as someone's relative (the minors of a guardian, a late husband)
-        if records[i]["roles"] == ["mentioned"]:
-            records[i]["roles"] = ["relative"]
+    guardianship = [(g, c) for g, r, c in kin if r == "guardian"]
+    kin = [x for x in kin if x[1] != "guardian"]
+    for i, _, j in kin:  # a person named only as someone's relative (the minors of a guardian, a late husband)
+        for k in (i, j):
+            if records[k]["roles"] == ["mentioned"]:
+                records[k]["roles"] = ["relative"]
+    for g, c in guardianship:  # `… agissant comme tutrice de ses enfants mineurs A, B, C`: the minors are parties,
+        represented.setdefault(c, g)  # represented by their guardian
+        add_role(records[g], "representative")
+        if "party" in records[g]["roles"]:
+            for role in ["party"] + (["founder"] if "founder" in records[g]["roles"] else []):
+                add_role(records[c], role)
+            records[c]["roles"] = [x for x in records[c]["roles"] if x != "relative"]
+    for i, firm in members.items():  # the persons listed under `La Société X, ici représentée par :` act for it
+        if firm_listed.get(firm) and i in firm_listed[firm]:
+            add_role(records[i], "representative")
     holdings = []  # (mention, securities text, firm mention or name)
     for i, p in enumerate(parties):
         if records[i]["type"] != "person":
@@ -528,6 +732,12 @@ def link(text: str, entities: list[dict], header: tuple[int, int] | None = None)
         persons[index[i]].setdefault("member_of", [])
         if index[firm] not in persons[index[i]]["member_of"]:
             persons[index[i]]["member_of"].append(index[firm])
+        persons[index[firm]].setdefault("represented_by", [])  # `ici représentée par : A. M. X ; B. M. Y`
+        persons[index[i]].setdefault("represents", [])
+        if index[i] not in persons[index[firm]]["represented_by"]:
+            persons[index[firm]]["represented_by"].append(index[i])
+        if index[firm] not in persons[index[i]]["represents"]:
+            persons[index[i]]["represents"].append(index[firm])
     for i, relation, j in kin:  # mention i is the <relation> of mention j
         entry = {"relation": relation, "of": index[j]}
         if index[i] != index[j] and entry not in persons[index[i]].setdefault("relatives", []):
@@ -536,14 +746,20 @@ def link(text: str, entities: list[dict], header: tuple[int, int] | None = None)
         entry = {"security": security, "of": index[firm] if isinstance(firm, int) else firm}
         if entry not in persons[index[i]].setdefault("holdings", []):
             persons[index[i]]["holdings"].append(entry)
-    for i, position, j in positions:  # mention i holds a position in firm j
-        entry = {"position": position, "of": index[j]}
+    functions = [(i, position_of(position) or position, "in office", j) for i, position, j in positions]
+    functions += [(i, position, change, of) for i, r in enumerate(records) for position, change, of in r.get("functions", [])]
+    for i, position, change, j in sorted(functions, key=lambda f: parties[f[0]]["start"]):
+        # mention i: a position in firm j (None: the deed's company), appointed / left / in office
+        entry = {"position": position, "of": "company" if j is None else index[j], "change": change}
         if entry not in persons[index[i]].setdefault("positions", []):
             persons[index[i]]["positions"].append(entry)
     for i, j in widow_of.items():
         persons[index[i]].setdefault("widow_of", [])
         if index[j] not in persons[index[i]]["widow_of"]:
             persons[index[i]]["widow_of"].append(index[j])
+    for person in persons:  # `relative` only for who takes no other part in the deed (the kinship is in relatives)
+        if len(person.get("roles", [])) > 1:
+            person["roles"] = [x for x in person["roles"] if x != "relative"]
     for person in persons:  # the sections a person appears in, the deed first
         labels = {r["section"] for r in records if any(m is r["name"] or m == r["name"] for m in person["mentions"])}
         person["sections"] = sorted(labels, key=lambda x: (x != "deed", x))
@@ -595,11 +811,11 @@ def representation(text: str, parties: list[dict], records: list[dict] | None = 
     return out
 
 
-def firm_members(text, parties, records, represented) -> tuple[dict[int, int], set[int]]:
+def firm_members(text, parties, records, represented) -> tuple[dict[int, int], dict[int, str]]:
     """ The persons listed under a firm (`1° La Société … représentée par : A. M. X … ; B. M. Y …`) until the next
         top-level list number: mention -> firm mention; and those called partners (`Tous associés … de ladite
         firme`). Representatives of someone else are not members. """
-    members, partners = {}, set()
+    members, partners = {}, {}
     representatives = set(represented.values())
     for i, p in enumerate(parties):
         if records[i]["type"] != "organisation":
@@ -612,11 +828,14 @@ def firm_members(text, parties, records, represented) -> tuple[dict[int, int], s
         end = top.start() if top else len(text)
         block = [j for j in range(i + 1, len(parties)) if parties[j]["start"] < end and records[j]["type"] == "person"
                  and j not in representatives and listed(text, parties[j]["start"])]  # the listed partners only
-        said_partners = bool(re.search(r"(?i)\bassociés?\b", text[nxt:end]))
+        said = re.search(r"(?i)\bassociés?\b", text[nxt:end])
+        limited = re.search(r"(?i)\bassociés?\s+commanditaires?\b", text[nxt:end])
         for j in block:
             members[j] = i
-            if said_partners:
-                partners.add(j)
+            own = " ".join(v["text"] for v in records[j]["role"])  # `associé et gérant`: a general partner
+            if said:
+                partners[j] = "limited partner" if limited and position_of(own) not in ("partner", "manager") \
+                    else "partner"
     return members, partners
 
 
@@ -671,16 +890,13 @@ def kinship(text, parties, records, represented) -> list[tuple[int, str, int]]:
             if late:
                 father = next((k for k in people if parties[guardian]["end"] + late.end() <= parties[k]["start"] < m.start()), None)
         for c in children:
-            if guardian is not None:
+            if guardian is not None:  # the guardian (`tutrice`) represents the minors: see link()
                 out += [(c, "child", guardian), (guardian, "guardian", c)]
             if father is not None and father != c:
                 out.append((c, "child", father))
-    inverse = {"son": "parent", "daughter": "parent", "child": "parent", "father": "child", "mother": "child",
-               "guardian": "ward", "husband": "wife", "wife": "husband", "brother": "sibling", "sister": "sibling",
-               "brother-in-law": "sibling-in-law", "sister-in-law": "sibling-in-law", "son-in-law": "parent-in-law",
-               "daughter-in-law": "parent-in-law", "nephew": "uncle or aunt", "niece": "uncle or aunt",
-               "uncle": "nephew or niece", "aunt": "nephew or niece", "cousin": "cousin"}
-    out += [(j, inverse[r], i) for i, r, j in out if r in inverse]
+    # each relation once, on the dependent person: `M. X, son père` -> X's child relation on the other side
+    dependent = {"father": "child", "mother": "child", "uncle": "nephew or niece", "aunt": "nephew or niece"}
+    out = [(j, dependent[r], i) if r in dependent else (i, r, j) for i, r, j in out]
     return list(dict.fromkeys(out))
 
 

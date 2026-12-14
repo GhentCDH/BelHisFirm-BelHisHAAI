@@ -4,8 +4,7 @@
                    to the next article / title heading (in an extract without articles: to the end of the paragraph)
     term           duration (`Sa durée est de trente années`, `pour un terme de neuf années`), start (`commencera le
                    1er février 1880`, `prend cours aujourd'hui`, `à partir du jour de sa constitution` -> the deed date)
-                   and end (`finira le 1er juillet 1888`, `finissant à la même époque l'an 1889`); an end not written
-                   is computed from start + duration in years (marked `computed`)
+                   and end (`finira le 1er juillet 1888`, `finissant à la même époque l'an 1889`), only when written
     seat           `Le siège de la société est fixé à Ethe, au domicile de M. Thomas Fery-Capon`: city, street address,
                    the person at whose home it is; transfers (`Le siège social de Louvain est transporté de chez M.
                    Robert Peters chez M. Prosper Keulemans`)
@@ -23,7 +22,7 @@ import re
 from datetime import date
 
 from src.processors.text_processor.structure.acts import AMOUNT_FR, number, parse_date, sentences
-from src.utils.gliner_utils.conventions import STREET_WORD, city_qualifier
+from src.utils.gliner_utils.conventions import STREET_WORD
 
 HEADING = re.compile(r"(?:\b(?:Art(?:icle)?\.?|ART\.?)\s*\d+\s*(?:er|e|bis|ter)?\s*[.:—–-]|\bTITRE\s+[IVX\d]|\bCHAPITRE\s+[IVX\d])")
 COMPANY = r"(?:la\s+(?:présente\s+)?société|cette\s+société|elle)"
@@ -215,9 +214,7 @@ def term(text: str, spans: list[tuple[int, int]], deed_iso: str | None) -> tuple
                     out[key] = when
                     used.append((m.start(), m.end() + k))
                     break
-    years = out.pop("_years", None)
-    if "end" not in out and years and (out.get("start") or {}).get("iso"):
-        out["end"] = {"iso": add_years(out["start"]["iso"], years), "computed": True}
+    out.pop("_years", None)  # an end that is not written is not computed (domain review: not relevant)
     return out, used
 
 
@@ -249,15 +246,11 @@ def seat_clause(text: str, statutes: tuple[int, int] | None, deed: tuple[int, in
                 continue
             end = m.end() + city.end()
             seat["city"] = city.group(0)
-            q = city_qualifier(text, end)
-            if q:
-                seat["qualifier"] = q["text"]
             rest = text[end:y]
-            addr = re.search(rf"^\s*(?:\([^)]*\))?\s*,\s*((?:\d+[\w-]*\s*,?\s*)?{STREET_WORD.pattern}[^.;,]*?"
-                             r"(?:,?\s*(?:n[°o]s?\.?|numéros?)?\s*\d+[\w/-]*(?:\s*[-–à]\s*\d+)?)?)(?=\s*[.;,]|\s*$)",
-                             rest, re.IGNORECASE)
+            seat.update(place_parts(rest))
+            addr = street_address(rest)
             if addr:
-                seat["address"] = clean(addr.group(1))
+                seat["address"] = addr
             at = AT_PERSON.search(rest)
             if at:
                 who = person_at(text, end + at.end(), persons)
@@ -296,6 +289,52 @@ def transfers_spans(text: str, deed: tuple[int, int], persons: list[dict], seat:
             seat.setdefault("transfers", []).append({k2: v for k2, v in item.items() if v})
             used.append((m.start(), y))
     return used
+
+
+COUNTRIES = (r"Belgique|France|Pays-Bas|Hollande|Allemagne|Prusse|Angleterre|Grande-Bretagne|Ecosse|Écosse|Irlande|"
+             r"Luxembourg|Espagne|Portugal|Italie|Russie|Suisse|Autriche(?:-Hongrie)?|Hongrie|États-Unis|Etats-Unis|"
+             r"Amérique|Congo|Égypte|Egypte|Turquie|Grèce|Roumanie|Bulgarie|Serbie|Suède|Norvège|Danemark|Brésil|"
+             r"Argentine|Chili|Pérou|Mexique|Canada|Chine|Japon|Indes|Algérie|Tunisie|Maroc")
+PLACE_NAME = r"(?-i:[A-ZÀ-Ý])[\wà-ÿ'’-]+(?:[\s-](?:et|sur|lez|lès|en|de|du)?[\s-]?(?-i:[A-ZÀ-Ý])[\wà-ÿ'’-]+)*"
+
+
+def place_parts(after_city: str) -> dict:
+    """ arrondissement, province and country written after a city (`Malines (province d'Anvers, Belgique)`, `Ethe,
+        arrondissement judiciaire d'Arlon, province de Luxembourg`), up to the end of the clause. """
+    out = {}
+    m = re.search(rf"(?i)\barrondissement\s+(?:judiciaire\s+|administratif\s+)?(?:de\s+|d['’]\s*)({PLACE_NAME})", after_city)
+    if m:
+        out["arrondissement"] = m.group(1)
+    m = re.search(rf"(?i)\bprovince\s+(?:de\s+|d['’]\s*|du\s+)({PLACE_NAME})", after_city)
+    if m:
+        out["province"] = m.group(1)
+    for m in re.finditer(rf"\b({COUNTRIES})\b", after_city):
+        if not re.search(r"(?i)(?:province|arrondissement[\w\s]*?)\s+(?:de|du|d['’])\s*$", after_city[:m.start()]):
+            out["country"] = m.group(1)
+            break
+    return out
+
+
+ADDRESS = re.compile(rf"^\s*(?:\([^)]*\))?\s*,\s*((?:\d+[\w-]*\s*,?\s*)?{STREET_WORD.pattern}[^.;,]*?"
+                     r"(?:,?\s*(?:n[°o º]s?\.?|numéros?)?\s*\d+[\w/-]*(?:\s*[-–à]\s*\d+)?)?)(?=\s*[.;,]|\s*$)",
+                     re.IGNORECASE)
+
+
+def street_span(after_city: str) -> tuple[int, int] | None:
+    """ (start, end) in `after_city` of the street address right after a city (`, rue Saint-Lazare, n° 110`,
+        `, 127, avenue du Sud`). """
+    addr = ADDRESS.search(after_city)
+    if not addr:
+        return None
+    a, b = addr.span(1)
+    while b > a and after_city[b - 1] in " ,;.:\n":
+        b -= 1
+    return a, b
+
+
+def street_address(after_city: str) -> str | None:
+    span = street_span(after_city)
+    return clean(after_city[span[0]:span[1]]) if span else None
 
 
 def surname_of(variant: str) -> str:
@@ -375,15 +414,155 @@ def contributions(text: str, deed: tuple[int, int], persons: list[dict]) -> tupl
     return out, used
 
 
+MONTHS = {"janvier": 1, "février": 2, "fevrier": 2, "mars": 3, "avril": 4, "mai": 5, "juin": 6, "juillet": 7,
+          "août": 8, "aout": 8, "septembre": 9, "octobre": 10, "novembre": 11, "décembre": 12, "decembre": 12}
+MONTH = r"(?:janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[ûu]t|septembre|octobre|novembre|d[ée]cembre)"
+DAY = r"(?:1er|1\s*\^\s*\{\s*er\s*\}|premier|\d{1,2}|trente(?:\s+et\s+un)?|vingt(?:-\w+|\s+et\s+un)?|quinze|dix|[a-z]+-?\w*)"
+DAY_MONTH = rf"(?P<day>{DAY})\s+(?P<month>{MONTH})(?!\s+(?:mil|1[89]\d\d))"
+# the end of the financial year: `Le bilan est arrêté au 30 septembre de chaque année`, `Au 31 décembre de chaque année
+# …, les livres de la société sont arrêtés`, `L'année sociale commence le 1er juillet et finit le 30 juin`
+YEAR_END = [re.compile(rf"(?i)\b(?:bilan|inventaire|comptes|écritures|livres)\b[^.;]{{0,60}}?\b(?:arrêtée?s?|clôturée?s?|"
+                       rf"dressée?s?|fait|établie?s?)\s+(?:au|le)\s+{DAY_MONTH}"),
+            re.compile(rf"(?i)\b(?:au|le)\s+{DAY_MONTH}\s+de\s+chaque\s+année[^.;]{{0,120}}?\b(?:bilan|inventaire|"
+                       rf"livres|écritures|comptes)"),
+            re.compile(rf"(?i)\b(?:année|exercice)\s+sociale?\b[^.;]{{0,80}}?\b(?:finit|finira|se\s+termine|se\s+terminera|"
+                       rf"prend\s+fin|expire|est\s+clôturée?|se\s+clôture)\s+(?:au|le)\s+{DAY_MONTH}"),
+            re.compile(rf"(?i)\bclôture\s+de\s+l['’](?:exercice|année)\s+sociale?\b[^.;]{{0,40}}?\bfixée\s+(?:au|le)\s+"
+                       rf"{DAY_MONTH}")]
+WEEKDAY = r"(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|jour\s+ouvrable)"
+ORDINAL = r"(?:premier|première|deuxième|second|seconde|troisième|quatrième|dernier|dernière|\d{1,2}\s*(?:e|ème|er))"
+WHEN = re.compile(rf"(?i)\b(?:le\s+|la\s+)?(?:{ORDINAL}\s+{WEEKDAY}\s+(?:du\s+mois\s+)?(?:de\s+|d['’]\s*)(?P<m1>{MONTH})|"
+                  rf"{DAY_MONTH}|(?:en|au\s+mois\s+de|au\s+mois\s+d['’]|dans\s+le\s+(?:courant\s+du\s+)?mois\s+(?:de\s+|d['’])|"
+                  rf"dans\s+la\s+(?:première|seconde|deuxième)\s+quinzaine\s+(?:de\s+|d['’])|courant)\s*(?P<m2>{MONTH}))"
+                  r"(?:\s+de\s+chaque\s+année)?(?:\s*,?\s*à\s+(?:\d{1,2}|une|deux|trois|onze|midi|dix)\s*(?:heures?|h\.?)(?:\s+(?:du\s+matin|de\s+relevée|"
+                  r"de\s+l['’]après-midi|et\s+demie))?)?")
+ANNUAL_MEETING = re.compile(r"(?i)\bassemblée(?:\s+générale)?(?!\s+(?:générale\s+)?extraordinaire)"
+                            r"(?:\s+(?:ordinaire|annuelle|statutaire))?\b")
+MEETING_HELD = re.compile(r"(?i)\b(?:se\s+réuni\w*|a\s+lieu|aura\s+lieu|se\s+tien\w*|sera\s+tenue|est\s+tenue|il\s+sera\s+tenu|"
+                          r"il\s+est\s+tenu|se\s+réunira|est\s+convoquée|chaque\s+année|annuellement)\b")
+# profit distribution: `L'excédent favorable du bilan … constitue le bénéfice net. Ce bénéfice est réparti comme suit :`
+PROFIT = re.compile(r"(?i)\b(?:bénéfices?\s+nets?|excédant\s+favorable|excédent\s+favorable|sur\s+ce\s+bénéfice|"
+                    r"produits?\s+nets?)\b[^:]{0,250}?:")
+ITEM_MARK = re.compile(r"(?:^|\n|;\s+)\s*(\d{1,2})\s*(?:°|º|\^\s*\{?\s*(?:o|\\circ)\s*\}?)\s*")
+# voting rights: `Chacun a autant de voix qu'il a d'actions, mais personne ne peut prendre part au vote pour …`
+VOTES = re.compile(r"(?i)\b(?:autant\s+de\s+voix\s+qu['’](?:il|elle)s?\s+(?:a|ont|possède|représente)|"
+                   r"(?:chaque|toute)\s+action\s+(?:donne|confère)\s+droit\s+à\s+(?:une|\w+)\s+voix|"
+                   r"(?:une|1)\s+voix\s+par\s+(?:\w+\s+){0,3}actions?|actions?\s+donnent?\s+droit\s+à\s+(?:une|\w+)\s+voix)")
+VOTE_LIMIT = re.compile(r"(?i)^\s*(?:nul|personne|aucun\s+actionnaire|toutefois|néanmoins)\b[^.]{0,200}?\bvo(?:te|ix)\b")
+
+
+def day_month(m: re.Match, month_group: str = "month") -> dict:
+    """ {text, month, day} of a `<day> <month>` match (day only when written as a number or `premier`). """
+    month = MONTHS.get((m.group(month_group) or "").lower())
+    out = {"text": clean(m.group(0)), "month": month}
+    day = m.groupdict().get("day")
+    if day:
+        d = re.match(r"(\d{1,2})|1er|premier", day.lower())
+        n = int(d.group(1)) if d and d.group(1) else 1 if d else number(day)
+        if n and 1 <= n <= 31:
+            out["day"] = n
+    return out
+
+
+def financial_year_end(text: str, spans: list[tuple[int, int]]) -> tuple[dict | None, tuple[int, int] | None]:
+    for a, b in spans:
+        for pattern in YEAR_END:
+            m = pattern.search(text, a, b)
+            if m:  # the date of the pattern (`commence le 1er janvier et finit le 31 décembre`: the end)
+                out = day_month(m)
+                out["text"] = clean(f"{m.group('day')} {m.group('month')}")
+                return out, m.span()
+    return None, None
+
+
+def general_meeting(text: str, spans: list[tuple[int, int]]) -> tuple[dict | None, tuple[int, int] | None]:
+    """ When the ordinary (annual) general meeting is held: `Chaque année, le troisième mardi de décembre, il sera
+        tenu une assemblée générale ordinaire`, `L'assemblée générale annuelle se réunit le 15 mars à 2 heures`;
+        not a one-off date (`La première assemblée générale aura lieu le 21 décembre 1880`). """
+    for a, b in spans:
+        for m in ANNUAL_MEETING.finditer(text, a, b):
+            x, y = sentence_around(text, m.start(), a, b)
+            sentence = text[x:y]
+            if not MEETING_HELD.search(sentence) or re.search(r"(?i)\bpremière\s+assemblée|extraordinaire", sentence[:m.end() - x + 40]) \
+                    or re.search(r"(?i)\breprésenter\b|procuration|mandataire", sentence):
+                continue  # a one-off meeting (a proxy for `l'assemblée … qui aura lieu le mardi quinze juin courant`)
+            when = next((w for w in WHEN.finditer(sentence)
+                         if not re.match(r"\s*,?\s*(?:mil|1[89]\d\d|courant|prochain|dernier)", sentence[w.end():w.end() + 10])
+                         and not re.search(r"(?i)(?:clôture|exercice|bilan|arrêtée?s?|fixée)[^.;]{0,40}$",
+                                           sentence[max(0, w.start() - 60):w.start()])), None)
+            if not when:
+                continue
+            out = day_month(when, "month" if when.group("month") else "m1" if when.group("m1") else "m2")
+            out["text"] = clean(when.group(0))
+            return out, (x, y)
+    return None, None
+
+
+def profit_distribution(text: str, spans: list[tuple[int, int]]) -> tuple[list | None, tuple[int, int] | None]:
+    """ The items of the profit distribution clause in order and as written; an item that ends with `:` (`3° 25 p. c.
+        du restant à distribuer comme suit :`) holds the lines after it as its sub-items. """
+    for a, b in spans:
+        for m in PROFIT.finditer(text, a, b):
+            nxt = HEADING.search(text, m.end(), b)
+            end = min(nxt.start() if nxt else b, m.end() + 3000)
+            marks = [k for k in ITEM_MARK.finditer(text, m.end(), end)]
+            if len(marks) < 2 or marks[0].start() - m.end() > 40 or marks[0].group(1) != "1":
+                continue
+            items, stop = [], marks[0].start()
+            for k, mk in enumerate(marks):
+                if k and int(mk.group(1)) != int(marks[k - 1].group(1)) + 1:
+                    break  # another list
+                upto = marks[k + 1].start() if k + 1 < len(marks) else end
+                body = text[mk.end():upto]
+                head = re.match(r"[^:\n]*?:", body)
+                if head and not re.match(r"\s*\n\s*\n", body[head.end():head.end() + 1] or "x"):
+                    sub = [clean(x).rstrip(".") for x in re.split(r";|\n", body[head.end():]) if clean(x)]
+                    sub = [x for x in sub if not re.match(r"(?i)(?:les|le|la|l['’]|art)\b", x) or len(sub) == 1]
+                    title = clean(head.group(0)).rstrip(":").strip()
+                    items.append({"text": title, "items": sub} if len(sub) > 1 else f"{title} : {sub[0]}" if sub
+                                 else title)
+                else:
+                    para = re.search(r"\n\s*\n|(?<=[a-zà-ÿ0-9)])\.\s+(?=[A-ZÀ-Ý])", body)
+                    items.append(clean(body[:para.start()] if para else body).rstrip("."))
+                stop = upto if k + 1 < len(marks) else mk.end() + (para.start() if not head and para else len(body))
+            if len(items) >= 2:
+                return items, (m.start(), stop)
+    return None, None
+
+
+def voting_rights(text: str, spans: list[tuple[int, int]]) -> tuple[str | None, tuple[int, int] | None]:
+    """ The clause on the shareholders' votes, as written, with the limit that follows it (`nul ne peut prendre part
+        au vote pour plus de …`). """
+    for a, b in spans:
+        m = VOTES.search(text, a, b)
+        if not m:
+            continue
+        x, y = sentence_around(text, m.start(), a, b)
+        nx, ny = sentence_around(text, y + 1, a, b) if y < b else (y, y)
+        if VOTE_LIMIT.match(text[y:ny]):
+            y = ny
+        clause = re.sub(r"^(?:Art(?:icle)?\.?\s*\d+\s*(?:er|e)?\s*[.:—–-]\s*)", "", clean(text[x:y]))
+        return clause.rstrip("."), (x, y)
+    return None, None
+
+
 def read(text: str, deed: tuple[int, int], statutes: tuple[int, int] | None, deed_iso: str | None,
          persons: list[dict]) -> dict:
-    """ {object, term, seat, contributions, passages: {field: (start, end)}, spans} for the deed's own company. """
+    """ {object, term, seat, contributions, financial_year_end, general_meeting, profit_distribution, voting_rights,
+        passages: {field: (start, end)}, spans} for the deed's own company. """
     spans = regions(text, statutes, deed)
     obj, obj_span = object_clause(text, spans)
     t, t_spans = term(text, spans, deed_iso)
     seat, s_spans = seat_clause(text, statutes, deed, persons)
     contrib, c_spans = contributions(text, deed, persons)
-    passages = {"object": [obj_span] if obj_span else [], "term": t_spans, "seat": s_spans, "contributions": c_spans}
-    return {"object": obj, "term": t, "seat": seat, "contributions": contrib,
+    year_end, y_span = financial_year_end(text, spans)
+    meeting, m_span = general_meeting(text, spans)
+    profit, p_span = profit_distribution(text, spans)
+    votes, v_span = voting_rights(text, spans)
+    passages = {"object": [obj_span] if obj_span else [], "term": t_spans, "seat": s_spans, "contributions": c_spans,
+                "financial_year_end": [y_span] if y_span else [], "general_meeting": [m_span] if m_span else [],
+                "profit_distribution": [p_span] if p_span else [], "voting_rights": [v_span] if v_span else []}
+    return {"object": obj, "term": t, "seat": seat, "contributions": contrib, "financial_year_end": year_end,
+            "general_meeting": meeting, "profit_distribution": profit, "voting_rights": votes,
             "passages": {k: v for k, v in passages.items() if v},
             "spans": [s for v in passages.values() for s in v]}

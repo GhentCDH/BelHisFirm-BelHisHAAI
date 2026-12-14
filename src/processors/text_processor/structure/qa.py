@@ -44,11 +44,11 @@ def check(deed, record: dict, evidence: dict) -> tuple[dict, list[dict]]:
 
     act = (d.get("act") or {}).get("type")
     for field, ok in (("act type", act), ("deed date", (d.get("date") or {}).get("iso")),
-                      ("registration", d.get("registration")), ("deposit", d.get("deposit"))):
+                      ("deposit", d.get("deposit"))):  # registration was optional (no flag); the deposit was not
         if not ok:
             flag("deed field missing", field)
-    if d.get("form") == "notarial" and not d.get("notary"):
-        flag("deed field missing", "notary of a notarial deed")
+    if d.get("form") == "public" and d.get("document") == "deed" and not d.get("notary"):
+        flag("deed field missing", "notary of a public deed")
     if act == "constitution":
         for field in ("name", "legal_form", "seat", "object", "term"):
             if not company.get(field):
@@ -66,16 +66,15 @@ def check(deed, record: dict, evidence: dict) -> tuple[dict, list[dict]]:
     if items and len(parties) < items:
         flag("parties fewer than list items", f"{len(parties)} parties, {items} list items", m.end() if m else None)
 
-    # shares: subscriptions against the securities created
-    for sec in company.get("securities", []):
-        count = re.sub(r"\D", "", str(sec.get("count", "")))
-        allotted = sum(int(re.sub(r"\D", "", a["count"]) or 0) for a in sec.get("allocation", [])
-                       if re.match(r"\d", a.get("count", "")))
-        if count and allotted and allotted != int(count):
-            flag("allocation does not add up", f"{allotted} allotted of {count} {sec.get('security')}")
+    # shares: subscriptions against the shares created
+    for sec in company.get("shares", []):
+        count = sec.get("count") if isinstance(sec.get("count"), int) else None
+        allotted = sum(a["count"] for a in sec.get("allocation", []) if isinstance(a.get("count"), int))
+        if count and allotted and allotted != count:
+            flag("allocation does not add up", f"{allotted} allotted of {count} {sec.get('class')}")
         subscribed = sum(a.get("shares_total") or 0 for a in actors if "subscriber" in a.get("roles", []))
         sub = next((a for a in sec.get("allocation", []) if a["for"] == "subscription"), None)
-        if sub and re.match(r"\d", sub["count"]) and subscribed != int(re.sub(r"\D", "", sub["count"])):
+        if sub and isinstance(sub.get("count"), int) and subscribed != sub["count"]:
             flag("subscriptions do not add up", f"{subscribed} subscribed by actors of {sub['count']}")
 
     # actors
@@ -91,22 +90,24 @@ def check(deed, record: dict, evidence: dict) -> tuple[dict, list[dict]]:
                 flag("name with lowercase word", name, at)
             if len(words) == 1 and name.lower() in places:
                 flag("name is a place", name, at)
-        if a.get("roles") == ["mentioned"]:
+        if a.get("roles") == ["mentioned"] and not a.get("positions_in"):
             flag("actor without role", name, at)
-        if "party" in a.get("roles", []) and a["type"] == "person":
-            if not a.get("city"):
+        minor = any(r["relation"] == "child" and r["of"] in a.get("represented_by", [])
+                    for r in a.get("relatives", []))  # a minor acting through the guardian: no city, no occupation
+        if "party" in a.get("roles", []) and a["type"] == "person" and not minor:
+            if not (a.get("domicile") or a.get("residence")):
                 flag("party without city", name, at)
             if not a.get("occupation") and not a.get("position"):
                 flag("party without occupation", name, at)
         if a.get("possible_persons"):
             flag("unresolved identity", f"{name}: {[p['name'] for p in a['possible_persons']]}", at)
     persons = [a for a in actors if a["type"] == "person"]
+    city = lambda x: x.get("domicile") or x.get("residence") or x.get("seat")
     for i, a in enumerate(persons):  # left apart although the names are compatible
         for b in persons[i + 1:]:
             ra = {"_name": parse_name(a["name"]), "gender": a.get("gender"), "name": {"text": a["name"]}}
             rb = {"_name": parse_name(b["name"]), "gender": b.get("gender"), "name": {"text": b["name"]}}
-            if ra["_name"]["surname"] and compatible(ra, rb) and not (a.get("city") and b.get("city")
-                                                                      and a["city"] != b["city"]) \
+            if ra["_name"]["surname"] and compatible(ra, rb) and not (city(a) and city(b) and city(a) != city(b)) \
                     and not a.get("possible_persons") and not b.get("possible_persons"):
                 flag("possible duplicate", f"{a['name']} / {b['name']}", first.get(b["id"]))
     review = [e for e in evidence.get("entities", []) if e.get("used_for") == "review"]

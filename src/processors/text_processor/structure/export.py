@@ -1,38 +1,54 @@
 """ Deed records out: per deed a folder `<out>/<file_id>/` with `<file_id>.ner.json`, `<file_id>.entities.json` and
-    `<file_id>.actors.csv`, and Label Studio tasks with the entities and the linker's links pre-filled as relations (the hand-checked evaluation set).
+    `<file_id>.actors.csv`, and Label Studio tasks with the entities and the linker's links pre-filled as relations (the
+    hand-checked evaluation set).
 
     JSON (empty fields left out), top-down:
       file        file_id (the OCR record), ocr_file, entities_file (the complete NER output), pages, scans
-      deed        deed_number (Moniteur), title, publication, act {type, secondary}, form, date, place, notary,
-                  registration and deposit of the deed itself
-      company     the company the deed is about (role: founded / dissolved company), as extracted; from the statute
-                  clauses (statutes.py): object (the whole clause), term {duration, start, end} (start / end {text,
-                  iso}; `relative: deed date` for `aujourd'hui`; an end not written is start + duration, `computed`),
-                  seat {city, qualifier, address, at (the person at whose home it is), transfers [{seat, from, to}]}
-      actors      persons and firms: id, type, name, variants, roles, honorific, the merged attributes as plain text
-                  (incl. distinctions), contribution [{kind: cash, amount} | {kind: in kind, description}], positions_in [{position, organisation}], relatives [{relation, of}], relations
-                  as {id, name}; `occurrences`: each occurrence of the name with its section, roles and the
+      deed        deed_number (Moniteur), year (Moniteur publication year, from the file name `YEAR_…`), deed_key
+                  (`1880-343`), title, publication, act {type, secondary}, form (public | private), document (deed |
+                  minutes | extract), date, place, notary, registration {office, date, reference} and deposit of the
+                  deed itself, meetings (each with its own registration)
+      company     the company the deed is about, in this order: role (founded / dissolved company), roles, legal_form,
+                  name, seat {street_address, city, arrondissement, province, country, at (the person at whose home
+                  it is), transfers}, object (the whole clause), term {duration, start, end} (end only when written),
+                  capital {amount, currency}, shares [{class, count, nominal_value, issued, allocation [{for, count,
+                  paid_up, to}]}], financial_year_end {text, month, day}, general_meeting {text, month, day},
+                  profit_distribution (the items as written; an item with sub-items {text, items}), voting_rights
+                  (the clause as written), acts (the cited acts that describe it: constitution, modification, …)
+      actors      persons and firms: id, type, name, legal_form (firms), variants, roles, honorific, occupation (the
+                  full occupation: `ancien notaire`, `négociant en métal`), domicile (persons) / residence (notaries)
+                  / seat (firms), street_address, arrondissement, province, country, distinctions, contribution
+                  [{kind: cash, amount} | {kind: in kind, description}], positions_in [{position, organisation,
+                  change: appointed | left | in office}], relatives [{relation, of}] (once, on the dependent person),
+                  represented_by / represents / member_of / widow_of as {id, name}, acts (firms: the acts that
+                  describe them); `occurrences`: each occurrence of the name with its section, roles and the
                   attributes found at that spot (the evidence)
-      cited_acts  earlier acts the deed refers to (act, date, notary, registration)
+      cited_acts  earlier acts the deed refers to that describe no actor (act, date, notary, form, registration)
       annexes     a record per procuration (notary, date, place, grantor, mandatary, witnesses, registration,
                   legalisation, other entities)
       statutes / inventory / review   the NER entities no field holds: in the articles (grouped by label), after
                   the closing formula, and the rest (likely NER errors or rule gaps)
       elements    page, scan, layout label and bbox of every element an evidence refers to
       processing  sections (deed / annex offsets) and warnings
-    Evidence = {text, start, end, confidence, element}; dates = {text, iso}; references to actors = {id, name}.
+    Evidence = {text, start, end, confidence, element}; dates = {text, iso}; references to actors = {id, name} (the
+    deed's company: {id: company}).
+
+    roles = the parts an actor plays in the deed: party (listed comparant of the deed, the principal a comparant acts
+    for, or a minor through the guardian), founder (party of a deed that founds the company), contributor (apport),
+    subscriber, representative (acts for a person, a firm or minors), grantor / mandatary (of an annexed procuration),
+    notary, witness, official (legalisation), signatory (signs the deed, an extract or the accounts), seat host /
+    former seat host (the seat is at their home), relative (named only as someone's relative), mentioned (none).
+    Functions in a company are no roles: they are positions_in, with the change the deed records (administrator,
+    auditor (commissaire), director, manager (gérant, directeur-gérant), managing director, chairman, liquidator,
+    partner, limited partner (commanditaire), accountant, …): appointed (`sont nommés`, `est réélu`, `chargés de la
+    liquidation`, joining partner), left (`en remplacement de`, retiring partner), in office (signing as such, a
+    listed partner of a firm).
 
     CSV: one row per actor of the deed, the deed columns first and the same on every row (so the CSVs of many deeds
-    stack). The company the deed is about is an actor too (role `founded company`, `dissolved company` or `company`).
-    roles: party (listed comparant of the deed, or the principal a comparant acts for), founder (party of a deed that
-    founds the company), contributor (apport in kind), seat host / former seat host (the seat is at their home),
-    liquidator, administrator / auditor (commissaire) / director (appointed
-    in the deed, or signing as such), former administrator / former auditor (replaced: `en remplacement de`),
-    partner (of the firm), retiring / incoming partner, subscriber, representative, grantor / mandatary (of an annexed
-    procuration), notary, witness, official (registration, legalisation), signatory (signs the deed or an extract),
-    relative (named as someone's child, spouse, …), mentioned (none of these). sections: where the actor appears,
-    `deed` and/or `annex: procuration <notary>`. The company row's roles: founded / dissolved company, plus its own
-    roles when it acts in its own deed. """
+    stack). The company the deed is about is the first row (role `founded company`, `dissolved company` or
+    `company`), with the company-only columns (object, term, financial year end, general meeting, profit
+    distribution, voting rights, acts). sections: where the actor appears, `deed` and/or `annex: procuration
+    <notary>`. """
 
 import csv
 import json
@@ -40,15 +56,16 @@ import re
 import uuid
 from pathlib import Path
 
-from src.processors.text_processor.structure import acts
+from src.processors.text_processor.structure import acts, linker
 from src.processors.text_processor.structure import statutes as clauses_of
 
 DEED_COLUMNS = ["file_id", "deed_number", "deed_date", "act_type", "company"]
-ACTOR_COLUMNS = ["actor_id", "actor_type", "name", "name_variants", "roles", "honorific", "gender", "occupation",
-                 "position", "positions_in", "distinctions", "relatives", "city", "city_qualifier", "street_address",
-                 "country", "contribution", "shares", "shares_total", "votes", "holdings", "represented_by", "represents",
+ACTOR_COLUMNS = ["actor_id", "actor_type", "name", "name_variants", "legal_form", "roles", "honorific", "gender", "occupation",
+                 "position", "positions_in", "distinctions", "relatives", "domicile", "residence", "seat", "city_qualifier",
+                 "street_address", "arrondissement", "province", "country", "contribution", "shares", "shares_total", "votes", "holdings", "represented_by", "represents",
                  "member_of", "married_name", "widow_of", "possible_persons", "sections",
-                 "object", "term_duration", "term_start", "term_end", "seat_at"]  # the last five: company row only
+                 "acts", "object", "term_duration", "term_start", "term_end", "seat_at", "financial_year_end",
+                 "general_meeting", "profit_distribution", "voting_rights"]  # from `object` on: company row only
 COMPANY_ROLE = {"constitution": "founded company", "dissolution": "dissolved company"}
 RELATION_OF = {"occupation": "has_occupation", "role": "serves_as", "title": "holds_honorific_title",
                "city": "resides_in", "street_address": "resides_at", "shares": "holds_shares", "votes": "holds_votes"}
@@ -133,18 +150,19 @@ def raw_json(deed, linked: dict, entities_file: str | None = None) -> dict:
             add_role(m, "mandatary")
         if x.get("legalisation"):
             add_position(x["legalisation"].get("by_id"), x["legalisation"].get("function"))
-    for reg in [record.get("registration")] + [x.get("registration") for x in record["annexes"]] + \
-            [c.get("registration") for c in record["cited_acts"]]:
-        if reg and reg.get("receveur_id") is not None and reg.get("place"):
-            add_position(reg["receveur_id"], f"receveur à {reg['place']}")
-    record.update({"title": deed.title, "publication": deed.publication, "source": deed.source_file,
+    # the receveur of a registration is no actor of interest (domain review): left out unless he has another role
+    receveurs = {reg.get("receveur_id") for reg in [record.get("registration")] +
+                 [x.get("registration") for x in record["annexes"]] + [c.get("registration") for c in record["cited_acts"]]
+                 + [m.get("registration") for m in record.get("meetings", [])] if reg and reg.get("receveur_id") is not None}
+    record.update({"year": deed.year, "deed_key": f"{deed.year}-{deed.deed_number}" if deed.year and deed.deed_number
+                   else None, "title": deed.title, "publication": deed.publication, "source": deed.source_file,
                    "entities_file": entities_file,
                    "pages": sorted({p.get("page") for p in deed.pieces if p.get("page") is not None}),
                    "scans": sorted({p.get("scan_index") for p in deed.pieces if p.get("scan_index") is not None}),
                    "sections": linked.get("sections", [])})
     warnings = list(deed.warnings)
-    if record["registration"] is None and deed.source_file:
-        warnings.append("no registration of the deed found")
+    if record["deposit"] is None and deed.source_file:  # mandatory (the court had it published); registration was not
+        warnings.append("no deposit of the deed found")
     record["warnings"] = warnings
     consumed, statutes_span = record.pop("consumed"), record.pop("statutes_span")
     record.pop("passages", None)
@@ -191,7 +209,8 @@ def raw_json(deed, linked: dict, entities_file: str | None = None) -> dict:
         company["object"] = titled["object"]
     occ = occurrences(deed, linked)
     actors = [{**{k: evidence(deed, v) for k, v in r.items() if k != "mentions"}, "mentions": occ.get(r["id"], [])}
-              for r in linked["persons"]]
+              for r in linked["persons"] if not (r["id"] in receveurs
+                                                 and set(r["roles"]) <= {"official", "signatory", "mentioned"})]
     return {"file_id": deed.id, "deed": record, "company": company, "actors": actors,
             "statutes": {label: sorted(items.values(), key=lambda x: -x["count"]) for label, items in statutes.items()},
             "inventory": {label: sorted(items.values(), key=lambda x: -x["count"]) for label, items in inventory.items()},
@@ -208,29 +227,136 @@ def prune(v):
     return v
 
 
-ACTOR_TEXT = ("title", "gender", "occupation", "role", "distinctions", "city", "city_qualifier", "street_address", "country", "shares",
+ACTOR_TEXT = ("title", "gender", "occupation", "role", "distinctions", "city", "city_qualifier", "street_address",
+              "arrondissement", "province", "country", "shares",
               "votes", "security", "share_value", "married_name")
 RELATIONS = ("represented_by", "represents", "member_of", "widow_of", "possible_persons")
 
 
-def company_clauses(raw: dict, company: dict, ev, ref, text: str) -> dict:
-    """ object, term and seat of the company: the statute clauses (statutes.py) first, the NER / title values as the
-        fallback. Seat = {city, qualifier, address, at, transfers}; references to actors {id, name}. """
+LEADING_FORM = re.compile(r"(?i)^(?:la\s+|le\s+|de\s+)?((?:soci[ée]t[ée]|association)\s+(?:en\s+commandite(?:\s+simple|"
+                          r"\s+par\s+actions)?|en\s+nom\s+collectif|anonyme|coopérative|civile|en\s+participation)|"
+                          r"naamlooze\s+vennootschap|vennootschap\s+onder\s+firma|commanditaire\s+vennootschap)"
+                          r"\s*[,:]?\s*(?:(?:dite|dénommée|sous\s+la\s+(?:raison|firme|dénomination)(?:\s+sociale)?)\s+)?[«\"“]?\s*")
+
+
+def split_legal_form(name: str) -> tuple[str | None, str]:
+    """ (legal form, name) of a firm: `Société en commandite A. Cabany et Cie` -> (`société en commandite`,
+        `A. Cabany et Cie`); the name unchanged when no form leads it or nothing would be left. """
+    m = LEADING_FORM.match(name)
+    rest = name[m.end():].strip(" »\"”") if m else ""
+    if not m or len(rest) < 2:
+        return None, name
+    return re.sub(r"\s+", " ", m.group(1)).lower(), rest
+
+
+# a function in a company is no part played in the deed: it goes to positions_in (with appointed / left / in office)
+FUNCTION_ROLES = {"administrator", "auditor", "director", "liquidator", "partner", "retiring partner",
+                  "incoming partner"}
+
+
+def deed_roles(roles):
+    """ The parts an actor plays in the deed: the roles without the functions (positions_in), `mentioned` if none. """
+    out = [r for r in roles or [] if r not in FUNCTION_ROLES and not (r.startswith("former ") and "seat" not in r)]
+    return out or ["mentioned"]
+
+
+ACT_VERB = re.compile(r"(?i)^(?:constitu|modifi|prorog|dissout|transform)")
+
+
+def act_owners(text: str, spans: list, raw: dict, itself: set) -> list:
+    """ Per cited act: the firm actor id (or `company`, the deed's own) it describes, else None. A firm named right
+        before it in the same clause, with no person between (`La Société A. Cabany et Cie, ayant son siège à Malines,
+        constituée par acte …`); `La société constituée par acte …` (the deed's company); an act that continues
+        the one before (`… et modifiée par acte …`) has its owner. """
+    mentions = []  # (start, end, owner) of every name
+    for a in raw["actors"]:
+        owner = ("company" if a["id"] in itself else a["id"]) if a["type"] == "organisation" else None
+        mentions += [(o["name"]["start"], o["name"]["end"], owner) for o in a.get("mentions", [])
+                     if isinstance((o.get("name") or {}).get("start"), int)]
+    name = raw["company"].get("name")
+    if isinstance(name, dict) and isinstance(name.get("start"), int):
+        mentions.append((name["start"], name["end"], "company"))
+    out, last = [], (None, None)
+    for span in spans:
+        owner = None
+        if span and ACT_VERB.match(text[span[0]:span[0] + 12]):
+            at = span[0]
+            if last[1] is not None and re.fullmatch(r"[\s,]*(?:et\s+)?", text[last[1]:at]):
+                owner = last[0]
+            else:
+                back = text[max(0, at - 250):at]
+                cut = max([m.end() for m in re.finditer(r";|\n\n|(?<=[a-zà-ÿ0-9]{2})\.\s+(?=[A-ZÀ-Ý])", back)] + [0])
+                floor = at - len(back) + cut
+                before = [m for m in mentions if floor <= m[1] <= at]
+                nearest = max(before, key=lambda m: m[1]) if before else None
+                if nearest is not None:
+                    owner = nearest[2]  # None when the nearest name is a person's
+                elif re.search(r"(?i)\bsociété\s*,?\s*$", back):
+                    owner = "company"
+        out.append(owner)
+        last = (owner, span[1]) if span else (None, None)
+    return out
+
+
+def to_count(text):
+    """ A count as a number (`2,500 actions` -> 2500, `onze mille actions` -> 11000), else the text. """
+    if not text:
+        return None
+    m = re.match(r"\s*(\d[\d.,  ]*)", text)
+    if m:
+        return int(re.sub(r"\D", "", m.group(1)))
+    n, _ = acts.leading_number(text)
+    return n if n is not None else text
+
+
+def company_layout(raw: dict, company: dict, d: dict, ev, ref, text: str, role: str, own_roles: list) -> dict:
+    """ The company in the order of the statutes: role, legal form, name, seat, object, term, capital, shares; the
+        statute clauses (statutes.py) first, the NER / title values as the fallback. seat = {street_address, city,
+        arrondissement, province, country, at, transfers}; capital and nominal values {amount, currency}; shares
+        [{class, count, nominal_value, allocation [{for, count, paid_up, to}]}]. """
+    from src.utils.gliner_utils.conventions import split_amount
+
     clauses = raw["clauses"]
-    out = {"object": clauses["object"] or company.get("object")}
     t = dict(clauses["term"])
-    d = company.get("duration")  # GLiNER time_period after `durée`: only the company's own duration
-    if not t.get("duration") and d and re.search(r"(?i)société", text[max(0, d["start"] - 80):d["start"]]) \
-            and not clauses_of.NOT_COMPANY.search(text[max(0, d["start"] - 80):d["start"]]):
-        t["duration"] = ev(d)
-    out["term"] = t
+    dur = company.get("duration")  # GLiNER time_period after `durée`: only the company's own duration
+    if not t.get("duration") and dur and re.search(r"(?i)société", text[max(0, dur["start"] - 80):dur["start"]]) \
+            and not clauses_of.NOT_COMPANY.search(text[max(0, dur["start"] - 80):dur["start"]]):
+        t["duration"] = ev(dur)
     s = clauses["seat"]
     person = lambda x: (ref(x["id"]) if "id" in x else x) if x else None
-    out["seat"] = {"city": s.get("city") or ev(company.get("seat")),
-                   "qualifier": s.get("qualifier") if s.get("city") else ev(company.get("seat_qualifier")),
-                   "address": s.get("address"), "at": person(s.get("at")),
-                   "transfers": [{"seat": x.get("seat"), "from": person(x.get("from")), "to": person(x.get("to"))}
-                                 for x in s.get("transfers", [])]}
+    seat = {"street_address": s.get("address"), "city": s.get("city") or ev(company.get("seat"))}
+    if s.get("city"):
+        seat.update({k: s.get(k) for k in ("arrondissement", "province", "country")})
+    elif company.get("seat_qualifier"):
+        q = company["seat_qualifier"].get("text") if isinstance(company["seat_qualifier"], dict) else company["seat_qualifier"]
+        parts = clauses_of.place_parts(f"({q})")
+        seat.update(parts or {"qualifier": q})
+    seat.update({"at": person(s.get("at")),
+                 "transfers": [{"seat": x.get("seat"), "from": person(x.get("from")), "to": person(x.get("to"))}
+                               for x in s.get("transfers", [])]})
+    capital = company.get("capital") or []
+    first_capital = capital[0] if capital else None
+    value_text = lambda v: v.get("text") if isinstance(v, dict) else v
+    securities = list(d.get("securities", []))
+    if not securities and company.get("share_count"):
+        securities = [{"security": re.sub(r"^[\d.,  ]+", "", value_text(company["share_count"])).strip() or None,
+                       "count": value_text(company["share_count"]), "nominal_value": value_text(company.get("share_value"))}]
+    shares = []
+    for x in securities:
+        shares.append({"class": x.get("security"), "count": to_count(x.get("count")),
+                       "nominal_value": split_amount(x.get("nominal_value") or (value_text(company.get("share_value"))
+                                                                               if not shares else None)),
+                       "issued": x.get("issued"),
+                       "allocation": [{"for": al["for"], "count": to_count(al.get("count")), "paid_up": al.get("paid_up"),
+                                       "to": [ref(i) for i in al["to"]] if isinstance(al["to"], list) else al["to"]}
+                                      for al in x.get("allocation", [])]})
+    out = {"role": role, "roles": own_roles, "legal_form": ev(company.get("legal_form")), "name": ev(company.get("name")),
+           "seat": seat, "seats": company.get("seats"), "object": clauses["object"] or company.get("object"), "term": t,
+           "capital": split_amount(value_text(first_capital)), "shares": shares,
+           **{k: clauses.get(k) for k in ("financial_year_end", "general_meeting", "profit_distribution", "voting_rights")}}
+    known = {"name", "legal_form", "seat", "seat_qualifier", "seats", "object", "duration", "capital", "capital_category",
+             "share_count", "share_value"}
+    out.update({k: ev(v) for k, v in company.items() if k not in known})  # anything else, after the statutes' order
     return out
 
 
@@ -270,7 +396,8 @@ def layout(deed, linked: dict, entities_file: str | None = None) -> dict:
         """ The element of a passage that is known only by its text (registration, deposit, cited act). """
         return element_at(deed.text.find(text[:60])) if text else None
 
-    names = {a["id"]: display(a["name"]["text"]) for a in raw["actors"]}
+    names = {a["id"]: split_legal_form(display(a["name"]["text"]))[1] if a["type"] == "organisation"
+             else display(a["name"]["text"]) for a in raw["actors"]}
     # a firm that is the company the deed is about (`Ruys et Compagnie` in its own modification) is no separate actor:
     # references to it point to the company
     from src.processors.text_processor.structure.merge import firm_key
@@ -285,30 +412,36 @@ def layout(deed, linked: dict, entities_file: str | None = None) -> dict:
     def registration(r):
         if not r:
             return None
-        return {"place": r.get("place"), "date": when(r.get("text")) or date(r.get("date"), None),
-                "reference": r.get("reference"), "fee": r.get("fee"),
-                "receveur": ref(r.get("receveur_id")) or ({"name": display(r["receveur"])} if r.get("receveur") else None),
-                "text": r.get("text"), "element": located(r.get("text"))}
+        # the office (`Bruxelles (Sud)`: large cities had several); fee and receveur left out (domain review)
+        return {"office": r.get("place"), "date": when(r.get("text")) or date(r.get("date"), None),
+                "reference": r.get("reference"), "text": r.get("text"), "element": located(r.get("text"))}
 
     d = raw["deed"]
     pub = d.get("publication") or {}
     _, pub_text = parse_date(pub.get("text", ""))
     deed_part = {
-        "deed_number": d.get("deed_number"), "title": d.get("title"),
+        "deed_key": d.get("deed_key"), "year": d.get("year"), "deed_number": d.get("deed_number"),
+        "title": d.get("title"),
         "publication": {"date": date(pub.get("date"), pub_text), "moniteur_pages": pub.get("pages"),
                         "text": pub.get("text")},
         "act": {"type": d.get("act_type"), "secondary": d.get("secondary_acts")},
-        "form": d.get("form"), "date": d.get("date"), "place": d.get("place"), "notary": ref(d.get("notary")),
+        "form": d.get("form"), "document": d.get("document"), "date": d.get("date"), "place": d.get("place"), "notary": ref(d.get("notary")),
         "registration": registration(d.get("registration")),
         "deposit": d.get("deposit") and {"court": d["deposit"].get("court"),
                                          "date": when(d["deposit"].get("text")) or date(d["deposit"].get("date"), None),
                                          "text": d["deposit"].get("text"), "element": located(d["deposit"].get("text"))},
-        "meetings": [{**{k: v for k, v in m.items() if k != "chair"}, "chair": ref(m.get("chair"))}
-                     for m in d.get("meetings", [])],
+        "meetings": [{**{k: v for k, v in m.items() if k not in ("chair", "registration")}, "chair": ref(m.get("chair")),
+                      "registration": registration(m.get("registration"))} for m in d.get("meetings", [])],
     }
     cited = [{"act": c["act"], "date": date(c.get("date"), c.get("date_text")), "notary": c.get("notary"),
-              "private": c.get("private") or None, "registration": registration(c.get("registration")),
+              "form": c.get("form"), "registration": registration(c.get("registration")),
               "text": c.get("text"), "element": located(c.get("text"))} for c in d.get("cited_acts", [])]
+    owners = act_owners(deed.text, [c.get("at") for c in d.get("cited_acts", [])], raw, itself)
+    firm_acts: dict = {}  # the acts that describe a firm (`La Société X, …, constituée par acte du …`) go to that firm
+    for c, owner in zip(cited, owners):
+        if owner is not None:
+            firm_acts.setdefault(owner, []).append(c)
+    cited = [c for c, owner in zip(cited, owners) if owner is None]
     annexes = []
     for x in d.get("annexes", []):
         leg = x.get("legalisation")
@@ -323,13 +456,10 @@ def layout(deed, linked: dict, entities_file: str | None = None) -> dict:
                         "other": ev(x.get("other", []))})
     company = raw["company"]
     own_roles = [r for a in raw["actors"] if a["id"] in itself for r in a.get("roles", []) if r != "mentioned"]
-    company_part = {"role": COMPANY_ROLE.get(d.get("act_type"), "company"),
-                    "roles": list(dict.fromkeys(own_roles)),  # the company acting in its own deed (party, …)
-                    **{k: ev(v) for k, v in company.items() if k not in ("seat", "seat_qualifier", "duration")},
-                    **company_clauses(raw, company, ev, ref, deed.text),
-                    "securities": [{**x, "allocation": [{**al, "to": [ref(i) for i in al["to"]] if isinstance(al["to"], list)
-                                                          else al["to"]} for al in x.get("allocation", [])]}
-                                   for x in d.get("securities", [])]}
+    company_part = company_layout(raw, company, d, ev, ref, deed.text, COMPANY_ROLE.get(d.get("act_type"), "company"),
+                                  list(dict.fromkeys(own_roles)))  # roles: the company acting in its own deed
+    if firm_acts.get("company"):
+        company_part["acts"] = firm_acts["company"]
 
     def summary(v):
         if isinstance(v, list):
@@ -341,23 +471,37 @@ def layout(deed, linked: dict, entities_file: str | None = None) -> dict:
         if a["id"] in itself:
             continue
         actor = {"id": a["id"], "type": "company" if a["type"] == "organisation" else "person",
-                 "name": names[a["id"]], "variants": a.get("name_variants"), "roles": a.get("roles"),
+                 "name": names[a["id"]], "variants": a.get("name_variants"), "roles": deed_roles(a.get("roles")),
                  "sections": a.get("sections")}
         for k in ACTOR_TEXT:  # `role` is the corporate position, `title` the honorific (M., Mme, Me)
-            actor[{"role": "position", "title": "honorific"}.get(k, k)] = summary(a.get(k))
+            # the city by its kind: a person's domicile, a notary's residence, a firm's seat
+            key = (a.get("city") or {}).get("kind", "domicile") if k == "city" else k
+            actor[{"role": "position", "title": "honorific"}.get(key, key)] = summary(a.get(k))
+        if actor.get("occupation"):  # `négociant` beside `négociant en métal`: the full occupation only
+            full = [x.lower() for x in actor["occupation"]]
+            actor["occupation"] = [x for x in actor["occupation"]
+                                   if not any(y != x.lower() and y.startswith(x.lower() + " ") for y in full)]
         actor["shares_total"] = int(shares_total(a.get("shares", []))) if shares_total(a.get("shares", [])) else None
         actor["conflicts"] = a.get("conflicts")
         actor["contribution"] = raw["clauses"]["contributions"].get(a["id"])
         for k in RELATIONS:
             actor[k] = [ref(i) for i in a.get(k, [])]
         actor["relatives"] = [{"relation": r["relation"], "of": ref(r["of"])} for r in a.get("relatives", [])]
-        actor["positions_in"] = [{"position": x["position"], "organisation": ref(x["of"])} for x in a.get("positions", [])]
+        actor["positions_in"] = [{"position": x["position"], "organisation": {"id": "company", "name": cname}
+                                  if x["of"] == "company" else ref(x["of"]), "change": x.get("change")}
+                                 for x in a.get("positions", [])]
+        if actor.get("position"):  # the words of a function now in positions_in are not repeated
+            held = {x["position"] for x in actor["positions_in"]}
+            actor["position"] = [x for x in actor["position"] if linker.position_of(x) not in held]
+        if a["type"] == "organisation":  # `Société en commandite A. Cabany et Cie`: form and name apart
+            actor["legal_form"] = split_legal_form(display(a["name"]["text"]))[0]
+            actor["acts"] = firm_acts.get(a["id"], [])
         actor["holdings"] = [{"security": x["security"], "company": ref(x["of"]) if isinstance(x["of"], int)
                               else {"name": x["of"]}} for x in a.get("holdings", [])]
         actor["occurrences"] = [
             {"name": ev(o["name"]), "section": o.get("section"), "roles": o.get("roles"),
-             **{{"role": "position", "title": "honorific"}.get(k, k): ev(o[k]) for k in OCCURRENCE_FIELDS
-                if k in o and k not in ("resolved_by", "possible_persons")},
+             **{{"role": "position", "title": "honorific", "city": (o.get("city") or {}).get("kind", "domicile")}.get(k, k):
+                ev(o[k]) for k in OCCURRENCE_FIELDS if k in o and k not in ("resolved_by", "possible_persons")},
              "resolved_by": o.get("resolved_by"),
              "possible_persons": [ref(i) for i in o.get("possible_persons", [])]} for o in a.get("mentions", [])]
         actors.append(actor)
@@ -398,6 +542,10 @@ def to_record(full: dict) -> dict:
         possible = [r for o in f.get("occurrences", []) for r in o.get("possible_persons", [])]
         if possible:
             a["possible_persons"] = list({r["id"]: r for r in possible}.values())
+    for owner in record["actors"] + [record["company"]]:  # the acts of a firm: as the deed-level cited acts
+        for c in owner.get("acts", []):
+            c.pop("text", None)
+            c.pop("element", None)
     record["cited_acts"] = [{k: values(v, "registration" if k == "registration" else k) for k, v in c.items()
                              if k not in ("text", "element")} for c in full.get("cited_acts", [])]
     for c, f in zip(record["cited_acts"], full.get("cited_acts", [])):
@@ -420,7 +568,7 @@ def to_evidence(full: dict, deed, entities: list[dict]) -> dict:
     # the entity labels an actor field can come from (one span can carry two labels: `Malines` city and organisation)
     field_labels = {"name": {"person", "organization_name"}, "honorific": {"honorific_title"},
                     "occupation": {"occupation", "corporate_position"}, "position": {"corporate_position"},
-                    "city": {"city"}, "street_address": {"street_address"}, "country": {"country"},
+                    "domicile": {"city"}, "residence": {"city"}, "seat": {"city"}, "street_address": {"street_address"}, "country": {"country"},
                     "shares": {"quantity", "number_of_shares"}, "votes": {"quantity", "number_of_votes"},
                     "security": {"security", "share_class"}, "share_value": {"amount", "share_nominal_value"}}
 
@@ -472,6 +620,11 @@ def to_evidence(full: dict, deed, entities: list[dict]) -> dict:
         passage(f"deed.{k}", d.get(k))
     if isinstance(d.get("date"), dict):
         passages["deed.date"] = {"text": d["date"].get("text")}
+    for i, c in enumerate((full.get("company") or {}).get("acts", [])):
+        passage(f"company.acts[{i}]", c)
+    for a in full.get("actors", []):
+        for i, c in enumerate(a.get("acts", [])):
+            passage(f"actors[{a['id']}].acts[{i}]", c)
     for i, c in enumerate(full.get("cited_acts", [])):
         passage(f"cited_acts[{i}]", c)
         passage(f"cited_acts[{i}].registration", c.get("registration"))
@@ -493,7 +646,8 @@ def to_evidence(full: dict, deed, entities: list[dict]) -> dict:
                                                  "layout": src.get("layout"), "bbox": src.get("bbox")})
         item = {"label": e["label"], "text": e["text"], "start": e["start"], "end": e["end"],
                 "confidence": round(e["confidence"], 3) if isinstance(e.get("confidence"), float) else e.get("confidence"),
-                "element": src.get("element"), "rule": e.get("rule"), "used_for": purpose(e)}
+                "element": src.get("element"), "rule": e.get("rule"), "used_for": purpose(e),
+                "ner": e.get("ner")}  # the model's span(s), when a post-step widened or relabelled it
         out.append({k: v for k, v in item.items() if v is not None})
     return {"file_id": (full.get("file") or {}).get("file_id"), "ocr_file": (full.get("file") or {}).get("ocr_file"),
             "elements": dict(sorted(elements.items())), "sections": (full.get("processing") or {}).get("sections"),
@@ -519,27 +673,44 @@ def deed_row(d: dict) -> dict:
             "company": company.get("name", "")}
 
 
+def acts_text(acts_: list | None) -> str:
+    """ `constitution 1864-09-27 (Michiels) | modification 1872-03-30 (Michiels)` """
+    return " | ".join(" ".join(x for x in (c.get("act"), (c.get("date") or {}).get("iso"),
+                                           f"({c['notary']})" if c.get("notary") else None) if x) for c in acts_ or [])
+
+
 def actor_rows(d: dict) -> list[dict]:
     """ One row per actor: the company the deed is about first, then every person and firm (the record's fields). """
     company = d.get("company", {})
     rows = [{"actor_id": "company", "actor_type": "company",
              "name": company.get("name") or "(company not named in the text)",
              "roles": " | ".join([company.get("role", "")] + company.get("roles", [])),
-             "city": (company.get("seat") or {}).get("city", ""),
-             "city_qualifier": (company.get("seat") or {}).get("qualifier", ""),
-             "street_address": (company.get("seat") or {}).get("address", ""), "sections": "deed",
+             "seat": (company.get("seat") or {}).get("city", ""),
+             **{k: (company.get("seat") or {}).get(c, "") for k, c in
+                (("city_qualifier", "qualifier"), ("street_address", "street_address"),
+                 ("arrondissement", "arrondissement"), ("province", "province"), ("country", "country"))},
+             "sections": "deed",
              "object": company.get("object", ""), "term_duration": (company.get("term") or {}).get("duration", ""),
              "term_start": ((company.get("term") or {}).get("start") or {}).get("iso", ""),
              "term_end": ((company.get("term") or {}).get("end") or {}).get("iso", ""),
-             "seat_at": ((company.get("seat") or {}).get("at") or {}).get("name", "")}]
+             "seat_at": ((company.get("seat") or {}).get("at") or {}).get("name", ""),
+             "legal_form": company.get("legal_form", ""), "acts": acts_text(company.get("acts")),
+             "financial_year_end": (company.get("financial_year_end") or {}).get("text", ""),
+             "general_meeting": (company.get("general_meeting") or {}).get("text", ""),
+             "profit_distribution": " | ".join(x if isinstance(x, str) else f"{x['text']}: " + "; ".join(x["items"])
+                                               for x in company.get("profit_distribution", [])),
+             "voting_rights": company.get("voting_rights", "")}]
     names = lambda refs: " | ".join(r.get("name", "") for r in refs or [])
     for a in d.get("actors", []):
         joined = lambda k: " | ".join(a[k]) if isinstance(a.get(k), list) else str(a.get(k, ""))
         rows.append({"actor_id": a["id"], "actor_type": a["type"], "name": a["name"], "name_variants": joined("variants"),
+                     "legal_form": a.get("legal_form", ""), "acts": acts_text(a.get("acts")),
                      **{k: joined(k) for k in ("roles", "honorific", "gender", "occupation", "position",
-                                               "distinctions", "city", "city_qualifier", "street_address", "country",
+                                               "distinctions", "domicile", "residence", "seat", "city_qualifier",
+                                               "street_address", "arrondissement", "province", "country",
                                                "shares", "shares_total", "votes", "married_name", "sections")},
-                     "positions_in": " | ".join(f"{x['position']} of {x['organisation']['name']}"
+                     "positions_in": " | ".join(f"{x['position']} of {x['organisation'].get('name') or 'the company'}"
+                                                + (f" ({x['change']})" if x.get("change") else "")
                                                 for x in a.get("positions_in", [])),
                      "relatives": " | ".join(f"{r['relation']} of {r['of']['name']}" for r in a.get("relatives", [])),
                      "holdings": " | ".join(f"{x['security']} of {x['company']['name']}" for x in a.get("holdings", [])),

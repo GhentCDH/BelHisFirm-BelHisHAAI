@@ -32,7 +32,8 @@ TITLE = re.compile(r"^(?:m|mm|mme|mlle|me|mc|dr|mr|mrs|messieurs|monsieur|madame
                    r"chevalier|vicomte|jhr)\.?$", re.IGNORECASE)
 FEMALE_NAME = re.compile(r"^(?:veuve|vve|mme|madame|mlle|mademoiselle)\b", re.IGNORECASE)
 LIST_FIELDS = ("occupation", "role", "shares", "votes", "security", "share_value", "roles", "distinctions")
-SINGLE_FIELDS = ("title", "gender", "married_name", "city", "city_qualifier", "street_address", "country")
+SINGLE_FIELDS = ("title", "gender", "married_name", "city", "city_qualifier", "street_address", "arrondissement",
+                 "province", "country")
 
 
 def fold(s: str) -> str:

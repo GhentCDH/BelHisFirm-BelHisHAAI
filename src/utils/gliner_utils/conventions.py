@@ -28,7 +28,7 @@ PERSON_TYPES = {"person", "honorific_title", "occupation", "corporate_position"}
 
 # head word (singular; the plural adds s / sen / e / es) -> type
 LEXICON = {
-    **{w: "occupation" for w in ("receveur", "propriétaire", "notaire", "notaris", "bourgmestre", "échevin",
+    **{w: "occupation" for w in ("receveur", "propriétaire", "notaire", "notaris", "bourgmestre", "échevin", "commissionnaire",
                                  "conseiller")},
     **{w: "corporate_position" for w in ("actionnaire", "associé", "administrateur", "commissaire", "liquidateur",
                                          "témoin", "mandataire", "scrutateur", "secrétaire", "président", "directeur",
@@ -532,3 +532,37 @@ def capital_mention(full: str, start: int) -> bool:
     """ False for the `capital` of a security name (`actions de capital`, `parts de capital`). """
     return not re.search(r"(?:actions?|parts?|titres?|obligations?|coupures?)\s+(?:de|du)\s+$",
                          full[max(0, start - 20):start], re.IGNORECASE)
+
+
+# --- currencies (structuring): one table, every written form -> a normalised name ---------------------------------
+CURRENCIES = [("francs", r"francs?(?:[\s-]or)?|franken|frank|frs?\.|frs|fr(?=[\s,;)]|$)"),
+              ("florins", r"florins?|fl\.|gulden"),
+              ("marks", r"marks?|mk\.|reichsmarks?"),
+              ("livres sterling", r"livres?(?:\s+sterling)?|l\.\s*st\.?|£|pounds?"),
+              ("dollars", r"dollars?|\$"),
+              ("lires", r"lires?|lire"),
+              ("pesetas", r"pesetas?"),
+              ("roubles", r"roubles?"),
+              ("couronnes", r"couronnes?|kronen"),
+              ("piastres", r"piastres?"),
+              ("pesos", r"pesos?"),
+              ("milreis", r"milreis|reis"),
+              ("yen", r"yens?"),
+              ("taels", r"taels?")]
+CURRENCY = "|".join(f"(?:{p})" for _, p in CURRENCIES)
+_NUMBER = r"\d[\d.,  ]*\d|\d"
+AMOUNT = (rf"(?:(?:£|\$)\s*(?:{_NUMBER})|(?:{_NUMBER})\s*(?:{CURRENCY})(?:\s*\d+\s*(?:c\.|centimes?|cents?)(?=[\s,;.)]|$))?)")
+
+
+def split_amount(text: str | None) -> dict | None:
+    """ {amount, currency} of a sum as written (`1,250,000 francs` -> amount `1,250,000`, currency `francs`;
+        `£ 20,000` -> livres sterling); the amount stays as written (thousands separators of the time vary). """
+    if not text:
+        return None
+    m = re.search(rf"(?i)(?:(?P<sym>£|\$)\s*(?P<n1>{_NUMBER})|(?P<n2>{_NUMBER})\s*(?P<cur>{CURRENCY}))", text)
+    if not m:
+        number = re.search(_NUMBER, text)
+        return {"amount": number.group(0).strip()} if number else {"amount": text}
+    written = m.group("sym") or m.group("cur")
+    name = next((n for n, p in CURRENCIES if re.fullmatch(rf"(?i)(?:{p})", written.strip())), written)
+    return {"amount": (m.group("n1") or m.group("n2")).strip(), "currency": name}
