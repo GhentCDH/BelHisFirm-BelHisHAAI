@@ -43,7 +43,9 @@ def check(deed, record: dict, evidence: dict) -> tuple[dict, list[dict]]:
         flags.append({"kind": kind, "detail": detail, "context": context(text, at) if at is not None else ""})
 
     act = (d.get("event") or {}).get("type")
-    for field, ok in (("act type", act), ("deed date", (d.get("date") or {}).get("iso")),
+    if d.get("document") == "balance sheet":  # a published balance sheet (its tables go to another pipeline)
+        act = "balance sheet"
+    for field, ok in (("act type", act), ("deed date", (d.get("date") or {}).get("iso") or d.get("document") == "balance sheet"),
                       ("deposit", d.get("deposit"))):  # registration was optional (no flag); the deposit was not
         if not ok:
             flag("deed field missing", field)

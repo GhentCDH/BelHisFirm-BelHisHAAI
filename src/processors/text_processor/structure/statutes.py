@@ -27,7 +27,12 @@ from src.utils.gliner_utils.conventions import STREET_WORD, split_amount
 HEADING = re.compile(r"(?:\b(?:Art(?:icle)?\.?|ART\.?)\s*\d+\s*(?:er|e|bis|ter)?\s*[.:—–-]|\bTITRE\s+[IVX\d]|\bCHAPITRE\s+[IVX\d])")
 COMPANY = r"(?:la\s+(?:présente\s+)?société|cette\s+société|elle)"
 OBJECT = re.compile(rf"(?i)\b(?:{COMPANY}\s+(?:a|aura)\s+pour\s+(?:objet|but)|ayant\s+pour\s+(?:objet|but)|"
-                    rf"l['’]objet\s+de\s+la\s+société\s+(?:est|sera|consiste\s+(?:dans|en)))\s*(?:spécial|principal)?\s*[:,]?\s*|"
+                    rf"l['’]objet\s+de\s+la\s+société\s+(?:est|sera|consiste\s+(?:dans|en))|"
+                    # `Le but de la société est l'achat, la manipulation …`, `La société a pour but`, Dutch `Het doel der
+                    # maatschappij is`
+                    rf"\ble\s+but\s+de\s+(?:la\s+)?(?:société|association)\s+(?:est|sera|consiste\s+(?:dans|en))|"
+                    rf"\bhet\s+doel\s+(?:der|van\s+de)\s+(?:maatschappij|vennootschap|associatie)\s+is)"
+                    rf"\s*(?:spécial|principal)?\s*[:,]?\s*|"
                     # an extract: `une société en nom collectif pour traiter les affaires de commission`, `…, et pour
                     # l'exploitation du commerce de chapellerie`; Dutch `eene maatschappij tot doel hebbende het …`
                     rf"(?P<purpose>(?:\bsociété\s+(?:en\s+nom\s+collectif|en\s+commandite(?:\s+simple|\s+par\s+actions)?|"
@@ -45,6 +50,8 @@ OBJECT_STOP = re.compile(r"(?<=[.;])\s+(?=Le\s+siège|La\s+durée|Sa\s+durée|La
                          r",\s*(?:pour\s+(?:le|un)\s+terme|pour\s+une\s+durée|et\s+ce\s+aux\s+conditions|sous\s+la\s+(?:raison|firme)|"
                          r"onder\s+firma|op\s+de\s+volgende\s+wijze)\b|"
                          r",?\s*(?:établie?|constituée?)\s+(?:sous\s+la\s+(?:raison|firme|dénomination)|par\s+acte)\b|"
+                         # `…, suivant acte passé devant le notaire Toussaint, …, et dûment publié`: the act, not the object
+                         r",\s*(?:suivant|par|aux\s+termes\s+d['’]un)\s+(?:acte|contrat)\s+(?:sous\s+seing|passé|reçu|avenu|du|en\s+date)\b|"
                          r"(?<=[.;])\s+(?=Dat\s+(?:deze|de)\s+(?:vereeniging|maatschappij|vennootschap|associatie|zetel|firma)\b)|"
                          r"\s*[(\[]\s*\d+\s*l(?:ig|ignes?|ng)\.?\s*[)\]]")  # `(125 lig.)`: the end of the notice
 NOT_COMPANY = re.compile(r"(?i)année\s+sociale|exercice|bilan|assemblée|fonctions|mandat|prêts?|bail|location|concession")

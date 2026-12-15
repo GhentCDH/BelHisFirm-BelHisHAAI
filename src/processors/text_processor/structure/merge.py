@@ -25,12 +25,14 @@
 import re
 import unicodedata
 
+from src.utils.gliner_utils.conventions import same_given_name
+
 PARTICLES = {"de", "van", "der", "den", "du", "des", "le", "la", "ten", "ter", "vande", "vander", "d'", "t'", "von"}
 GENERATION = {"pere": "père", "père": "père", "fils": "fils", "aine": "aîné", "aîné": "aîné", "jeune": "jeune",
               "junior": "fils", "jr": "fils", "jr.": "fils", "senior": "père", "sr": "père"}
 TITLE = re.compile(r"^(?:m|mm|mme|mlle|me|mc|dr|mr|mrs|messieurs|monsieur|madame|mademoiselle|veuve|vve|baron|comte|"
                    r"chevalier|vicomte|jhr)\.?$", re.IGNORECASE)
-FEMALE_NAME = re.compile(r"^(?:veuve|vve|mme|madame|mlle|mademoiselle)\b", re.IGNORECASE)
+FEMALE_NAME = re.compile(r"^(?:veuve|vve|mme|madame|mlle|mademoiselle|[ée]pouse|epse|wwe|weduwe|echtgenoote?)\b", re.IGNORECASE)
 LIST_FIELDS = ("occupation", "role", "shares", "votes", "security", "share_value", "roles", "distinctions")
 SINGLE_FIELDS = ("title", "gender", "married_name", "city", "city_qualifier", "street_address", "arrondissement",
                  "province", "country")
@@ -41,9 +43,20 @@ def fold(s: str) -> str:
     return "".join(c for c in s if not unicodedata.combining(c)).lower()
 
 
+# `Jean, dit Joseph Massart`, `Pieter, genaamd Piet Janssens`: the name he is known by; not part of his name
+ALIAS = re.compile(r",?\s+((?:dit|dite|genaamd|gezegd|alias)\s+[A-ZÀ-Ý][\wà-ÿ'’-]*)(?=\s+\S)")
+
+
+def alias_of(name: str) -> str | None:
+    m = ALIAS.search(name)
+    return m.group(1) if m else None
+
+
 def repair(name: str) -> str:
-    """ An OCR line break inside a word (`Jean-Bap, tisse Peeters`): a comma followed by a lowercase word. """
-    name = re.sub(r"(\w),\s+([a-zà-ÿ]{2,})", r"\1\2", name)
+    """ An OCR line break inside a word (`Jean-Bap, tisse Peeters`): a comma followed by a lowercase word. An alias
+        (`Jean, dit Joseph Massart`) is left out: `Jean Massart`. """
+    name = ALIAS.sub("", name)
+    name = re.sub(r"(\w),\s+(?!(?:de|du|des|van|der|den|von|le|la|les|et)\b)([a-zà-ÿ]{2,})", r"\1\2", name)
     # an OCR space inside a surname (`Théodore Fres sont`): a short lowercase fragment that is no particle and ends the
     # name (not an occupation after it: `Niemants avocat`)
     return re.sub(r"\b([A-ZÀ-Ý][a-zà-ÿ]{2,})\s+(?!(?:de|du|des|van|der|den|le|la|ter|ten|von|et|fils|père|aîné|jeune|"
@@ -95,14 +108,31 @@ def edit_distance(a: str, b: str) -> int:
 
 
 def given_compatible(a: list[str], b: list[str]) -> bool:
+    if a and b and len(a) > 1 and len(b) > 1 and a[-1] == b[-1] and len(a[-1].strip(".")) > 2 and \
+            _given_compatible(a[:-1], b[:-1]):  # `Gustave-Egide Paumier du Verger` / `G. PAUMIER DU VERGER`: the word
+        return True  # before the particle is part of the surname
+    return _given_compatible(a, b)
+
+
+def _given_compatible(a: list[str], b: list[str]) -> bool:
     if not a or not b:
         return True
+    initial = lambda g: len(g.strip(".")) == 1
+    for x, y in ((a, b), (b, a)):  # `E.-A.` and `Ernest-Barthélemy-Auguste`: the initials of some of the names, in order
+        if len(x) < len(y) and all(initial(g) for g in x) and not any(initial(g) for g in y):
+            rest = iter(g[0] for g in y)
+            if x[0][0] == y[0][0] and all(any(c == g[0] for c in rest) for g in x):
+                return True
+            rest = iter(g[0] for g in y[1:])  # `J. Charles` signs for `Sébastien-Joseph Charles` (known as Joseph);
+            if all(any(c == g[0] for c in rest) for g in x):  # an ambiguity with another person stays unresolved
+                return True
     for x, y in zip(a, b):
         x, y = x.strip("."), y.strip(".")
         if len(x) == 1 or len(y) == 1 or x.endswith(".") or y.endswith("."):  # an initial (`J.`, `Ch.`)
             if x[0] != y[0]:
                 return False
-        elif x != y and edit_distance(x, y) > 1 and not (x.startswith(y) or y.startswith(x)):
+        elif x != y and edit_distance(x, y) > 1 and not (x.startswith(y) or y.startswith(x)) and \
+                not same_given_name(fold(x), fold(y)):  # `CARL. SIEGER` signs for `Charles Sieger`
             return False
     return True
 
@@ -169,10 +199,13 @@ def initials_cover(na: dict, nb: dict) -> bool:
 
 
 def firm_key(name: str) -> str:
-    s = fold(name)
+    from src.utils.gliner_utils.conventions import firm_suffix
+    s = fold(firm_suffix(name))
     s = re.sub(r"^(?:la\s+)?(?:soci[eé]t[eé](?:\s+en\s+(?:commandite(?:\s+simple|\s+par\s+actions)?|nom\s+collectif))?|"
                r"firme|maison)\s+", "", s)
-    s = re.sub(r"\s*(?:et|&)\s*(?:cie|compagnie|c\b|c°|co)\.?\s*$", "", s)
+    s = re.sub(r"^(?:mm?|mme|messieurs|monsieur)\.?\s+", "", s)  # `M. Ledent & C°`: an honorific, no part of the name
+    # `George Ratz et Cie, commissionnaires-expéditeurs`: what follows `et Cie` is no part of the name
+    s = re.sub(r"\s*(?:et|&)\s*(?:cie|compagnie|c\b|c°|co)\.?(?:\s*,.*)?$", "", s)
     return re.sub(r"[^a-z0-9]", "", s)
 
 
@@ -206,6 +239,8 @@ def widow_alias(m: dict, woman: dict) -> bool:
     own = woman["_name"]["surname"]
     s = m["_name"]["surname"]
     alias = not m["_name"]["given"] or m.get("widow_prefix")  # not a daughter or a sister-in-law with a first name
+    if woman.get("wife_alias"):  # a wife (not a widow): `Epouse PERIN-THIRY` only; a bare `Goethals-Morin` is the husband
+        alias = m.get("widow_prefix")
     return bool(married) and bool(alias) and is_female(m) and s in (married, married + own, own + married)
 
 
@@ -368,6 +403,7 @@ def merge_parties(mentions: list[dict]) -> tuple[list[dict], list[int]]:
     for m in mentions:
         m.pop("_name", None)
         m.pop("widow_prefix", None)
+        m.pop("wife_alias", None)
         m.pop("anaphor", None)
         m.pop("_ambiguous", None)
     return persons, index
@@ -394,7 +430,9 @@ def honorific_key(title: str) -> str:
 
 def combine(group: list[dict]) -> dict:
     # the display name: most given names written out (`Alphonse Volant`, not `A.-D. Volant`; `Max Leroy`, not `Max.`)
-    best = max(group, key=lambda m: (len(full(m["_name"]["given"])) if m["_name"] else 0,
+    # her own name before the one she signs under her husband's (`Epouse PERIN-THIRY`, `Veuve Choisy-Eyckholt`)
+    best = max(group, key=lambda m: (not re.match(r"(?i)(?:veuve|vve|weduwe|wwe|[ée]pouse|epse|echtgenoote?)\b", m["name"]["text"]),
+                                     len(full(m["_name"]["given"])) if m["_name"] else 0,
                                      len(m["_name"]["given"]) if m["_name"] else 0,
                                      not re.search(r"\.\s", m["name"]["text"]), len(m["name"]["text"])))
     person = {"type": group[0]["type"], "name": best["name"],

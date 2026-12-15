@@ -51,11 +51,64 @@ constitution, discharge / liquidation closed, partner withdrawal; no balance she
 pipeline), witnesses after the names, notary role only for the deed's own notaries, clauses (object stop,
 Dutch object lists, more term formulas, legal form from the body), Dutch receveurs dropped. Upstream issue: in
 `ocr_data.json` `spanning` blocks come before the `right` blocks above them (21 pages in 000, 001, 003, 048,
-054, 064, 077, 079); the loader keeps the given order. Still open: 073 `Epouse PERIN-THIRY` as its own actor,
-020 Massart's appointment, 022 arbitrators.
+054, 064, 077, 079); the loader keeps the given order. Fixed after: 073 `Epouse PERIN-THIRY` (her signature), 020 Massart
+(alias, appointment), the firm De Mélotte, de Noidans et Cie and its representatives, 022 arbitrators (`document: award`).
+A third 10 (013 019 023 027 043 049 055 060 066 070) to `output/structured/nieuwe_teksten_3/`. Rules added:
+balance sheets marked (`document: balance sheet`, not read: 013, 023), OCR forms of `et Cie` (`Cle`, `C ne`,
+`C. 16`), rename of the firm (`La raison sociale X est remplacée par celle de : Y`), constitution / modification /
+prorogation formulas (`continuée et renouvelée pour un terme`, `voulant modifier leur contrat`), `D'un acte reçu
+par Me X` (extract), inline party lists (`entre MM. A, B et Mme C`), wives as `épouse X` / `Epse`, positions from a
+clause (`a seul la signature sociale`, `cesse d'être gérant`, `il est remplacé … par`, `associé indéfiniment
+responsable`, `commanditaire`), `Le but de la société est`, receveurs also as `Le receveur, Nols` and `perçu par M.
+le receveur Hancart`. Then: given names across languages (`CARL. SIEGER` = `Charles Sieger`, 043), signature
+lines without `(Signé)` and with a function (`Le nouveau gérant: EMILE RICHARD`, 066), `lui est adjoint … comme
+directeur` / `en sa qualité de`, the subject of `sont convenus de ce qui suit` as party (066), cited contracts by
+subject with their parties (`par les cessionnaires, MM. …`, 049) and the event `renunciation`. Open: 049's company
+name `sucrerie` (a deed about shares, no company deed).
+A fourth 10 (017 024 026 030 044 053 061 068 074 075) to `output/structured/nieuwe_teksten_4/` (QA flags 34 -> 5).
+Rules added: parties of `Ont constitué entre eux une société` (paragraph break before the verb), `Le soussignés :`,
+`et 3° M. X`, `Il résulte d'un acte … que : D'une part M. A …, et D'autre part : 1° …`; shared attributes (`Tous
+industriels`, lists split by `;`, `Tous trois demeurant à X.` after a full stop); the declared firm (`La firme
+sociale sera : A. Coucke et F. Cremmery`) as one name; an initial for a later given name (`J. Charles` =
+`Sébastien-Joseph Charles`); dates of `acte sous seing privé passé à X en date du …`, the OCR's `Il résultat` /
+`nolaire` in an extract opening, `en vertu d'un contrat reçu par Me X` as a cited act; positions (`seul commandité`,
+`à titre d'associé en nom collectif`, `ces trois derniers simples associés commanditaires`, `gérant responsable de
+la Société … X` for the deed's own company); `Mme Hubert Martin, née Gabrielle Latour` (wife, married name, her list
+roles) and heirs (`laissant pour seuls héritiers`); the object stops at `, suivant acte passé devant …`. Found on the
+way: `(signé)` in lower case was never read as a signature (about 100 more signatories on the gold, all checked);
+the receveur after `Le receveur, (signé) X` is no longer added as a person (it merged with `Sophie Lamberty`, 11514).
+Open: 061 has no event (the settlement of a manager's account; no act type fits); 017's object is missing in the
+source (`ayant pour la fabrication`); `agissant … comme mandataire de : 2° M. X …` (a list after the colon) gives no
+representation; positions from a clause go to the deed's company also when the person is named in another firm of
+the deed (11612 Georges Bosson, partner of G. Bosson et Cie).
 
 **Open items**: securities CV fold 2; swap the CV winners into `structure/domains.json`; LoRA for
 the domains where an adapter beats zero-shot clearly; review spans of the gold (project-45).
+
+**NER todo: misses that rules now cover (2026-12-15, new-texts batch 2).** These would be better found by the
+model; each is patched by a rule in `structure/linker.py` for now. Annotate them consistently in the gold, then
+retrain the person / organisation adapters:
+- Back-references not tagged as person: `3° M. Jean, dit Joseph Massart, susnommé` in an appointment list, and
+  the surnames in `MM. De Mélotte, Massart et Lhoist, susnommés` (020). Rule: SAID_PERSON / SAID_SURNAMES (only
+  surnames already tagged elsewhere). Tag every mention of a person, also short back-references.
+- Firms of several partners tagged as one person: `MM. De Mélotte, de Noidans et Cie` -> person `De Mélotte`
+  (020). Rule: FIRM_TAIL with partners before `et Cie`. Tag the whole firm name as organization_name.
+- Signatures under the husband's name (`Epouse PERIN-THIRY`, 073) are tagged fine as person; linking them is
+  structuring work, not NER.
+- Arbitrators (022, `Les arbitres, (Signé) CH. WYBO.`) are tagged as person; their role comes from the
+  structuring, not NER.
+- Batch 3: `Cle` / `C ne` (OCR of `Cie`) tagged as a person inside a firm name (043, 055); rule: CIE_OCR in
+  `conventions.py` and the nested-person drop in the linker. Tag the whole firm name as organization_name, also
+  with OCR noise. The misses of parties and receveurs in batch 3 were structuring rules, not NER: the names were
+  tagged.
+- Batch 4: the firm `A. Coucke et F. Cremmery` (030) tagged as two persons, `Pierre Didesse et De Lincé frères`
+  (017) as a person and a firm `De Lincé frères`; rule: FIRM_DECLARED / `declared_firms` in the linker. Tag the whole
+  firm name as organization_name, also when it is made of persons' names.
+- Batch 4: occupations not tagged: `chef de bureau` (068), `chancelier du consulat d'Espagne` (061). Tag multi-word
+  occupations, also titles of office.
+- Batch 4: `Kips` (a notary, 061) tagged as person and organization_name at once, and the city `Malines` as an
+  organization_name; the person `Joseph Barbe` tagged inside `chaudières Joseph Barbe` (a product, 053). Annotate
+  one label per span; a city is never an organisation.
 
 **Possible todo: full occupations in the gold.** GLiNER mostly tags only the head word of an occupation (`négociant`
 for `négociant en métal`, `professeur` for `professeur au collège royal`, `notaire` for `ancien notaire`) and missed

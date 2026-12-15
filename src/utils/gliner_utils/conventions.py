@@ -698,3 +698,41 @@ def singular_occupations(text: str) -> list[str]:
         singular = " ".join("-".join(_singular_word(x) for x in w.split("-")) for w in part.split())
         out.append(singular + (rest if k == len(parts) - 1 else ""))
     return out
+
+
+# `et Cie` as the OCR misreads it: `C $ ^{16} $`, `C. 16`, `C ne`, `Cle`, `C^{ie}`, `C 10` (a superscript `ie`)
+CIE_OCR = re.compile(r"(?<=\bet\s)C(?:\s*\$?\s*\^\s*\{\s*(?:ie|1[06])\s*\}\s*\$?|\.?\s*1[06]\b|\s+ne\b|le\b|ie\b|°|o\b)\.?")
+
+
+def firm_suffix(name: str) -> str:
+    """ `G. Paumier du Verger et C. 16` -> `G. Paumier du Verger et Cie`. """
+    return CIE_OCR.sub("Cie", name)
+
+
+# One given name in its French, Dutch, German, English, Latin and Italian forms: a signer who signs `CARL. SIEGER`
+# is the `Charles Sieger` of the deed body. Used only to match mentions with the same surname in one deed. Accents
+# and case folded; no diminutives or pet names (`Jef`, `Lise`), which are not the same name in all regions.
+_GIVEN_NAME_GROUPS = """
+charles carl karl karel carolus carlo | frederic fritz friedrich frederik frederick fredericus federico |
+guillaume wilhelm willem william guilielmus guglielmo | jean johann johannes jan john joannes giovanni juan |
+jacques jakob jacob jacobus james giacomo | pierre peter pieter petrus pietro pedro |
+henri heinrich hendrik henry henricus enrico | louis ludwig lodewijk ludovicus luigi |
+francois franz frans franciscus francesco francis | joseph josef jozef josephus giuseppe |
+georges georg george joris georgius | antoine anton antoon antonius antonio anthony |
+auguste august augustus augusto | edouard eduard edward eduardo | alexandre alexander alessandro |
+nicolas nikolaus nicolaas nicolaus nicola | michel michael michiel michele | andre andreas andries andrew andrea |
+adolphe adolf adolph adolfo | gustave gustav gustaaf | ernest ernst | emile emil emilio | theodore theodor theodorus |
+philippe philipp philip filip philippus filippo | mathieu matthias matthijs mattheus matteo |
+etienne stephan stefan stephanus stefano | corneille cornelis cornelius | adrien adriaan adrianus adriano |
+laurent lorenz laurens laurentius lorenzo | hubert hubertus | rodolphe rudolf rudolph rodolfo |
+conrad konrad coenraad | maurice moritz maurits mauritius | oscar oskar | leopold leopoldus |
+marie maria | jeanne johanna joanna giovanna | catherine katharina catharina caterina |
+guillaumine wilhelmina willemina | josephine josefine josephina | francoise franziska francisca
+"""
+GIVEN_NAME_FORM = {name: i for i, group in enumerate(_GIVEN_NAME_GROUPS.split("|")) for name in group.split()}
+
+
+def same_given_name(a: str, b: str) -> bool:
+    """ `Carl` / `Charles`, `Fritz` / `Frédéric`: the same given name in another language (folded, lower case). """
+    i, j = GIVEN_NAME_FORM.get(a), GIVEN_NAME_FORM.get(b)
+    return i is not None and i == j
